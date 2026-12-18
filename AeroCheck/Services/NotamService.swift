@@ -18,6 +18,8 @@ struct NotamCopyState: Equatable {
     var time: Date?
     /// The last refresh failed.
     var couldNotRefresh = false
+    /// Who the copy shown comes from, for the list's foot: the FAA, NATS, or both.
+    var providers: Set<NotamProvider> = []
 
     func isOld(now: Date) -> Bool { time.map { now.timeIntervalSince($0) > Self.oldAfter } ?? false }
 
@@ -176,10 +178,24 @@ final class NotamService: ObservableObject {
         guard let index else { return NotamCopyState(time: nil, couldNotRefresh: couldNotRefresh) }
         let names = countries.isEmpty ? Array(files.keys)
             : countries.compactMap { index.countries[$0.uppercased()]?.file }.filter { files[$0] != nil }
+        return copyState(files: names, index: index)
+    }
+
+    /// The copy the given NOTAMs come from: the reader names their source, not every file on the device.
+    func copyState(notams: [Notam]) -> NotamCopyState {
+        guard let index else { return NotamCopyState(time: nil, couldNotRefresh: couldNotRefresh) }
+        let ids = Set(notams.map(\.id))
+        let names = files.filter { $0.value.notams.contains { ids.contains($0.id) } }.map(\.key)
+        return names.isEmpty ? copyState(countries: []) : copyState(files: names, index: index)
+    }
+
+    private func copyState(files names: [String], index: NotamIndex) -> NotamCopyState {
+        let entries = names.compactMap { name in index.countries.values.first { $0.file == name } }
         let time = names.compactMap { name in
             memory.confirmed[name] ?? index.countries.values.first { $0.file == name }?.updatedUtc
         }.min()
-        return NotamCopyState(time: time ?? index.generatedUtc, couldNotRefresh: couldNotRefresh)
+        return NotamCopyState(time: time ?? index.generatedUtc, couldNotRefresh: couldNotRefresh,
+                              providers: Set(entries.map(\.provider)))
     }
 
     /// What the country's line says, where the server has one.

@@ -19,7 +19,7 @@ struct NotamAllSheet: View {
 
     var body: some View {
         let sorted = service.sorted(for: flight, countries: countries)
-        let time = service.copyState(countries: countries).time
+        let copy = service.copyState(countries: countries)
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
@@ -47,8 +47,8 @@ struct NotamAllSheet: View {
                     fold(.ifr, L10n.Notams.groupIFR, sorted.ifrOnly)
                     fold(.away, L10n.Notams.groupAway, sorted.away)
                     noListSection
-                    if let time {
-                        Text(L10n.Notams.copyFooter(NotamWords.copyTime(time)))
+                    if let time = copy.time {
+                        Text(L10n.Notams.copyFooter(NotamWords.copyTime(time), providers: copy.providers))
                             .scaledFont(size: 12, relativeTo: .caption)
                             .foregroundColor(.dimText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -398,8 +398,9 @@ struct NotamReaderSheet: View {
                         NotamDetailContent(notam: notam, large: large, mode: mode)
                     }
                     if mode == .spelledOut, anySpelledOut { NotamSpelledOutHint() }
-                    if let time = service.copyState(countries: []).time {
-                        Text(L10n.Notams.copyFooter(NotamWords.copyTime(time)))
+                    let copy = service.copyState(notams: notams)
+                    if let time = copy.time {
+                        Text(L10n.Notams.copyFooter(NotamWords.copyTime(time), providers: copy.providers))
                             .scaledFont(size: 12, relativeTo: .caption)
                             .foregroundColor(.dimText)
                             .fixedSize(horizontal: false, vertical: true)

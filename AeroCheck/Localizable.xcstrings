@@ -21325,6 +21325,52 @@
         }
       }
     },
+    "notams.copyFooterNATS": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOTAM Stand %@, aus dem Bulletin von NATS. Prüfen Sie vor dem Flug die offiziellen Seiten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOTAMs as of %@, from NATS's own bulletin. Check the official pages before you fly."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOTAM à %@, du bulletin de NATS. Consultez les pages officielles avant de voler."
+          }
+        }
+      }
+    },
+    "notams.copyFooterBoth": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOTAM Stand %@, vom NOTAM Management Service der FAA und aus dem Bulletin von NATS. Prüfen Sie vor dem Flug die offiziellen Seiten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOTAMs as of %@, from the FAA NOTAM Management Service and NATS's own bulletin. Check the official pages before you fly."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOTAM à %@, du NOTAM Management Service de la FAA et du bulletin de NATS. Consultez les pages officielles avant de voler."
+          }
+        }
+      }
+    },
     "notams.corridor": {
       "extractionState": "manual",
       "localizations": {

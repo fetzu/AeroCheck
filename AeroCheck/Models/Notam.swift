@@ -8,6 +8,16 @@ import Foundation
 // (`NotamSorter`); the fields here are the server's. Additive: a key the app doesn't know is ignored, a field it does
 // know may be missing, and a NOTAM that can't be read is left out of its file, never the whole file.
 
+/// Where the server's copy of a country's NOTAMs comes from (6.11.0): the FAA's NOTAM Management Service, or NATS's own
+/// bulletin for the United Kingdom and the Isle of Man (the index's `source`). The list's foot names it.
+enum NotamProvider: String, Comparable, CaseIterable {
+    case faa, nats
+
+    static func < (a: NotamProvider, b: NotamProvider) -> Bool {
+        allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)!
+    }
+}
+
 /// `index.json`: which countries have a list, and which don't.
 struct NotamIndex: Decodable, Equatable {
     static let schema = 1
@@ -33,12 +43,18 @@ struct NotamIndex: Decodable, Equatable {
         var count: Int?
         var updatedUtc: Date?
         var note: Note?
+        /// `"nats"` for the United Kingdom and the Isle of Man (server 4.19.0); missing for the FAA's countries.
+        var source: String?
 
-        init(file: String, count: Int? = nil, updatedUtc: Date? = nil, note: Note? = nil) {
+        /// Who the copy comes from. Anything but NATS is the FAA's service, as every country was before 6.11.0.
+        var provider: NotamProvider { source?.lowercased() == "nats" ? .nats : .faa }
+
+        init(file: String, count: Int? = nil, updatedUtc: Date? = nil, note: Note? = nil, source: String? = nil) {
             self.file = file
             self.count = count
             self.updatedUtc = updatedUtc
             self.note = note
+            self.source = source
         }
 
         init(from decoder: Decoder) throws {
@@ -47,9 +63,10 @@ struct NotamIndex: Decodable, Equatable {
             count = try? c.decodeIfPresent(Int.self, forKey: .count)
             updatedUtc = (try? c.decodeIfPresent(String.self, forKey: .updatedUtc)).flatMap { $0 }.flatMap(NotamTime.date)
             note = (try? c.decodeIfPresent(Note.self, forKey: .note)).flatMap { $0 }
+            source = (try? c.decodeIfPresent(String.self, forKey: .source)).flatMap { $0 }
         }
 
-        private enum CodingKeys: String, CodingKey { case file, count, updatedUtc, note }
+        private enum CodingKeys: String, CodingKey { case file, count, updatedUtc, note, source }
     }
 
     let v: Int

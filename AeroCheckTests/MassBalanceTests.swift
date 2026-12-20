@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import AeroCheck
 
@@ -507,5 +508,44 @@ final class MassBalanceTests: XCTestCase {
         // A seat state this build does not know reads as not entered, never as empty.
         let odd = try JSONDecoder().decode(MassBalanceLoad.self, from: Data(#"{"seats": {"pilot": {"state": "child"}}}"#.utf8))
         XCTAssertEqual(odd.seats["pilot"], .unset)
+    }
+
+    // MARK: - The number box
+
+    /// A tap left of a right-aligned figure puts the cursor in front of it: an 8 typed there turned a 5 into 85, a
+    /// plausible mass. The box selects its figure when tapped, so what is typed replaces it. (device check mb-7)
+    @MainActor
+    func testTypingInATappedNumberBoxReplacesItsFigure() throws {
+        final class Figure { var value: Double? = 5 }
+        let figure = Figure()
+        let box = MassBalanceQuantityField(value: Binding(get: { figure.value }, set: { figure.value = $0 }),
+                                           unit: "kg", label: "Baggage")
+        let window: UIWindow
+        if let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
+            window = UIWindow(windowScene: scene)
+        } else {
+            window = UIWindow()
+        }
+        window.frame = CGRect(x: 0, y: 0, width: 400, height: 200)
+        window.rootViewController = UIHostingController(rootView: box)
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        window.rootViewController?.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+
+        func textField(in view: UIView) -> UITextField? {
+            (view as? UITextField) ?? view.subviews.lazy.compactMap { textField(in: $0) }.first
+        }
+        let field = try XCTUnwrap(textField(in: window))
+        XCTAssertEqual(field.text, "5")
+        XCTAssertTrue(field.becomeFirstResponder())
+        // Where the tap leaves the cursor: in front of the figure.
+        field.selectedTextRange = field.textRange(from: field.beginningOfDocument, to: field.beginningOfDocument)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        field.insertText("8")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(field.text, "8", "not 85")
+        XCTAssertEqual(figure.value, 8)
+        field.resignFirstResponder()
     }
 }

@@ -128,6 +128,7 @@ struct FeeAnswerView: View {
                 .frame(minHeight: 44)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Color.panelBackground))
                 .focused($amountFocused)
+                .selectsFigure(whenFocused: amountFocused)
                 .accessibilityLabel(L10n.Cost.feeAmount)
                 .accessibilityIdentifier("fee.amount.\(lineId.map { "line.\($0.uuidString.prefix(8))" } ?? icao)")
                 .onChange(of: amountText) { _, _ in if amountFocused { save(status: status, currency: currency) } }

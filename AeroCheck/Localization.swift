@@ -83,7 +83,17 @@ enum L10n {
         static let groupIFR = String(localized: "notams.group.ifr")
         static let groupAway = String(localized: "notams.group.away")
         static let groupRegion = String(localized: "notams.group.region")
-        static func copyFooter(_ time: String) -> String { String(format: String(localized: "notams.copyFooter"), time) }
+        /// The list's foot names where its copy comes from (6.11.0): the FAA's service, NATS's bulletin (the United
+        /// Kingdom and the Isle of Man), or both on a flight across.
+        static func copyFooter(_ time: String, providers: Set<NotamProvider> = [.faa]) -> String {
+            let format: String
+            switch (providers.contains(.faa) || providers.isEmpty, providers.contains(.nats)) {
+            case (true, true): format = String(localized: "notams.copyFooterBoth")
+            case (false, true): format = String(localized: "notams.copyFooterNATS")
+            default: format = String(localized: "notams.copyFooter")
+            }
+            return String(format: format, time)
+        }
         static let spelledOut = String(localized: "notams.spelledOut")
         static let spelledOutHint = String(localized: "notams.spelledOutHint")
         /// The reader's switch and card (6.10.0, decision page 8YkwKvUpdGcvbnpsgtn9fL).

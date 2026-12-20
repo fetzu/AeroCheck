@@ -84,6 +84,41 @@ final class NotamServiceTests: XCTestCase {
         XCTAssertEqual(s.notams(at: "EGNS").map(\.number), ["L0012/26"])
     }
 
+    /// The list's foot names where its copy comes from: the FAA's service for most countries, NATS's bulletin for the
+    /// United Kingdom and the Isle of Man (the index's `source`), both on a flight across. A NOTAM opened on its own names
+    /// its own file's source, not every file on the device. Before this, every foot named the FAA. (6.11.0)
+    func testTheListsFootNamesWhereItsCopyComesFrom() async {
+        publish(ch: [notam("1")])
+        var index = server["index.json"] as! [String: Any]
+        var countries = index["countries"] as! [String: Any]
+        let entry: [String: Any] = ["file": "gb.json", "count": 1, "updatedUtc": "2026-11-06T07:00:00Z", "source": "nats"]
+        countries["GB"] = entry
+        countries["IM"] = entry
+        index["countries"] = countries
+        server["index.json"] = index
+        server["gb.json"] = ["v": 1, "country": "GB", "updatedUtc": "2026-11-06T07:00:00Z",
+                             "notams": [notam("EGGN-L0012-26", at: "EGNS")]] as [String: Any]
+
+        let s = service()
+        await s.refreshIfNeeded(countries: ["CH", "GB", "IM"], onGround: true)
+        XCTAssertEqual(s.index?.countries["GB"]?.provider, .nats)
+        XCTAssertEqual(s.index?.countries["CH"]?.provider, .faa, "no source: the FAA's, as before 6.11.0")
+
+        XCTAssertEqual(s.copyState(countries: ["GB", "IM"]).providers, [.nats])
+        XCTAssertEqual(s.copyState(countries: ["CH"]).providers, [.faa])
+        XCTAssertEqual(s.copyState(countries: ["CH", "GB"]).providers, [.faa, .nats])
+        XCTAssertEqual(s.copyState(notams: s.notams(at: "EGNS")).providers, [.nats], "the reader: that NOTAM's own file")
+        XCTAssertEqual(s.copyState(notams: s.notams(at: "LSZQ")).providers, [.faa])
+
+        let nats = L10n.Notams.copyFooter("07:00 UTC", providers: [.nats])
+        let faa = L10n.Notams.copyFooter("07:00 UTC", providers: [.faa])
+        let both = L10n.Notams.copyFooter("07:00 UTC", providers: [.faa, .nats])
+        XCTAssertTrue(nats.contains("NATS") && !nats.contains("FAA"), nats)
+        XCTAssertTrue(faa.contains("FAA") && !faa.contains("NATS"), faa)
+        XCTAssertTrue(both.contains("FAA") && both.contains("NATS"), both)
+        XCTAssertTrue([nats, faa, both].allSatisfy { $0.contains("07:00 UTC") })
+    }
+
     func testNothingFetchesInFlightThoughTheCopyStays() async {
         let folder = makeTestDirectory()
         publish(ch: [notam("1")])

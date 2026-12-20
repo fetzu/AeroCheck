@@ -90,6 +90,11 @@ final class BriefingRegistryTests: XCTestCase {
         XCTAssertTrue(BriefingRegistry.isAllowed(URL(string: "https://dfs.de/")!))
         XCTAssertFalse(BriefingRegistry.isAllowed(URL(string: "https://notdfs.de/")!), "a suffix isn't a subdomain")
         XCTAssertFalse(BriefingRegistry.isAllowed(URL(string: "http://www.skybriefing.com/")!))
+        // Where MeteoLux and Cyprus' AIS moved in 2026: their own sites on a government's domain, not the domain
+        XCTAssertTrue(BriefingRegistry.isAllowed(URL(string: "https://meteolux.public.lu/fr/aeronautique.html")!))
+        XCTAssertTrue(BriefingRegistry.isAllowed(URL(string: "https://www.gov.cy/mtcw-dca-ais/en/documents/aip/")!))
+        XCTAssertFalse(BriefingRegistry.isAllowed(URL(string: "https://elsewhere.public.lu/")!))
+        XCTAssertFalse(BriefingRegistry.isAllowed(URL(string: "https://elsewhere.gov.cy/")!))
         XCTAssertTrue(BriefingRegistry.isE164("+41800437837"))
         XCTAssertFalse(BriefingRegistry.isE164("0800437837"))
         XCTAssertFalse(BriefingRegistry.isE164("+0123456789"))

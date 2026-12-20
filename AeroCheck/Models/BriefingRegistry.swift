@@ -182,10 +182,10 @@ struct BriefingRegistry: Codable, Equatable, Sendable {
         "easa.europa.eu", "egafor.eu", "emy.gr", "enaire.es", "eurocontrol.int", "flightplanningonline.co.uk",
         "flugwetter.de", "homebriefing.com", "hungarocontrol.hu", "ilmailusaa.fi", "imgw.pl", "ipma.pt", "ippc.no",
         "ixosystem.eu", "knmi.nl", "lennuilm.ee", "lfv.se", "lgs.lv", "lps.sk", "luchtvaartmeteo.nl",
-        "maltametoffice.com", "mcw.gov.cy", "met.hu", "meteo.fr", "meteoam.it", "meteolux.lu", "meteoswiss.admin.ch",
-        "metoffice.gov.uk", "mgm.gov.tr", "moldatsa.md", "nats.co.uk", "nav.pt", "naviair.dk", "netbriefing.hu",
-        "northavimet.com", "pansa.pl", "rlp.cz", "shmu.sk", "skeyes.be", "skybriefing.com", "sloveniacontrol.si",
-        "smatsa.rs", "transport.gov.mt", "vedur.is",
+        "maltametoffice.com", "mcw.gov.cy", "met.hu", "meteo.fr", "meteoam.it", "meteolux.lu", "meteolux.public.lu",
+        "meteoswiss.admin.ch", "metoffice.gov.uk", "mgm.gov.tr", "moldatsa.md", "nats.co.uk", "nav.pt", "naviair.dk",
+        "netbriefing.hu", "northavimet.com", "pansa.pl", "rlp.cz", "shmu.sk", "skeyes.be", "skybriefing.com",
+        "sloveniacontrol.si", "smatsa.rs", "transport.gov.mt", "vedur.is", "www.gov.cy",
     ]
 
     /// `url` is https on an allowed domain.

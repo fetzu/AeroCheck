@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "generated": "2026-11-07T15:14:10Z",
+  "generated": "2026-12-17T11:45:28Z",
   "countries": {
     "AL": {
       "weather": [
@@ -367,17 +367,11 @@
           "access": "open"
         }
       ],
-      "notam": [
-        {
-          "name": "Cyprus DCA AIS",
-          "url": "https://www.mcw.gov.cy/mcw/DCA/AIS/ais.nsf/All/EE69411919A34B0CC2257D5C001C503E?OpenDocument",
-          "access": "open"
-        }
-      ],
+      "notam": [],
       "airspace": [
         {
-          "name": "Cyprus DCA AIS",
-          "url": "https://www.mcw.gov.cy/mcw/DCA/AIS/ais.nsf/All/1FCBCCFF1CF6C20BC2258B4D003084D8?OpenDocument",
+          "name": "EUROCONTROL EAUP",
+          "url": "https://www.public.nm.eurocontrol.int/PUBPORTAL/gateway/spec/index.html",
           "access": "open"
         }
       ],
@@ -388,13 +382,7 @@
           "access": "open"
         }
       ],
-      "filing": [
-        {
-          "name": "Cyprus DCA AIS",
-          "url": "https://www.mcw.gov.cy/mcw/DCA/AIS/ais.nsf/page36_en/page36_en?OpenDocument",
-          "access": "open"
-        }
-      ],
+      "filing": [],
       "closing": {
         "phones": [
           {
@@ -403,7 +391,11 @@
           }
         ]
       },
-      "generic": [],
+      "generic": [
+        "notam",
+        "airspace",
+        "filing"
+      ],
       "reviewed": "2026-10-18",
       "filingLeadMinutes": 60
     },
@@ -673,10 +665,6 @@
           "LEUC": {
             "phones": [
               {
-                "number": "+34942202111",
-                "name": "ARO Santander, until 10 Nov"
-              },
-              {
                 "number": "+34918603556",
                 "name": "Centralised ARO, area 1"
               }
@@ -684,10 +672,6 @@
           },
           "LERP": {
             "phones": [
-              {
-                "number": "+34942202111",
-                "name": "ARO Santander, until 10 Nov"
-              },
               {
                 "number": "+34918603556",
                 "name": "Centralised ARO, area 1"
@@ -736,10 +720,6 @@
           },
           "LEDB": {
             "phones": [
-              {
-                "number": "+34945163518",
-                "name": "ARO Vitoria, until 16 Nov"
-              },
               {
                 "number": "+34918603557",
                 "name": "Centralised ARO, area 2"
@@ -2314,13 +2294,7 @@
       "filingLeadMinutes": 60
     },
     "LU": {
-      "weather": [
-        {
-          "name": "MeteoLux",
-          "url": "https://www.meteolux.lu/fr/meteo-aeronautique/",
-          "access": "open"
-        }
-      ],
+      "weather": [],
       "notam": [
         {
           "name": "skeyes",
@@ -2335,13 +2309,7 @@
           "access": "open"
         }
       ],
-      "forecast": [
-        {
-          "name": "MeteoLux",
-          "url": "https://www.meteolux.lu/fr/meteo-aeronautique/previsions-luxembourg/",
-          "access": "open"
-        }
-      ],
+      "forecast": [],
       "filing": [
         {
           "name": "skeyes",
@@ -2363,7 +2331,9 @@
         "atsClose": "report"
       },
       "generic": [
-        "airspace"
+        "weather",
+        "airspace",
+        "forecast"
       ],
       "reviewed": "2026-10-18",
       "filingLeadMinutes": 60,
@@ -3223,43 +3193,118 @@
   },
   "flags": [
     {
-      "country": "CZ",
-      "url": "https://aim.rlp.cz/?lang=en",
-      "status": 0,
-      "detail": "ais: AIM ANS CR failed; left out",
+      "country": "CY",
+      "url": "https://www.mcw.gov.cy/mcw/DCA/AIS/ais.nsf/All/57B39BFA3276159CC2257C7E00233AA2?OpenDocument",
+      "status": 403,
+      "detail": "ais: Cyprus DCA AIS failed; left out",
       "level": "link"
     },
     {
-      "country": "CZ",
-      "url": "https://meteo.rlp.cz/",
-      "status": 0,
-      "detail": "weather: ANS CR Meteo: no answer, last week's link kept (silent since 2026-11-07)",
-      "level": "link",
-      "since": "2026-11-07"
+      "country": "CY",
+      "url": "https://www.mcw.gov.cy/mcw/DCA/AIS/ais.nsf/All/EE69411919A34B0CC2257D5C001C503E?OpenDocument",
+      "status": 403,
+      "detail": "notam: Cyprus DCA AIS failed; left out",
+      "level": "link"
     },
     {
-      "country": "CZ",
-      "url": "https://ibs.rlp.cz/",
-      "status": 0,
-      "detail": "notam: IBS (ANS CR): no answer, last week's link kept (silent since 2026-11-07)",
-      "level": "link",
-      "since": "2026-11-07"
+      "country": "CY",
+      "url": "https://www.mcw.gov.cy/mcw/DCA/AIS/ais.nsf/All/1FCBCCFF1CF6C20BC2258B4D003084D8?OpenDocument",
+      "status": 403,
+      "detail": "airspace: Cyprus DCA AIS failed; left out",
+      "level": "link"
     },
     {
-      "country": "CZ",
-      "url": "https://aup.rlp.cz/",
-      "status": 0,
-      "detail": "airspace: AUP (ANS CR): no answer, last week's link kept (silent since 2026-11-07)",
-      "level": "link",
-      "since": "2026-11-07"
+      "country": "CY",
+      "url": "https://www.mcw.gov.cy/mcw/DCA/AIS/ais.nsf/page36_en/page36_en?OpenDocument",
+      "status": 403,
+      "detail": "filing: Cyprus DCA AIS failed; left out",
+      "level": "link"
     },
     {
-      "country": "CZ",
-      "url": "https://ibs.rlp.cz/",
+      "country": "IS",
+      "url": "https://en.vedur.is/weather/aviation/",
       "status": 0,
-      "detail": "filing: IBS (ANS CR): no answer, last week's link kept (silent since 2026-11-07)",
+      "detail": "weather: Icelandic Met Office: no answer, last week's link kept (silent since 2026-12-17)",
       "level": "link",
-      "since": "2026-11-07"
+      "since": "2026-12-17"
+    },
+    {
+      "country": "IS",
+      "url": "https://en.vedur.is/weather/aviation/llf-iceland/",
+      "status": 0,
+      "detail": "forecast: Icelandic Met Office: no answer, last week's link kept (silent since 2026-12-17)",
+      "level": "link",
+      "since": "2026-12-17"
+    },
+    {
+      "country": "LU",
+      "url": "https://www.meteolux.lu/fr/meteo-aeronautique/",
+      "status": 404,
+      "detail": "weather: MeteoLux failed; left out",
+      "level": "link"
+    },
+    {
+      "country": "LU",
+      "url": "https://www.meteolux.lu/fr/meteo-aeronautique/previsions-luxembourg/",
+      "status": 404,
+      "detail": "forecast: MeteoLux failed; left out",
+      "level": "link"
+    },
+    {
+      "country": "ES",
+      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
+      "status": 200,
+      "detail": "ENR 1.10 moved: Centralised ARO, area 6: lists garcia, not curated; check briefing_sources.ES_AROS",
+      "level": "link"
+    },
+    {
+      "country": "ES",
+      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
+      "status": 200,
+      "detail": "ENR 1.10 moved: Centralised ARO, area 7: lists ampuriabrava, not curated; check briefing_sources.ES_AROS",
+      "level": "link"
+    },
+    {
+      "country": "ES",
+      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
+      "status": 200,
+      "detail": "ENR 1.10 moved: Centralised ARO, area 7: lists la cerdanya, not curated; check briefing_sources.ES_AROS",
+      "level": "link"
+    },
+    {
+      "country": "ES",
+      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
+      "status": 200,
+      "detail": "ENR 1.10 moved: Centralised ARO, area 10: lists juan espadafor, not curated; check briefing_sources.ES_AROS",
+      "level": "link"
+    },
+    {
+      "country": "ES",
+      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
+      "status": 200,
+      "detail": "ENR 1.10 moved: Centralised ARO, area 10: lists la centenera, not curated; check briefing_sources.ES_AROS",
+      "level": "link"
+    },
+    {
+      "country": "ES",
+      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
+      "status": 200,
+      "detail": "ENR 1.10 moved: ARO Girona: heading not found; check briefing_sources.ES_AROS",
+      "level": "link"
+    },
+    {
+      "country": "ES",
+      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
+      "status": 200,
+      "detail": "ENR 1.10 moved: ARO Granada: heading not found; check briefing_sources.ES_AROS",
+      "level": "link"
+    },
+    {
+      "country": "ES",
+      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
+      "status": 200,
+      "detail": "ENR 1.10 moved: ARO Reus: heading not found; check briefing_sources.ES_AROS",
+      "level": "link"
     }
   ],
   "flightPlan": {

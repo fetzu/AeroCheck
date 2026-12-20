@@ -1,4 +1,4 @@
-# OurAirports (public domain), built 2026-11-11: code, name, latitude, longitude
+# OurAirports (public domain), built 2026-12-20: code, name, latitude, longitude
 AAXX	Aeródromo de Punto Rothera	-67.567	-68.127
 AGAF	Afutara Aerodrome	-9.191	160.949
 AGAR	Ulawa Airport	-9.861	161.980
@@ -949,7 +949,7 @@ CYYB	North Bay Jack Garland Airport	46.364	-79.423
 CYYC	Calgary International Airport	51.119	-114.010
 CYYD	Smithers Airport	54.825	-127.183
 CYYE	Fort Nelson Airport	58.836	-122.597
-CYYF	Penticton Airport	49.463	-119.602
+CYYF	Penticton Regional Airport	49.463	-119.602
 CYYG	Charlottetown Airport	46.289	-63.125
 CYYH	Taloyoak Airport	69.547	-93.577
 CYYJ	Victoria International Airport	48.647	-123.428
@@ -1153,6 +1153,7 @@ DIBU	Soko Airport	8.017	-2.762
 DIDB	Dabou Airport	5.351	-4.403
 DIDK	Dimbokro Airport	6.652	-4.641
 DIDL	Daloa Airport	6.793	-6.473
+DIFK	Ferkessédougou Airport [CLOSED]	9.593	-5.233
 DIGA	Gagnoa Airport	6.103	-5.987
 DIGL	Guiglo Airport	6.535	-7.527
 DIGN	Nero-Mer Airport	4.643	-6.924
@@ -2239,7 +2240,7 @@ ENFG	Fagernes Airport, Leirin	61.016	9.288
 ENFL	Florø Airport	61.584	5.025
 ENFY	Fyresdal Airfield	59.203	8.088
 ENGK	Arendal Airfield, Gullknapp	58.517	8.700
-ENGM	Oslo-Gardermoen International Airport	60.194	11.100
+ENGM	Oslo Airport	60.194	11.100
 ENGN	Folldal Grimsmoe Airfield	62.117	10.111
 ENGS	Snåsa Airfield Grønøra	64.184	12.171
 ENHA	Hamar Lufthavn, Stavsberg	60.818	11.068
@@ -5047,7 +5048,7 @@ KCOI	Merritt Island Airport	28.342	-80.686
 KCOM	Coleman Municipal Airport	31.841	-99.404
 KCON	Concord Municipal Airport	43.203	-71.502
 KCOQ	Cloquet Carlton County Airport	46.701	-92.504
-KCOS	City of Colorado Springs Municipal Airport	38.806	-104.701
+KCOS	Colorado Springs Airport	38.806	-104.701
 KCOT	Cotulla-La Salle County Airport	28.457	-99.220
 KCOU	Columbia Regional Airport	38.818	-92.220
 KCPC	Columbus County Municipal Airport	34.273	-78.715
@@ -5272,6 +5273,7 @@ KELM	Elmira Corning Regional Airport	42.160	-76.892
 KELN	Bowers Field	47.033	-120.531
 KELO	Ely Municipal Airport	47.825	-91.831
 KELP	El Paso International Airport	31.810	-106.376
+KELT	William B Greene Jr Regional Airport	36.371	-82.173
 KELY	Ely Airport Yelland Field	39.300	-114.842
 KELZ	Wellsville Municipal Airport - Tarantine Field	42.110	-77.990
 KEMM	Kemmerer Municipal Airport	41.824	-110.557
@@ -6188,7 +6190,6 @@ KOCQ	J. Douglas Bake Memorial Airport	44.874	-87.912
 KOCW	Warren Field	35.570	-77.050
 KODO	Odessa Schlemeyer Field	31.921	-102.387
 KODX	Evelyn Sharp Field	41.624	-98.952
-KOEA	O'Neal Airport	38.685	-87.543
 KOEB	Branch County Memorial Airport	41.933	-85.053
 KOEL	Oakley Municipal Airport	39.110	-100.816
 KOEO	L O Simenstad Municipal Airport	45.310	-92.692
@@ -7348,12 +7349,12 @@ LFIF	Saint-Affrique-Belmont Airfield	43.825	2.744
 LFIG	Cassagnes-Bégonhès Airfield	44.178	2.515
 LFIH	Chalais Airfield	45.268	0.017
 LFIK	Aérodrome de Ribérac-Tourette	45.239	0.265
-LFIL	Rion Des Landes Airfield	43.916	-0.949
+LFIL	Rion des Landes Airfield	43.912	-0.968
 LFIM	Saint Gaudens Montréjeau Airfield	43.107	0.619
 LFIP	Altiport de Peyresourde Balestas	42.797	0.437
 LFIR	Revel Montgey Airfield	43.481	1.980
 LFIS	Saint-Inglevert Aerodrome	50.883	1.736
-LFIT	Aérodrome de Toulouse Bourg-Saint-Bernard	43.612	1.725
+LFIT	Toulouse - Bourg-Saint-Bernard Aerodrome	43.612	1.725
 LFIV	Aérodrome de Vendays-Montalivet	45.381	-1.116
 LFIX	Itxassou Airfield	43.338	-1.422
 LFIY	St Jean d'Angély Airfield	45.965	-0.523
@@ -7920,7 +7921,7 @@ LKKL	Kladno Airfield	50.113	14.090
 LKKM	Kroměříž Airfield	49.286	17.416
 LKKO	Kolín Airfield	50.002	15.173
 LKKR	Krnov Airfield	50.074	17.695
-LKKT	Klatovy Josef Hubáč Airfield	49.418	13.322
+LKKT	Klatovy - Josef Hubáč Airfield	49.418	13.322
 LKKU	Kunovice Airport	49.029	17.440
 LKKV	Karlovy Vary Airport	50.203	12.915
 LKKY	Kyjov Airfield	48.980	17.125
@@ -8014,7 +8015,7 @@ LOAN	Wiener Neustadt East Airport	47.843	16.260
 LOAR	Altlichtenwarth Gliderfield	48.666	16.825
 LOAS	Spitzerberg Airfield	48.099	16.934
 LOAU	Stockerau Airfield	48.409	16.191
-LOAV	Vöslau-Kottingbrunn Airfield	47.965	16.260
+LOAV	Vöslau-Kottingbrunn Airfield	47.964	16.259
 LOGF	Fürstenfeld Airfield	47.062	16.084
 LOGG	Punitz-Güssing Airfield	47.147	16.317
 LOGI	Trieben Airfield	47.493	14.496
@@ -8058,8 +8059,8 @@ LOWS	Salzburg Airport	47.793	13.004
 LOWW	Vienna International Airport	48.110	16.570
 LOWZ	Zell am See Airfield	47.291	12.791
 LOXA	Fiala-Fernbrugg Air Base	47.536	14.141
-LOXN	Wiener Neustadt West Airport	47.837	16.222
-LOXT	Brumowski Air Base	48.319	16.114
+LOXN	Wiener Neustadt West Airport	47.840	16.220
+LOXT	Brumowski Air Base	48.320	16.113
 LOXZ	Hinterstoisser Air Base	47.203	14.744
 LPAC	Alcochete Military Airfield	38.767	-8.803
 LPAR	Alverca Air Base	38.883	-9.030
@@ -8997,7 +8998,6 @@ MYCC	Cat Cay Airport	25.554	-79.275
 MYCH	Hawks Nest Airport	24.154	-75.518
 MYCI	Colonel Hill Airport	22.746	-74.182
 MYCP	Pitts Town Airport	22.830	-74.346
-MYCS	Cay Sal Airport	23.698	-80.390
 MYEB	Black Point Airstrip	24.089	-76.398
 MYEF	Exuma International Airport	23.563	-75.878
 MYEH	North Eleuthera Airport	25.476	-76.681
@@ -9014,7 +9014,7 @@ MYIG	Inagua Airport	20.975	-73.667
 MYLD	Deadman's Cay Airport	23.179	-75.094
 MYLM	Cape Santa Maria Airstrip	23.650	-75.324
 MYLR	Hard Bargain Airport	23.010	-74.905
-MYLS	Stella Maris Airport	23.582	-75.269
+MYLS	Stella Maris Airport	23.583	-75.269
 MYMM	Mayaguana Airport	22.379	-73.013
 MYNN	Lynden Pindling International Airport	25.039	-77.466
 MYRD	Duncan Town Airport	22.182	-75.730
@@ -9127,12 +9127,12 @@ NTAV	Raivavae Airport	-23.885	-147.662
 NTGA	Anaa Airport	-17.353	-145.510
 NTGB	Fangatau Airport	-15.820	-140.888
 NTGC	Tikehau Airport	-15.120	-148.231
-NTGD	Apataki Airport	-15.574	-146.415
+NTGD	Apataki Airport	-15.575	-146.413
 NTGE	Reao Airport	-18.467	-136.439
-NTGF	Fakarava Airport	-16.054	-145.657
+NTGF	Fakarava Airport	-16.055	-145.658
 NTGG	Nengo-Nengo Airport	-18.751	-141.759
 NTGH	Hikueru Airport	-17.548	-142.612
-NTGI	Manihi Airport	-14.437	-146.070
+NTGI	Manihi Airport	-14.435	-146.068
 NTGJ	Totegegie Airport	-23.080	-134.890
 NTGK	Kaukura Airport	-15.663	-146.885
 NTGM	Makemo Airport	-16.584	-143.658
@@ -9144,13 +9144,13 @@ NTGR	Aratika-Perles Airport	-15.623	-145.497
 NTGS	Marutea Airport	-21.482	-135.637
 NTGT	Takapoto Airport	-14.710	-145.246
 NTGU	Arutua Airport	-15.248	-146.617
-NTGV	Mataiva Airport	-14.868	-148.717
+NTGV	Mataiva Airport	-14.873	-148.714
 NTGW	Nukutavake Airport	-19.285	-138.768
 NTGY	Tureia Airport	-20.784	-138.568
 NTHE	Ahe Airport	-14.428	-146.257
 NTKA	Kauehi Airport	-15.781	-145.128
 NTKF	Faaite Airport	-16.687	-145.329
-NTKH	Fakahina Airport	-15.992	-140.164
+NTKH	Fakahina Airport	-15.992	-140.165
 NTKK	Aratika Nord Airport	-15.486	-145.465
 NTKM	Takume Airport	-15.857	-142.266
 NTKN	Naiu Airport	-16.119	-146.369
@@ -9159,8 +9159,8 @@ NTKR	Takaroa Airport	-14.456	-145.025
 NTKT	Katiu Airport	-16.340	-144.408
 NTKU	Nukutepipi Airport	-20.700	-143.046
 NTMD	Nuku Hiva Airport	-8.796	-140.229
-NTMN	Hiva Oa-Atuona Airport	-9.769	-139.011
-NTMP	Ua Pou Airport	-9.352	-140.078
+NTMN	Hiva Oa-Atuona Airport	-9.766	-139.010
+NTMP	Ua Pou Airport	-9.347	-140.080
 NTMU	Ua Huka Airport	-8.936	-139.554
 NTTB	Bora Bora Airport	-16.444	-151.751
 NTTE	Tetiaroa Airport	-17.015	-149.589
@@ -9590,6 +9590,7 @@ OJAI	Queen Alia International Airport	31.723	35.993
 OJAM	Marka International (Amman Civil) Airport	31.973	35.992
 OJAQ	King Hussein International Airport	29.612	35.018
 OJHR	H4 Air Base	32.539	38.195
+OJKA	King Abdullah II Air Base	32.005	36.224
 OJKF	King Feisal Air Base	30.343	36.148
 OJMF	King Hussein Air College	32.356	36.259
 OJMS	Muwaffaq Salti Air Base	31.826	36.782
@@ -9630,6 +9631,7 @@ OMRK	Ras Al Khaimah International Airport	25.614	55.939
 OMRS	Al Saqr Field	25.753	55.959
 OMSJ	Sharjah International Airport	25.329	55.517
 OMSN	Sir Abu Nu'ayr Airport	25.217	54.233
+OOAD	Adam Airport	22.492	57.384
 OOBB	Butabul Airport	21.178	55.464
 OOBR	Buraimi Airport	24.242	55.784
 OODQ	Duqm International Airport	19.502	57.634
@@ -9640,6 +9642,7 @@ OOIA	Ibra Airport	22.733	58.514
 OOII	Ibri Airport	23.186	56.433
 OOIZ	Izki Air Base	22.893	57.759
 OOJA	Ja'Aluni Airport	19.475	57.308
+OOJN	Jarf North Airfield	18.212	55.671
 OOKB	Khasab Airport	26.171	56.241
 OOLK	Lekhwair Airport	22.805	55.373
 OOMA	RAFO Masirah	20.675	58.890
@@ -10541,7 +10544,7 @@ SBBE	Val de Cans/Júlio Cezar Ribeiro International Airport	-1.379	-48.476
 SBBG	Comandante Gustavo Kraemer Airport	-31.390	-54.112
 SBBH	Pampulha - Carlos Drummond de Andrade Airport	-19.851	-43.950
 SBBI	Bacacheri Airport	-25.405	-49.232
-SBBP	Estadual Arthur Siqueira Airport	-22.979	-46.537
+SBBP	Arthur Siqueira State Airport	-22.979	-46.537
 SBBQ	Major Brigadeiro Doorgal Borges Airport	-21.267	-43.761
 SBBR	Presidente Juscelino Kubitschek International Airport	-15.869	-47.921
 SBBU	Bauru Airport	-22.345	-49.054
@@ -10566,7 +10569,7 @@ SBCY	Várzea Grande–Marechal Rondon International Airport	-15.653	-56.117
 SBCZ	Cruzeiro do Sul Airport	-7.600	-72.770
 SBDB	Bonito Airport	-21.247	-56.452
 SBDN	Presidente Prudente Airport	-22.175	-51.425
-SBDO	Dourados Airport	-22.202	-54.927
+SBDO	Dourados Airport	-22.203	-54.928
 SBEG	Eduardo Gomes International Airport	-3.039	-60.050
 SBEK	Jacareacanga Airport	-6.233	-57.777
 SBES	Tenente Jorge Henrique Möller Airport	-22.813	-42.093
@@ -10574,7 +10577,7 @@ SBFI	Cataratas International Airport	-25.594	-54.489
 SBFL	Hercílio Luz International Airport	-27.670	-48.553
 SBFN	Fernando de Noronha Airport	-3.855	-32.423
 SBFT	Fronteira Airport	-20.279	-49.188
-SBFZ	Pinto Martins International Airport	-3.776	-38.532
+SBFZ	Pinto Martins International Airport	-3.776	-38.533
 SBGL	Rio de Janeiro Galeão – Tom Jobim International Airport	-22.810	-43.251
 SBGM	Guajará-Mirim Airport	-10.786	-65.285
 SBGO	Santa Genoveva International Airport	-16.632	-49.221
@@ -10703,7 +10706,7 @@ SBTE	Senador Petrônio Portela Airport	-5.060	-42.824
 SBTF	Tefé Airport	-3.383	-64.724
 SBTG	Plínio Alarcom Airport	-20.753	-51.682
 SBTK	Tarauacá Airport	-8.156	-70.783
-SBTS	Tiriós Airport	2.225	-55.945
+SBTS	Óbidos/Tiriós Airport	2.225	-55.945
 SBTT	Tabatinga International Airport	-4.256	-69.936
 SBTU	Tucuruí Airport	-3.786	-49.720
 SBTV	Terravista Airport	-16.541	-39.108
@@ -10744,35 +10747,35 @@ SCAY	Ayacara Airport	-42.308	-72.788
 SCAZ	Azopardo Airport	-54.481	-68.941
 SCBA	Balmaceda Airport	-45.916	-71.689
 SCBB	Del Bío Bío Airport	-37.587	-72.504
-SCBC	Cacique Blanco Airport	-44.231	-71.864
-SCBD	El Boldal Airport	-34.684	-71.206
+SCBC	Cacique Blanco Airport	-44.230	-71.852
+SCBD	El Boldal Airport	-34.680	-71.284
 SCBE	Barriles Airport	-22.141	-70.063
 SCBI	Pampa Guanaco Airport	-54.050	-68.809
 SCBL	El Porvenir Airport	-33.273	-71.525
-SCBN	Cotreumo Airport	-40.401	-72.661
+SCBN	Cotreumo Airport	-40.399	-72.660
 SCBO	General Bernardo O'Higgins Base Skyway	-63.344	-57.842
-SCBQ	El Bosque Airport	-33.562	-70.688
-SCBR	Lago Brown Airport	-47.392	-72.317
+SCBQ	El Bosque Airbase	-33.562	-70.688
+SCBR	Lago Brown Airport	-47.388	-72.327
 SCBS	Posesión Airport	-52.293	-68.933
-SCBT	Rincón Bonito Airport	-42.029	-72.096
-SCBU	El Baúl Airstrip	-35.341	-70.911
-SCBV	Bellavista Airport	-35.190	-71.297
+SCBT	Rincón Bonito Airport	-42.026	-72.099
+SCBU	Bureo Airport	-35.872	-71.832
+SCBV	Bellavista Airport	-35.186	-71.296
 SCCA	El Boldo Airport	-35.971	-72.225
-SCCB	Pedro Villarroel C. Airport	-31.222	-71.070
+SCCB	Pedro Villarroel C. Airport	-31.220	-71.071
 SCCC	Chile Chico Airport	-46.583	-71.686
 SCCE	El Arenal Airport	-35.896	-72.056
 SCCF	El Loa Airport	-22.498	-68.904
-SCCG	La Pelícana Airport	-31.064	-70.954
+SCCG	La Pelícana Airport	-31.068	-70.955
 SCCH	Gral. Bernardo O´Higgins Airport	-36.583	-72.031
 SCCI	President Carlos Ibáñez International Airport	-53.003	-70.855
-SCCK	Contao Airport	-41.800	-72.722
+SCCK	Contao Airport	-41.800	-72.721
 SCCL	Caldera Airport	-27.078	-70.795
 SCCM	Molco Airport	-39.825	-72.082
 SCCN	Alto Cauquenes Airport	-35.880	-72.327
 SCCP	Catapilco Airport	-32.564	-71.288
 SCCQ	Tambillos Airport	-30.199	-71.247
 SCCR	Enrique Mayer Soto Airport	-47.787	-73.533
-SCCS	Santa Rita Airport	-33.278	-71.456
+SCCS	Santa Rita Airport	-33.277	-71.456
 SCCT	Quivolgo Airport	-35.309	-72.393
 SCCU	Lolco Airport	-38.158	-71.424
 SCCV	Curacaví Airport	-33.413	-71.166
@@ -10780,26 +10783,26 @@ SCCY	Teniente Vidal Airport	-45.594	-72.106
 SCDA	Diego Aracena International Airport	-20.536	-70.181
 SCDD	Don Dobri Airport	-41.235	-72.515
 SCDG	Don Aliro Garcia Airport	-34.194	-71.568
-SCDH	Vodudahue Airport	-42.489	-72.351
-SCDI	Pichidangui Airport	-32.143	-71.505
+SCDH	Vodudahue Airport	-42.489	-72.353
+SCDI	Pichidangui Airport	-32.146	-71.508
 SCDK	El Patagual Airport	-37.026	-72.983
 SCDL	El Algarrobo Airport	-32.472	-70.993
 SCDM	San Damian Airport	-34.878	-72.146
-SCDQ	San Lorenzo Airport	-37.523	-71.726
-SCDS	San Andrés Airport	-36.006	-71.767
+SCDQ	San Lorenzo Airport	-37.527	-71.723
+SCDS	San Andrés Airport	-35.997	-71.770
 SCDW	Almirante Schroeders Airport	-53.611	-70.470
 SCEA	El Amarillo Airport	-43.006	-72.478
 SCEB	Entrada Baker Airport	-47.167	-71.992
 SCEC	Pelícano Airport	-29.145	-70.888
-SCED	Los Cedros Airport	-35.155	-71.585
-SCEG	El Corte Airport	-33.710	-70.913
+SCED	Los Cedros Airport	-35.155	-71.605
+SCEG	El Corte Airport	-33.710	-70.916
 SCEH	El Huachi Airport	-37.647	-71.754
 SCEI	Potrerillos Airport	-26.380	-69.475
 SCEK	Chépica Airport	-34.740	-71.325
-SCEL	Comodoro Arturo Merino Benítez International Airport	-33.393	-70.786
-SCEO	El Salto Airport	-36.130	-71.857
-SCEP	El Principal Airport	-33.725	-70.510
-SCER	Quintero Airport	-32.790	-71.522
+SCEL	Comodoro Arturo Merino Benítez International Airport	-33.390	-70.795
+SCEO	El Salto Airport	-36.130	-71.859
+SCEP	El Principal Airport	-33.725	-70.511
+SCER	Quintero Airport	-32.799	-71.519
 SCES	Ricardo García Posada Airport	-26.311	-69.765
 SCET	El Tambo Airport	-34.476	-71.014
 SCEV	El Avellano Airport	-41.052	-73.351
@@ -10807,16 +10810,16 @@ SCEX	Río Exploradores Airport	-46.354	-73.328
 SCEY	Entrada Mayer Airport	-48.201	-72.328
 SCFA	Andrés Sabella Gálvez International Airport	-23.445	-70.445
 SCFC	Fachinal Airport	-46.548	-72.219
-SCFF	Freirina Airport	-28.526	-71.062
+SCFF	Freirina Airport	-28.526	-71.064
 SCFI	Fundo Tehuén Airport	-41.092	-73.127
-SCFJ	Fray Jorge Airport	-30.680	-71.579
+SCFJ	Fray Jorge Airport	-30.665	-71.583
 SCFK	Fundo El Carmen Airport	-36.642	-72.012
-SCFL	Fundo Loma Larga Airport	-33.280	-71.379
+SCFL	Fundo Loma Larga Airport	-33.279	-71.377
 SCFM	Captain Fuentes Martinez Airport	-53.254	-70.319
 SCFN	Russfin Airport	-53.799	-69.120
 SCFO	La Reforma Airport	-35.458	-71.281
-SCFR	Frutillar Airport	-41.131	-73.065
-SCFS	Los Calafates Airport	-42.679	-73.897
+SCFR	Frutillar Airport	-41.130	-73.064
+SCFS	Los Calafates Airport	-42.679	-73.896
 SCFT	Futaleufú Airport	-43.189	-71.851
 SCFU	Loncopan Airport	-40.066	-72.538
 SCFX	Isla San Felix Airport	-26.294	-80.096
@@ -10827,7 +10830,7 @@ SCGE	María Dolores Airport	-37.402	-72.425
 SCGF	Golfo Azul Airport	-40.141	-72.284
 SCGH	Cholguahue Airport	-37.470	-72.139
 SCGI	San Guillermo Airport	-36.001	-71.829
-SCGL	Las Aguilas Airport	-34.169	-71.531
+SCGL	Las Aguilas Airport	-34.171	-71.532
 SCGM	Los Gomeros Airport	-34.361	-70.882
 SCGN	Caleta Gonzalo Airport	-42.564	-72.600
 SCGO	Los Confines Airport	-37.795	-72.687
@@ -10922,9 +10925,9 @@ SCML	Melipeuco Airport	-38.856	-71.812
 SCMN	Mónaco Airport	-34.264	-71.968
 SCMO	Los Monos Airport	-35.190	-71.419
 SCMP	Melipilla Airport	-33.674	-71.194
-SCMR	Las Aguilas Oriente Airport	-34.169	-71.531
+SCMR	Las Aguilas Oriente Airport	-34.156	-71.515
 SCMS	Las Moras Airport	-36.010	-71.594
-SCMU	Panilonco Airport	-34.281	-71.947
+SCMU	Panilonco Airport	-34.286	-71.950
 SCMV	Viña San Pedro Airport	-35.106	-71.328
 SCMY	Carolina Airport	-22.704	-70.283
 SCMZ	Marina de Rapel Airport	-34.152	-71.446
@@ -11517,7 +11520,7 @@ SECH	Chone Airport	-0.695	-80.089
 SECI	Calica Airstrip	-2.517	-80.136
 SECK	Chankuap Airstrip	-2.241	-77.459
 SECM	Hacienda Clementina Airport	-1.706	-79.379
-SECO	Francisco De Orellana Airport	-0.463	-76.987
+SECO	Francisco de Orellana Airport	-0.457	-76.990
 SECQ	Coaque Airport	0.016	-80.092
 SECR	Curaray Airport	-1.384	-76.939
 SECU	Mariscal Lamar Airport	-2.889	-78.984
@@ -12808,6 +12811,7 @@ SLAQ	Aiquile Airport	-18.215	-65.188
 SLAS	Ascención de Guarayos Airport	-15.933	-63.156
 SLBA	Baures Airport	-13.654	-63.705
 SLBB	Bulo Bulo Airport	-17.257	-64.367
+SLBE	Beirut Airstrip	-17.652	-62.655
 SLBF	Blanca Flor Airport	-11.727	-66.926
 SLBH	Buena Hora Airport	-12.133	-66.533
 SLBJ	Bermejo Airport	-22.773	-64.313
@@ -12829,7 +12833,8 @@ SLCM	Camacho Airport	-11.505	-67.685
 SLCN	Charaña Airport	-17.595	-69.433
 SLCO	Capitán Aníbal Arab Airport	-11.039	-68.783
 SLCP	Concepción Airport	-16.143	-62.027
-SLCR	Comarapa Airport	-17.914	-64.518
+SLCQ	Chiquitos Airport	-18.522	-60.680
+SLCR	Carrasco Airport	-17.212	-64.553
 SLCS	Cerdas Airport	-20.808	-66.401
 SLCT	Choreti Airport	-13.514	-64.965
 SLCU	Culpina Airport	-20.833	-64.967
@@ -12837,10 +12842,12 @@ SLCV	Cavinas Airport	-12.550	-66.912
 SLCX	Chive Airport	-12.378	-68.568
 SLCY	Collpa Airport	-17.565	-63.175
 SLDA	Caranda Airport	-17.513	-63.537
+SLDF	Doña Francisca Airstrip	-17.945	-62.101
 SLDL	Dalmacia Airport	-17.443	-62.244
+SLDM	Don Mario Airport	-17.363	-59.701
 SLDN	El Desengano Airport	-14.274	-65.440
 SLEA	El Cocal Airport	-13.570	-66.072
-SLEC	El Cairo Airport	-13.783	-66.400
+SLEC	El Carmen de Ruiz Airport	-16.034	-61.066
 SLEE	El Escondido Airport	-21.467	-63.353
 SLEF	El Triunfo Airport	-13.883	-65.767
 SLEH	El Rancho Airport	-13.050	-65.033
@@ -12855,11 +12862,12 @@ SLEV	El Salvador Airport	-14.498	-66.763
 SLEZ	La Esperanza Airport	-14.767	-65.533
 SLFA	Fatima Airport	-15.333	-66.800
 SLFL	Florida Airport	-14.607	-61.198
+SLFN	Finlandia Airport	-14.616	-65.142
 SLFO	Flor De Oro Airport	-13.555	-61.004
 SLFR	Florencia Airport	-15.683	-65.567
+SLGG	Guayabas Guayacanes BBA Airstrip	-17.231	-62.200
 SLGM	Guayaramerín Airport	-10.889	-65.381
 SLGP	Guirapembi Airport	-18.056	-63.163
-SLGQ	Chiquitos Airport	-18.522	-60.680
 SLGY	Capitán de Av. Emilio Beltrán Airport	-10.820	-65.346
 SLHA	Cachascani Airport	-13.500	-64.200
 SLHC	Huacareta Airport	-20.391	-64.015
@@ -12873,13 +12881,15 @@ SLIR	Ibori Airport	-13.050	-63.667
 SLIT	Itaguazurenda Airport	-19.777	-63.088
 SLIX	Ixiamas Airport	-13.760	-68.137
 SLIY	Intiraymi Airport	-17.796	-67.435
-SLIZ	Izozog Airport	-18.664	-63.002
+SLIZ	Izozog Airport	-18.671	-63.002
 SLJA	Jatata Airport	-11.773	-67.256
+SLJD	San Judas Tadeo Airport	-17.236	-61.906
 SLJE	San José De Chiquitos Airport	-17.831	-60.743
 SLJO	San Joaquín Airport	-13.067	-64.675
 SLJS	Josuani Airport	-13.083	-66.167
 SLJV	San Javier Airport	-16.271	-62.470
 SLLB	Las Brizas Airport	-14.517	-65.767
+SLLC	Santa Lucia Airport	-17.770	-62.806
 SLLH	Lago Huachi Airport	-14.017	-63.533
 SLLI	La India Airport	-13.574	-66.836
 SLLJ	Laja Airport	-16.534	-68.301
@@ -12909,7 +12919,7 @@ SLPL	Padilla Airport	-19.299	-64.294
 SLPM	Palmira Airport	-13.738	-66.409
 SLPN	Porvenir Norte Airport	-13.987	-61.546
 SLPO	Capitan Nicolas Rojas Airport	-19.543	-65.724
-SLPR	Puerto Rico Airport	-11.108	-67.551
+SLPR	Parai(Puerto Rico) Airport	-17.691	-63.199
 SLPS	Capitán Av. Salvador Ogaya G. airport	-18.975	-57.821
 SLPW	El Porvenir Sur Airport	-20.755	-63.209
 SLPY	Piray Airport	-18.333	-63.193
@@ -12935,14 +12945,15 @@ SLSF	San Rafael Airport	-17.289	-62.304
 SLSG	San Miguel De Gaser Airport	-13.902	-66.157
 SLSH	Santa Ana De Huachi Airport	-15.495	-67.442
 SLSI	Capitán Av. Juan Cochamanidis S. Airport	-16.387	-60.962
-SLSJ	Salinas Airport	-19.500	-67.333
+SLSJ	San Juan Pando Airport	-10.040	-65.963
 SLSK	Santa Rosa Del Sara Airport	-17.105	-63.608
+SLSL	Santa Anita de Los Robles Airport	-16.227	-60.546
 SLSM	San Ignacio de Moxos Airport	-14.966	-65.634
 SLSN	Sanandita Airport	-21.650	-63.600
-SLSP	Sipuati Airport	-21.073	-63.110
+SLSP	San Pablo Airport	-17.557	-59.887
 SLSQ	Santiago De Chiquitos Airport	-18.346	-59.605
 SLSR	Santa Rosa de Yacuma Airport	-14.073	-66.787
-SLSS	Sunsas Airport	-18.475	-58.277
+SLSS	Sunsas Airport	-18.475	-58.276
 SLSU	Juana Azurduy de Padilla Air Force Base	-19.007	-65.289
 SLSV	San Ignacio de Velasco Airport	-16.401	-61.045
 SLTA	Taquipirenda Airport	-20.343	-63.139
@@ -12953,6 +12964,7 @@ SLTI	San Matías Airport	-16.339	-58.402
 SLTJ	Capitan Oriel Lea Plaza Airport	-21.556	-64.701
 SLTL	San Cristóbal Toldos Airport	-21.176	-67.167
 SLTO	Totora Airport	-17.798	-68.093
+SLTP	Tarope Airstrip	-17.051	-62.252
 SLTR	Teniente Av. Jorge Henrich Arauz Airport	-14.819	-64.918
 SLTU	Turco Airport	-18.196	-68.142
 SLTW	Tita Airport	-18.466	-62.112
@@ -13070,9 +13082,9 @@ SNBW	Fazenda Santa Luzia Airport	-13.733	-58.888
 SNBX	Barra Airport	-11.081	-43.147
 SNBZ	Paramirim Airport	-13.491	-42.229
 SNCA	Campo Belo Airport	-20.892	-45.335
-SNCB	Castanhal Airport	-2.524	-53.940
+SNCB	Castanhal Airport	-2.526	-53.944
 SNCC	Fazenda Centrino Airport	-13.576	-60.803
-SNCE	Campo do Meio Airport	-21.106	-45.805
+SNCE	Campo do Meio Airport	-21.105	-45.803
 SNCF	Colonial Airport	-15.451	-43.403
 SNCG	Fazenda Cedro Airport	-20.762	-54.448
 SNCI	Cibrasa Airport	-1.231	-47.201
@@ -13085,11 +13097,10 @@ SNCP	Planalto Serrano Regional Airport	-27.634	-50.358
 SNCQ	Dal Molin Airport	-25.788	-53.501
 SNCS	Campos Sales Airport	-7.052	-40.358
 SNCT	Ubaporanga Airport	-19.725	-42.112
-SNCV	Campina Verde Airport	-19.551	-49.497
 SNCW	Alcântara Space Center Airport	-2.373	-44.396
 SNCX	Colatina Airport	-19.487	-40.579
 SNCY	Campo da Praia Airport	-10.223	-36.285
-SNCZ	Ponte Nova Airport	-20.403	-42.917
+SNCZ	Ponte Nova Airport	-20.403	-42.916
 SNDA	Fazenda Vale Formoso Airstrip	-15.382	-58.650
 SNDB	Palácio dos Leilões Heliport	-19.927	-44.388
 SNDC	Redenção Airport	-8.031	-49.980
@@ -13099,12 +13110,12 @@ SNDH	Aba Airport	-12.163	-45.034
 SNDI	Fazenda Dois Irmãos Airport	-22.792	-54.179
 SNDJ	Pousada Sucunduri Airstrip	-5.593	-59.551
 SNDP	Derso Portilho Vieira Airport	-11.425	-52.219
-SNDQ	Fazenda Soya Airport	-12.921	-45.569
+SNDQ	Fazenda Soya Airport	-12.922	-45.570
 SNDR	Domingos Rego Airport	-5.080	-42.874
 SNDS	Fazenda São Martinho Airport	-20.357	-51.255
-SNDT	Diamantina Airport	-18.232	-43.650
-SNDU	Ponta Do Sol Airport	-20.638	-45.998
-SNDV	Brigadeiro Cabral Airport	-20.181	-44.871
+SNDT	Juscelino Kubitschek Airport	-18.232	-43.650
+SNDU	Ponta do Sol Airport	-20.639	-45.999
+SNDV	Brigadeiro Antônio Cabral Airport	-20.181	-44.871
 SNDX	Cachoeira Airport	-10.040	-36.326
 SNDZ	NX GOLD Airport	-14.643	-52.499
 SNEA	Estância Primavera Airstrip	-30.058	-55.436
@@ -13402,7 +13413,7 @@ SNTC	Fazenda Campo Alto Airport	-19.357	-48.689
 SNTD	Fazenda Mamoneira Airport	-16.586	-46.501
 SNTF	9 de Maio - Teixeira de Freitas Airport	-17.524	-39.668
 SNTG	Gercino Coelho Airport	-11.275	-45.238
-SNTI	Óbidos Municipal Airport	-1.868	-55.515
+SNTI	Óbidos Airport	-1.868	-55.515
 SNTK	Fazenda Bom Retiro Airstrip	-22.177	-50.387
 SNTL	Fazenda Treze Estrelas Airport	-7.219	-49.169
 SNTO	Juscelino Kubitscheck Airport	-17.892	-41.514
@@ -13449,22 +13460,22 @@ SNVR	Aeroclube da Bahia Airport	-13.024	-38.666
 SNVS	Breves Airport	-1.637	-50.444
 SNVU	Fazenda Itatuba Airport	-20.433	-46.860
 SNVV	Valente Airport	-11.412	-39.441
-SNVY	Aeródromo de Fazenda Ouro Verde	-23.977	-55.365
+SNVY	Fazenda Ouro Verde Airport	-23.978	-55.364
 SNVZ	Fazenda Flor da Serra Airport	-14.101	-46.181
 SNWB	Bom Sossego Airport	-16.381	-39.081
 SNWC	Camocim - Pinto Martins Airport	-2.896	-40.859
-SNWD	Fazenda Guavirá Airport	-23.430	-54.608
+SNWD	Fazenda Guavirá Airport	-23.433	-54.607
 SNWE	Clube Estância Ouro Verde Airport	-7.046	-34.913
-SNWF	Fazenda Cachoeirinha Airport	-22.438	-55.232
+SNWF	Fazenda Cachoeirinha Airport	-22.439	-55.235
 SNWG	Fazenda Iporã Airport	-23.582	-54.049
 SNWH	Fazenda São Mateus Airport	-22.963	-53.546
 SNWI	Fazenda São João do Guapore Airport	-14.069	-60.009
-SNWJ	Fazenda Rancho Alegre Airport	-15.208	-58.625
-SNWK	Fazenda Santa Terezinha Airport	-16.674	-54.266
+SNWJ	Fazenda Rancho Grande Airport	-15.207	-58.627
+SNWK	Fazenda Santa Terezinha Airport	-16.673	-54.270
 SNWL	Fazenda Santarém Airport	-20.040	-54.151
 SNWM	Fazenda Bonito Airport	-20.387	-51.198
 SNWN	Fazenda Aliança Airport	-16.671	-54.392
-SNWO	Fazenda Vera Cruz Airport	-23.018	-54.624
+SNWO	Fazenda Vera Cruz Airport	-23.019	-54.630
 SNWP	Fazenda Parecis Airport	-13.914	-57.480
 SNWQ	Fazenda Santa Cecília Airport	-29.330	-54.336
 SNWR	Wilma Rabelo Airport	-2.637	-51.827
@@ -14851,8 +14862,8 @@ SWML	Fazenda Nova Santa Rita Airport	-6.803	-56.490
 SWMO	Fazenda Maria José Airport	-17.453	-54.742
 SWMQ	Fazenda Muiraquitã Airport	-10.429	-60.547
 SWMR	Fazenda Retirinho Airstrip	-19.880	-56.025
-SWMT	Fazenda Centro da Mata Airport	-12.658	-54.828
-SWMU	Surumu Airport	4.316	-60.701
+SWMT	Chácara São Matheus Airport	-23.485	-52.570
+SWMU	Fazenda Três Muchachas Airport	-19.643	-54.032
 SWMV	Paa-Piu Airport	2.727	-62.951
 SWMW	Maués Airport	-3.372	-57.725
 SWMX	Fazenda Jauquara Airport	-15.174	-57.127
@@ -15178,7 +15189,7 @@ TFFR	Maryse Condé International Airport	16.265	-61.533
 TFFS	Terre-de-Haut Airport	15.864	-61.581
 TGPY	Maurice Bishop International Airport	12.004	-61.785
 TGPZ	Lauriston Airport	12.476	-61.473
-TIST	Cyril E. King Airport	18.337	-64.977
+TIST	Cyril E. King Airport	18.337	-64.973
 TISX	Henry E. Rohlsen Airport	17.701	-64.803
 TJAB	Antonio Nery Juarbe Pol Airport	18.451	-66.676
 TJBQ	Rafael Hernández International Airport	18.495	-67.129
@@ -15318,6 +15329,7 @@ UEEA	Aldan Airport	58.603	125.409
 UEED	Sebyan-Kyuyol Airport	65.293	129.992
 UEEE	Platon Oyunsky Yakutsk International Airport	62.093	129.771
 UEEG	Chagda Airport	58.757	130.607
+UEEH	Berdigestyakh Airfield	62.088	126.733
 UEEJ	Kobyay Airport	63.568	126.512
 UEEK	Yugoryonok Airport	59.761	137.683
 UEEQ	Sanyyakhtakh Airport	60.588	124.048
@@ -15502,7 +15514,7 @@ UHWR	Roshchino Airport	45.903	134.876
 UHWT	Terney Airport	45.083	136.591
 UHWV	Vozdvizhenka Air Base	43.908	131.925
 UHWW	Vladivostok International Airport	43.396	132.148
-UIAA	Chita-Kadala International Airport	52.025	113.306
+UIAA	Chita-Kadala International Airport	52.026	113.305
 UIAC	Tungukochen Airport	53.538	115.615
 UIAD	Krasniy Chikoy Airfield	50.372	108.768
 UIAE	Krasnokamensk Airport	50.033	118.061
@@ -15796,6 +15808,7 @@ URRX	Olginskaya Airport	47.199	39.956
 URSS	Sochi International Airport	43.450	39.957
 URWA	Astrakhan Narimanovo Boris M. Kustodiev International Airport	46.283	48.011
 URWI	Elista Airport	46.374	44.331
+URWK	Kamyshin Airport	50.055	45.363
 URWW	Volgograd International Airport	48.781	44.339
 USCC	Kurchatov Chelyabinsk International Airport	55.303	61.505
 USCG	Chelyabinsk Shagol Airport	55.260	61.300
@@ -15948,24 +15961,23 @@ UWWW	Kurumoch International Airport	53.505	50.164
 UWWZ	Buguruslan Glavny Airfield	53.618	52.446
 UZFA	Andijan International Airport	40.728	72.294
 UZFF	Fergana International Airport	40.359	71.745
+UZFK	Kokand Airport	40.448	70.991
 UZFN	Namangan International Airport	40.985	71.558
-UZKK	Kokand Airport	40.448	70.991
+UZNK	Kunkhodzha Airport	43.072	58.519
 UZNM	Muynak Airport	43.754	59.030
 UZNN	Nukus International Airport	42.488	59.623
 UZNU	Urgench International Airport	41.583	60.643
 UZSA	Navoi International Airport	40.118	65.173
 UZSB	Bukhara International Airport	39.775	64.482
-UZSH	Shahrisabz Airport	39.068	66.758
 UZSK	Karshi Airport	38.802	65.773
 UZSL	Karshi-Khanabad Air Base	38.834	65.922
-UZSM	Tandy Bulak Airport	41.762	64.600
 UZSN	Sugraly Airport	41.614	64.233
 UZSR	Sariasiya Airport	38.408	67.945
 UZSS	Samarkand International Airport	39.702	66.981
 UZST	Termez Airport	37.287	67.312
-UZSU	Uchkuduk Airport	42.083	63.449
 UZTC	Chirchik Air Base	41.512	69.575
-UZTP	Tashkent-Khumo International Airport	41.313	69.396
+UZTP	Tashkent-Humo International Airport	41.313	69.396
+UZTS	Syrdarya Airport	40.808	68.686
 UZTT	Tashkent International Airport	41.258	69.281
 UZTZ	Zomin Airport	40.014	68.411
 VAAH	Sardar Vallabh Patel International Airport	23.077	72.635
@@ -16574,6 +16586,7 @@ WAJK	Kiwirok Airstrip	-4.713	140.740
 WAJL	Lereh Airport	-3.080	139.953
 WAJM	Molof Airstrip	-3.415	140.552
 WAJO	Oksibil Airport	-4.907	140.628
+WAJP	Oklip Airstrip	-4.762	140.781
 WAJS	Senggeh Airport	-3.442	140.778
 WAJV	Iwur Airstrip	-5.139	140.718
 WAJW	Okyap Airstrip	-4.743	140.848
@@ -17039,7 +17052,6 @@ XHWI	Zolotaya Dolina Air Base	42.960	133.115
 XIAB	Bada Air Base	51.407	109.900
 XIAN	Nerchinsk Air Base	52.000	116.533
 XIAS	Step Air Base	51.020	115.431
-XIUW	Ulan-Ude East Airport	51.850	107.738
 XLLL	Soltsy-2 Air Base	58.140	30.330
 XLMK	Kirovsk-Apatity Airport	67.463	33.585
 XNBK	Kamen-na-Obi Air Base	53.793	81.150
@@ -17206,7 +17218,7 @@ YBFR	Balfour Airport	-41.259	144.886
 YBFT	Beaufort	-37.495	143.430
 YBFW	Beefwood HLS	-23.312	148.485
 YBGB	Beagle Bay Airport	-17.017	122.646
-YBGD	Boolgeeda	-22.541	117.269
+YBGD	Boolgeeda Airport	-22.540	117.269
 YBGI	Balgair Airport	-31.067	125.667
 YBGO	Balgo Hill Airport	-20.148	127.974
 YBGR	Bridgewater Airport	-36.620	143.952
@@ -17855,7 +17867,7 @@ YKBY	Streaky Bay Airport	-32.837	134.293
 YKCA	Kings Canyon Airport	-24.260	131.489
 YKCK	Killiecrankie Airfield	-39.849	147.858
 YKCS	Kings Creek Airport	-24.421	131.819
-YKDD	Koodaideri Mine Airport	-22.504	119.077
+YKDD	Gudai Darri Mine Airport	-22.504	119.077
 YKDI	Kadina Airport	-33.970	137.660
 YKDL	Kondoolka Airport	-32.024	134.861
 YKDM	Kidman Springs Airport	-16.117	130.953
@@ -18828,7 +18840,7 @@ ZBEN	Ejin Banner Taolai Airport	42.016	101.001
 ZBER	Erenhot Saiwusu International Airport	43.424	112.091
 ZBES	Arxan Yi'ershi Airport	47.311	119.912
 ZBHD	Handan Airport	36.525	114.424
-ZBHH	Hohhot Baita International Airport	40.850	111.825
+ZBHH	Hohhot Shengle International Airport	40.480	111.573
 ZBHZ	Holingol Huolinhe Airport	45.487	119.407
 ZBLA	Hulunbuir Hailar Airport	49.209	119.822
 ZBLF	Linfen Yaodu Airport	36.133	111.641
@@ -19047,6 +19059,7 @@ ZSYH	Nanchang Yaohu Airport	28.701	116.108
 ZSYN	Yancheng Nanyang International Airport	33.428	120.205
 ZSYT	Yantai Penglai International Airport	37.660	120.978
 ZSYW	Yiwu Airport	29.342	120.031
+ZSZF	Zaozhuang Yiyun Airport	34.907	117.408
 ZSZS	Zhoushan Putuoshan International Airport	29.934	122.362
 ZUAL	Ngari Gunsa Airport	32.098	80.054
 ZUAS	Anshun Huangguoshu Airport	26.261	105.873

@@ -5,7 +5,7 @@
   "modelName": "Aerospool Dynamic WT9",
   "shortModelName": "WT9",
   "aeroclub": "Groupe de Vol à Moteur de Porrentruy",
-  "version": "2.1f",
+  "version": "2.1f-2",
   "lastUpdated": "Mars 2025",
   "isFree": true,
   "stallSpeed": 42,
@@ -145,7 +145,7 @@
         {
           "number": 4,
           "challenge": "Barre de traction",
-          "response": "Removed",
+          "response": "Enlevée",
           "isHeader": false
         },
         {

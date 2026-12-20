@@ -220,14 +220,7 @@ struct MassBalanceSetupSteps: View {
                 .scaledFont(size: 17, relativeTo: .body)
                 .foregroundColor(.primaryText)
             Spacer(minLength: 8)
-            TextField("—", text: text)
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .scaledFont(size: 20, design: .monospaced, relativeTo: .title3)
-                .frame(width: 150)
-                .frame(minHeight: 52)
-                .padding(.horizontal, 10)
-                .background(RoundedRectangle(cornerRadius: 10).fill(Color.panelBackground))
+            MassBalanceStepBox(text: text)
                 .accessibilityLabel("\(label), \(unit)")
                 .accessibilityIdentifier(identifier)
             Text(unit)
@@ -302,5 +295,24 @@ extension MassBalanceFacts {
                          L10n.MassBalance.step1Usable(MassBalanceWords.arm(fuel.arm, units), MassBalanceWords.fuelCapacity(usable, units))))
         }
         return rows
+    }
+}
+
+/// The number box of step 2's newer line of the record.
+private struct MassBalanceStepBox: View {
+    @Binding var text: String
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField("—", text: $text)
+            .keyboardType(.decimalPad)
+            .multilineTextAlignment(.trailing)
+            .scaledFont(size: 20, design: .monospaced, relativeTo: .title3)
+            .focused($focused)
+            .selectsFigure(whenFocused: focused)
+            .frame(width: 150)
+            .frame(minHeight: 52)
+            .padding(.horizontal, 10)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color.panelBackground))
     }
 }

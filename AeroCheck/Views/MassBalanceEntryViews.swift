@@ -5,6 +5,21 @@ import SwiftUI
 // Kilograms and litres are typed; the handbook's units sit beside each figure. A blank box is "not
 // entered", never zero: a seat is a person, said empty, or not entered.
 
+extension View {
+    /// Selects a number box's figure when the box is tapped, so what is typed replaces it. A tap left of a
+    /// right-aligned figure put the cursor in front of it, and an 8 typed there turned a 5 into 85. A second tap
+    /// places the cursor as usual. (device check of 6.11.0, mb-7)
+    func selectsFigure(whenFocused focused: Bool) -> some View {
+        onChange(of: focused) { _, isFocused in
+            guard isFocused else { return }
+            // After the tap has placed its cursor.
+            DispatchQueue.main.async {
+                _ = UIApplication.shared.sendAction(#selector(UIResponderStandardEditActions.selectAll(_:)), to: nil, from: nil, for: nil)
+            }
+        }
+    }
+}
+
 /// A figure typed in kilograms or litres. Empty stays empty.
 struct MassBalanceQuantityField: View {
     @Binding var value: Double?
@@ -52,6 +67,7 @@ struct MassBalanceQuantityField: View {
                 .overlay(RoundedRectangle(cornerRadius: 10)
                     .strokeBorder(flagged ? Color.aviationRed : Color.white.opacity(0.08), lineWidth: flagged ? 1.5 : 1))
                 .focused($focused)
+                .selectsFigure(whenFocused: focused)
                 .accessibilityLabel("\(label), \(unit)")
                 .accessibilityHint(refused ? L10n.MassBalance.fieldRefused : "")
                 .accessibilityIdentifier(identifier ?? "")

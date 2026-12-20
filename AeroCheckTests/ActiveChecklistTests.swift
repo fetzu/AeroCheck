@@ -391,10 +391,11 @@ final class BundledChecklistParityTests: XCTestCase {
         }
 
         // Parity is only meaningful within the same revision. The version carries a trailing
-        // language letter by GVMP convention (2.1e = english, 2.1f = français), so compare the
-        // numeric revision only.
-        XCTAssertEqual(en.version.trimmingCharacters(in: .letters),
-                       fr.version.trimmingCharacters(in: .letters),
+        // language letter by GVMP convention (2.1e = english, 2.1f = français), and a correction of one
+        // language's text adds a suffix to it (2.1f-2), so compare the numeric revision only.
+        func revision(_ version: String) -> Substring { version.prefix { $0.isNumber || $0 == "." } }
+        XCTAssertFalse(revision(en.version).isEmpty, "The version must start with the club's revision")
+        XCTAssertEqual(revision(en.version), revision(fr.version),
                        "EN/FR bundled WT9 must be the same numeric revision (the e/f suffix is the language)")
 
         // Numeric / technical fields — identical across languages.
@@ -410,6 +411,16 @@ final class BundledChecklistParityTests: XCTestCase {
         let enPairs = en.speeds.map { [$0.name, $0.value] }.sorted { $0[0] < $1[0] }
         let frPairs = fr.speeds.map { [$0.name, $0.value] }.sorted { $0[0] < $1[0] }
         XCTAssertEqual(enPairs, frPairs, "Speed reference values must be identical across languages")
+    }
+
+    /// A correction of our transcription keeps the club's revision and adds a suffix. An install that has the
+    /// earlier file must take the corrected one, and never go back.
+    func testACorrectedChecklistIsNewerThanTheRevisionItCorrects() {
+        for (corrected, earlier) in [("2.1f-2", "2.1f"), ("2.1e-2", "2.1e"), ("01/25-2", "01/25"), ("01/25-3", "01/25-2")] {
+            XCTAssertTrue(BundledChecklistService.isNewer(corrected, than: earlier), "\(corrected) over \(earlier)")
+            XCTAssertFalse(BundledChecklistService.isNewer(earlier, than: corrected), "\(earlier) over \(corrected)")
+        }
+        XCTAssertFalse(BundledChecklistService.isNewer("2.1f-2", than: "2.1f-2"))
     }
 
     /// The WT9 exists twice: as JSON (`Resources/wt9-dynamic-bundled*.json`, the normal path) and as

@@ -1,14 +1,15 @@
-6.10.0 brings NOTAMs into the app: on the flight page, the aerodrome card and the map, for 36 countries.
+6.11.0 brings mass and balance, the landing fees of each flight, and the United Kingdom's NOTAMs.
+
+First, if you use two devices on one Apple ID: update both to this build before you fly. A device left on 6.10 hides, and can remove, a flight with a landing fee answer or a mass and balance sheet.
 
 What to try:
-- Plan a flight across a border and open its page: under the official pages, "Also found along your flight" lists the NOTAMs on your route, departure first. Tap a row, or All at the foot of the box.
-- In a NOTAM, switch between Original and Spelled out: the app keeps your choice. Full NOTAM shows the whole text.
-- Tap an aerodrome that has NOTAMs: its card has a NOTAM row, in flight too.
-- Plan › Map, Map sheet: turn on NOTAM areas. Over a country without a list, the chip says NOTAMS NOT SHOWN HERE.
-- Outside Switzerland, a NOTAM that activates an area (a parachuting zone, a temporary restricted area) gets a tag and AIRSPACE AHEAD, like an R area.
-- Malta is in Settings › Offline data.
-- In the Cockpit's MAP, during a flight or a dry run: the map follows the aircraft smoothly at every zoom. Pan away, then tap the arrow at the edge or Centre. Flick the map and stop it with a finger: it stays where you stopped it.
-- A long flight should use less battery than with 6.9.0.
-- If your logbook never reached your other devices through iCloud, it should now: the first launch sends it once.
+- Plan a flight with F-HVXA or HB-PFA and tap Mass and balance on its page. The first time, compare the aircraft's data with its flight manual; tap Something differs if a line doesn't match.
+- Enter the seats, the baggage and the fuel. Tap a box that already has a figure: what you type should replace it.
+- Open the sheet on a second flight with the same aircraft: last time's load is there, with no result until you tap This is today's load.
+- With another aircraft, tap Enter the aircraft's figures and copy them from its flight manual. Full tanks then uses your fuel figure.
+- After START FLIGHT, the sheet stays with the flight, read only, on the flight's page.
+- Land at another aerodrome and end the flight: its page asks how the landing fee was settled. Answer Invoice to come, then look for it in the Logbook. The costs can be exported there (CSV).
+- Plan a flight to the United Kingdom: its NOTAMs are on the flight's page and on the map (NOTAM areas), and the foot of the list names NATS.
+- In the briefings, the wind from a METAR says how old the report is.
 
 Send what you notice from the TestFlight app: a screenshot with a line of text is the quickest way.

@@ -1,14 +1,15 @@
-6.10.0 apporte les NOTAM dans l'app : sur la page du vol, la fiche d'aérodrome et la carte, pour 36 pays.
+6.11.0 apporte la masse et le centrage, les taxes d'atterrissage de chaque vol et les NOTAM du Royaume-Uni.
+
+D'abord, si vous utilisez deux appareils avec le même identifiant Apple : mettez les deux sur cette version avant de voler. Un appareil resté en 6.10 masque, et peut supprimer, un vol avec une réponse de taxe d'atterrissage ou un devis de masse et centrage.
 
 À essayer :
-- Planifiez un vol qui passe une frontière et ouvrez sa page : sous les pages officielles, « Également trouvé sur votre trajet » liste les NOTAM de votre route, le départ d'abord. Touchez une ligne, ou Tous au pied du cadre.
-- Dans un NOTAM, passez de Original à En toutes lettres : l'app garde votre choix. NOTAM complet montre le texte entier.
-- Touchez un aérodrome qui a des NOTAM : sa fiche a une ligne NOTAM, en vol aussi.
-- Planifier › Carte, feuille Carte : activez Zones NOTAM. Au-dessus d'un pays sans liste, la puce dit NOTAM NON AFFICHÉS ICI.
-- Hors de Suisse, un NOTAM qui active une zone (largage de parachutistes, zone réglementée temporaire) a une étiquette et ESPACE AÉRIEN DEVANT, comme une zone R.
-- Malte est dans Réglages › Données hors ligne.
-- Dans la CARTE du Cockpit, en vol ou en vol à blanc : la carte suit l'avion sans à-coups à tous les zooms. Déplacez-la, puis touchez la flèche au bord ou Centrer. Lancez la carte d'un geste et arrêtez-la du doigt : elle reste où vous l'avez arrêtée.
-- Un long vol devrait consommer moins de batterie qu'avec 6.9.0.
-- Si votre carnet de vol n'arrivait jamais sur vos autres appareils par iCloud, il devrait y arriver : le premier lancement l'envoie une fois.
+- Planifiez un vol avec F-HVXA ou HB-PFA et touchez Masse et centrage sur sa page. La première fois, comparez les données de l'avion avec son manuel de vol ; touchez Quelque chose diffère si une ligne ne correspond pas.
+- Saisissez les sièges, les bagages et le carburant. Touchez une case qui a déjà un chiffre : ce que vous tapez doit le remplacer.
+- Ouvrez le devis d'un deuxième vol avec le même avion : le chargement précédent est là, sans résultat tant que vous n'avez pas touché C'est le chargement du jour.
+- Avec un autre avion, touchez Saisir les chiffres de l'avion et recopiez-les de son manuel de vol. Pleins utilise ensuite votre chiffre de carburant.
+- Après DÉMARRER LE VOL, le devis reste avec le vol, en lecture seule, sur la page du vol.
+- Posez-vous sur un autre aérodrome et terminez le vol : sa page demande comment la taxe d'atterrissage a été réglée. Répondez Facture à venir, puis retrouvez-la dans le Carnet de vol. Les coûts s'y exportent aussi (CSV).
+- Planifiez un vol vers le Royaume-Uni : ses NOTAM sont sur la page du vol et sur la carte (Zones NOTAM), et le pied de la liste cite NATS.
+- Dans les briefings, le vent tiré d'un METAR dit l'âge du message.
 
 Envoyez ce que vous remarquez depuis l'app TestFlight : une capture avec une ligne de texte est le plus rapide.

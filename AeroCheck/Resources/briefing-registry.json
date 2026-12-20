@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "generated": "2026-12-17T11:45:28Z",
+  "generated": "2026-12-20T17:06:01Z",
   "countries": {
     "AL": {
       "weather": [
@@ -367,11 +367,17 @@
           "access": "open"
         }
       ],
-      "notam": [],
+      "notam": [
+        {
+          "name": "Cyprus DCA AIS",
+          "url": "https://www.gov.cy/mtcw-dca-ais/en/documents/briefingstranslate/",
+          "access": "open"
+        }
+      ],
       "airspace": [
         {
-          "name": "EUROCONTROL EAUP",
-          "url": "https://www.public.nm.eurocontrol.int/PUBPORTAL/gateway/spec/index.html",
+          "name": "Cyprus DCA AIS",
+          "url": "https://www.gov.cy/mtcw-dca-ais/en/documents/briefingstranslate/national-use-plan-nup/",
           "access": "open"
         }
       ],
@@ -382,7 +388,13 @@
           "access": "open"
         }
       ],
-      "filing": [],
+      "filing": [
+        {
+          "name": "Cyprus DCA AIS",
+          "url": "https://www.gov.cy/mtcw-dca-ais/en/documents/entypa-ypiresies/",
+          "access": "open"
+        }
+      ],
       "closing": {
         "phones": [
           {
@@ -391,11 +403,7 @@
           }
         ]
       },
-      "generic": [
-        "notam",
-        "airspace",
-        "filing"
-      ],
+      "generic": [],
       "reviewed": "2026-10-18",
       "filingLeadMinutes": 60
     },
@@ -1006,6 +1014,14 @@
               }
             ]
           },
+          "LEAI": {
+            "phones": [
+              {
+                "number": "+34918603561",
+                "name": "Centralised ARO, area 6"
+              }
+            ]
+          },
           "LEIS": {
             "phones": [
               {
@@ -1039,6 +1055,22 @@
             ]
           },
           "LEJF": {
+            "phones": [
+              {
+                "number": "+34918603562",
+                "name": "Centralised ARO, area 7"
+              }
+            ]
+          },
+          "LEAP": {
+            "phones": [
+              {
+                "number": "+34918603562",
+                "name": "Centralised ARO, area 7"
+              }
+            ]
+          },
+          "LECD": {
             "phones": [
               {
                 "number": "+34918603562",
@@ -1163,10 +1195,6 @@
               {
                 "number": "+34918603565",
                 "name": "Centralised ARO, area 10"
-              },
-              {
-                "number": "+34958245281",
-                "name": "ARO Granada"
               }
             ]
           },
@@ -1235,6 +1263,22 @@
             ]
           },
           "LEPR": {
+            "phones": [
+              {
+                "number": "+34918603565",
+                "name": "Centralised ARO, area 10"
+              }
+            ]
+          },
+          "LENN": {
+            "phones": [
+              {
+                "number": "+34918603565",
+                "name": "Centralised ARO, area 10"
+              }
+            ]
+          },
+          "LEJE": {
             "phones": [
               {
                 "number": "+34918603565",
@@ -1502,46 +1546,6 @@
               }
             ]
           },
-          "LEAP": {
-            "phones": [
-              {
-                "number": "+34972186658",
-                "name": "ARO Girona"
-              },
-              {
-                "number": "+34972186659",
-                "name": "ARO Girona"
-              }
-            ]
-          },
-          "LECD": {
-            "phones": [
-              {
-                "number": "+34972186658",
-                "name": "ARO Girona"
-              },
-              {
-                "number": "+34972186659",
-                "name": "ARO Girona"
-              }
-            ]
-          },
-          "LENN": {
-            "phones": [
-              {
-                "number": "+34958245281",
-                "name": "ARO Granada"
-              }
-            ]
-          },
-          "LEJE": {
-            "phones": [
-              {
-                "number": "+34958245281",
-                "name": "ARO Granada"
-              }
-            ]
-          },
           "LEAT": {
             "phones": [
               {
@@ -1602,18 +1606,6 @@
               }
             ]
           },
-          "LEAI": {
-            "phones": [
-              {
-                "number": "+34977779804",
-                "name": "ARO Reus"
-              },
-              {
-                "number": "+34977779885",
-                "name": "ARO Reus"
-              }
-            ]
-          },
           "LEDL": {
             "phones": [
               {
@@ -1667,7 +1659,7 @@
       "generic": [
         "airspace"
       ],
-      "reviewed": "2026-11-07",
+      "reviewed": "2026-12-20",
       "filingLeadMinutes": 60
     },
     "FI": {
@@ -2294,7 +2286,13 @@
       "filingLeadMinutes": 60
     },
     "LU": {
-      "weather": [],
+      "weather": [
+        {
+          "name": "MeteoLux",
+          "url": "https://meteolux.public.lu/fr/aeronautique.html",
+          "access": "open"
+        }
+      ],
       "notam": [
         {
           "name": "skeyes",
@@ -2309,7 +2307,13 @@
           "access": "open"
         }
       ],
-      "forecast": [],
+      "forecast": [
+        {
+          "name": "MeteoLux",
+          "url": "https://meteolux.public.lu/fr/aeronautique/previsions-aeronautiques.html",
+          "access": "open"
+        }
+      ],
       "filing": [
         {
           "name": "skeyes",
@@ -2331,9 +2335,7 @@
         "atsClose": "report"
       },
       "generic": [
-        "weather",
-        "airspace",
-        "forecast"
+        "airspace"
       ],
       "reviewed": "2026-10-18",
       "filingLeadMinutes": 60,
@@ -3193,34 +3195,6 @@
   },
   "flags": [
     {
-      "country": "CY",
-      "url": "https://www.mcw.gov.cy/mcw/DCA/AIS/ais.nsf/All/57B39BFA3276159CC2257C7E00233AA2?OpenDocument",
-      "status": 403,
-      "detail": "ais: Cyprus DCA AIS failed; left out",
-      "level": "link"
-    },
-    {
-      "country": "CY",
-      "url": "https://www.mcw.gov.cy/mcw/DCA/AIS/ais.nsf/All/EE69411919A34B0CC2257D5C001C503E?OpenDocument",
-      "status": 403,
-      "detail": "notam: Cyprus DCA AIS failed; left out",
-      "level": "link"
-    },
-    {
-      "country": "CY",
-      "url": "https://www.mcw.gov.cy/mcw/DCA/AIS/ais.nsf/All/1FCBCCFF1CF6C20BC2258B4D003084D8?OpenDocument",
-      "status": 403,
-      "detail": "airspace: Cyprus DCA AIS failed; left out",
-      "level": "link"
-    },
-    {
-      "country": "CY",
-      "url": "https://www.mcw.gov.cy/mcw/DCA/AIS/ais.nsf/page36_en/page36_en?OpenDocument",
-      "status": 403,
-      "detail": "filing: Cyprus DCA AIS failed; left out",
-      "level": "link"
-    },
-    {
       "country": "IS",
       "url": "https://en.vedur.is/weather/aviation/",
       "status": 0,
@@ -3237,74 +3211,19 @@
       "since": "2026-12-17"
     },
     {
-      "country": "LU",
-      "url": "https://www.meteolux.lu/fr/meteo-aeronautique/",
-      "status": 404,
-      "detail": "weather: MeteoLux failed; left out",
+      "country": "PT",
+      "url": "https://ais.nav.pt/wp-content/uploads/AIS_Files/eAIP_Current/eAIP_Online/eAIP/html/index.html",
+      "status": 503,
+      "detail": "ais: NAV Portugal eAIP failed; left out",
       "level": "link"
     },
     {
-      "country": "LU",
-      "url": "https://www.meteolux.lu/fr/meteo-aeronautique/previsions-luxembourg/",
-      "status": 404,
-      "detail": "forecast: MeteoLux failed; left out",
-      "level": "link"
-    },
-    {
-      "country": "ES",
-      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
-      "status": 200,
-      "detail": "ENR 1.10 moved: Centralised ARO, area 6: lists garcia, not curated; check briefing_sources.ES_AROS",
-      "level": "link"
-    },
-    {
-      "country": "ES",
-      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
-      "status": 200,
-      "detail": "ENR 1.10 moved: Centralised ARO, area 7: lists ampuriabrava, not curated; check briefing_sources.ES_AROS",
-      "level": "link"
-    },
-    {
-      "country": "ES",
-      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
-      "status": 200,
-      "detail": "ENR 1.10 moved: Centralised ARO, area 7: lists la cerdanya, not curated; check briefing_sources.ES_AROS",
-      "level": "link"
-    },
-    {
-      "country": "ES",
-      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
-      "status": 200,
-      "detail": "ENR 1.10 moved: Centralised ARO, area 10: lists juan espadafor, not curated; check briefing_sources.ES_AROS",
-      "level": "link"
-    },
-    {
-      "country": "ES",
-      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
-      "status": 200,
-      "detail": "ENR 1.10 moved: Centralised ARO, area 10: lists la centenera, not curated; check briefing_sources.ES_AROS",
-      "level": "link"
-    },
-    {
-      "country": "ES",
-      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
-      "status": 200,
-      "detail": "ENR 1.10 moved: ARO Girona: heading not found; check briefing_sources.ES_AROS",
-      "level": "link"
-    },
-    {
-      "country": "ES",
-      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
-      "status": 200,
-      "detail": "ENR 1.10 moved: ARO Granada: heading not found; check briefing_sources.ES_AROS",
-      "level": "link"
-    },
-    {
-      "country": "ES",
-      "url": "https://aip.enaire.es/AIP/contenido_AIP/ENR/LE_ENR_1_10_en.html",
-      "status": 200,
-      "detail": "ENR 1.10 moved: ARO Reus: heading not found; check briefing_sources.ES_AROS",
-      "level": "link"
+      "country": "PT",
+      "url": "https://ais.nav.pt/access-the-airspace-use-plan-updated-use-plan/",
+      "status": 503,
+      "detail": "airspace: NAV Portugal AIS: server error 503, last week's link kept (silent since 2026-12-20)",
+      "level": "link",
+      "since": "2026-12-20"
     }
   ],
   "flightPlan": {

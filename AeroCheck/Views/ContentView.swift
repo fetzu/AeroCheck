@@ -467,6 +467,11 @@ struct ContentView: View {
         } message: {
             Text(appState.dayOldFlightSavedNotice ?? "")
         }
+        // iOS short of memory may end the app next, in front as much as behind: the checkpoint on disk first.
+        // (review ST11-21)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            if appState.isFlightActive { appState.saveActiveFlightState() }
+        }
         .onChange(of: scenePhase) { _, newPhase in
             switch newPhase {
             case .background, .inactive:

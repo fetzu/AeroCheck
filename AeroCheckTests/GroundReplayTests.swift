@@ -307,6 +307,28 @@ final class GroundReplayTests: XCTestCase {
         XCTAssertNotEqual(after.notice, "LSGC", "the landing is not a passage to take back")
     }
 
+    /// A kill while a card waits for the pilot's answer (the cards on): the landed card after a full stop, and in
+    /// circuits the detector's own. The card was not in the checkpoint and the relaunch's catch-up dismissed the
+    /// detector's, so the landing was never counted and the phase stayed before AFTER LANDING. Now the card is up
+    /// again after the relaunch, and the flight ends with the landings of the same flight flown straight through.
+    /// The kill keeps only what the app wrote to disk by itself. (review ST11-23, ST11-21)
+    func testAKillWhileACardWaitsBringsTheCardBack() throws {
+        func landings(_ flight: Flight?) -> [Int] {
+            [flight?.fullStopTimes.count ?? -1, flight?.touchAndGoCount ?? -1, flight?.goAroundCount ?? -1]
+        }
+        for (name, circuits) in [("xc-all-checks", false), ("circuits-stop-and-go", true)] {
+            let straight = try HeadlessFlight(test: self, scenario: name, circuits: circuits)
+            straight.fly()
+            let killed = try HeadlessFlight(test: self, scenario: name, circuits: circuits)
+            killed.killWhileACardWaits = true
+            killed.fly()
+            let card = try XCTUnwrap(killed.cardAtKill, "\(name): a card came up")
+            XCTAssertEqual(killed.cardAfterKill, card, "\(name): the \(card) card is up again after the relaunch")
+            XCTAssertEqual(landings(killed.endedFlight), landings(straight.endedFlight),
+                           "\(name): the same landings as straight through (full stops, touch-and-gos, go-arounds)")
+        }
+    }
+
     /// undo-5's relaunch: the app killed and launched again mid-flight. On route-vrps with the climb check
     /// left open, in cruise (the climb check owed) and over LSZQ at circuit height (the landing check
     /// shown, GO AROUND in MAP's band); on xc-all-checks in cruise, FREDA counting; in circuits, on a
@@ -551,6 +573,13 @@ private final class HeadlessFlight {
 
     /// Track times at which the app is killed and launched again, mid-flight (replay undo-5).
     var relaunches: [Double] = []
+    /// Killed once, as soon as a card waits for the pilot (the landed card, or in circuits the detector's own), before
+    /// it is answered: with nothing but what the app itself wrote to disk. (review ST11-23)
+    var killWhileACardWaits = false
+    /// The card waiting when the app was killed, and the one waiting at the first fix after the relaunch.
+    private(set) var cardAtKill: String?
+    private(set) var cardAfterKill: String?
+    private var checkCardAfterKill = false
 
     /// The checks the pilot leaves alone when they come due.
     var leaveOpen: Set<ChecklistPhase> = []
@@ -650,6 +679,16 @@ private final class HeadlessFlight {
             }
             location.feedReplayFix(fix.location(at: FlightClock.now), baroRelativeAltitudeM: fix.baroRelativeM)
             onFix?(fix)
+            if checkCardAfterKill {
+                checkCardAfterKill = false
+                cardAfterKill = waitingCard
+            }
+            if killWhileACardWaits, cardAtKill == nil, let card = waitingCard {
+                cardAtKill = card
+                relaunch(checkpointFirst: false)
+                checkCardAfterKill = true
+                continue
+            }
             // FREDA, as the Cockpit's 5 s evaluation does it.
             if fix.t - lastFreda >= 5 {
                 lastFreda = fix.t
@@ -685,8 +724,15 @@ private final class HeadlessFlight {
     /// and landing; a kill loses the fixes since the last): nothing winds down (no END of anything), and
     /// what the launch finds on disk comes back, as `AeroCheckApp` brings it back: the flight from its
     /// checkpoint, the plan from the defaults, a new detector and GPS pipeline.
-    private func relaunch() {
-        appState.checkpointActiveFlight(force: true)
+    /// The card waiting for the pilot, if any: "landed", or the detector's event code.
+    private var waitingCard: String? {
+        if appState.landedCard != nil { return "landed" }
+        return [detector.pendingGoAround, detector.pendingTouchAndGo, detector.pendingFullStop].compactMap { $0 }.first?.type.code
+    }
+
+    /// `checkpointFirst` false: killed with only what the app wrote by itself. (review ST11-23)
+    private func relaunch(checkpointFirst: Bool = true) {
+        if checkpointFirst { appState.checkpointActiveFlight(force: true) }
         appState.flushPendingCheckpoint()
         appState = test.makeTestAppState(datastore: datastore, defaults: defaults)
         XCTAssertTrue(appState.restoreActiveFlightState(), "the flight restored")

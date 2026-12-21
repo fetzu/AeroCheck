@@ -475,7 +475,8 @@ struct CheckRecord: Codable, Equatable, Identifiable {
 /// After a full-stop landing on a flight that isn't circuits, once slow for 10 s: "LANDED · LSZQ · 14:44 —
 /// Was the landing check done before touchdown?" It waits for an answer and never times out; the next
 /// take-off roll takes it away, unanswered. (6.1)
-struct LandedCard: Equatable, Identifiable {
+/// Codable for the crash-recovery checkpoint. (review ST11-23)
+struct LandedCard: Equatable, Identifiable, Codable {
     let id: UUID
     /// The touchdown, as the detector stamped it.
     let touchdown: Date

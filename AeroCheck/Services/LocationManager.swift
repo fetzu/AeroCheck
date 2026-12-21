@@ -1341,6 +1341,13 @@ class LocationManager: NSObject, ObservableObject {
             if appState.takeFullStopForLandedCard(detector.pendingFullStop) { detector.dismissFullStop() }
             // No card unless the pilot asked for them: what the detector saw is taken, with UNDO. (6.4.0)
             if !appState.settings.confirmFlightEvents { appState.takeDetectedEvents(from: detector) }
+            // A card up for the pilot: the checkpoint written with the track that shows its event, once, so a kill
+            // before the answer leaves the relaunch's catch-up something to find. (review ST11-23)
+            let waiting = [detector.pendingGoAround, detector.pendingTouchAndGo, detector.pendingFullStop].compactMap { $0?.id }
+            if let newest = waiting.last, !checkpointedCards.contains(newest) {
+                checkpointedCards.formUnion(waiting)
+                appState.checkpointActiveFlight(force: true)
+            }
         }
     }
 
@@ -1373,8 +1380,15 @@ class LocationManager: NSObject, ObservableObject {
     /// cues of that leg fired, and the next ones come when they would have.
     ///
     /// Silently: what it finds, the flight has already (the cues on `AppState.flightCues`, the landings
-    /// on the flight), so no cue reaches the Cockpit and no card comes up. The detector's rules are its
+    /// on the flight), so no cue reaches the Cockpit and no card comes up, except for an event of the last minutes
+    /// the flight lacks: a card left unanswered by the kill (review ST11-23). The detector's rules are its
     /// own, untouched; a GO AROUND or TOUCH-AND-GO pressed before the relaunch is not in the track. (6.2)
+    /// The detector's cards already written to the checkpoint (`processLocation`). (review ST11-23)
+    private var checkpointedCards: Set<UUID> = []
+
+    /// How old a detected event can be, at a relaunch, and still be a card waiting for the pilot. (review ST11-23)
+    static let unansweredEventWindow: TimeInterval = 10 * 60
+
     private func catchUpDetector(_ detector: FlightEventDetector, appState: AppState, airports: AirportDataService,
                                  before now: Date, interval: TimeInterval) {
         guard let track = appState.currentFlight?.gpsTrack, !track.isEmpty else { return }
@@ -1387,9 +1401,17 @@ class LocationManager: NSObject, ObservableObject {
             detector.clock = clock
             detector.onCue = onCue
             detector.onEvent = onEvent
-            detector.dismissGoAround()
-            detector.dismissTouchAndGo()
-            detector.dismissFullStop()
+            // What the flight has already is let go. An event it lacks, found in the last minutes, is a card the
+            // pilot had not answered when the app was killed: it stays up, or the landing was lost until END
+            // FLIGHT's review. With no cards the next fix takes it, as it would have. (review ST11-23)
+            let keep: (DetectedFlightEvent?) -> Bool = { event in
+                guard let event else { return false }
+                return now.timeIntervalSince(event.timestamp) < Self.unansweredEventWindow
+                    && !appState.flightAlreadyHasEvent(at: event.timestamp)
+            }
+            if !keep(detector.pendingGoAround) { detector.dismissGoAround() }
+            if !keep(detector.pendingTouchAndGo) { detector.dismissTouchAndGo() }
+            if !keep(detector.pendingFullStop) { detector.dismissFullStop() }
         }
         if let lineUpTime = appState.lineUpTime {
             detector.setTakeoffTime(lineUpTime)

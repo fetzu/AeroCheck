@@ -337,6 +337,73 @@ final class ActiveFlightStatePersistenceTests: XCTestCase {
         relaunched.isFlightActive = false
     }
 
+    /// A launch on this test's device, read and let go.
+    private func relaunched<T>(_ read: (AppState) -> T) -> T {
+        let appState = launch()
+        defer { appState.isFlightActive = false }
+        return read(appState)
+    }
+
+    /// CHECK, NEXT, a jump back and forth and a touch-and-go pressed by hand are on disk at once, with no GPS fix to
+    /// carry them: parked at the run-up nothing else wrote the checkpoint for minutes, and a kill brought the run-up
+    /// back open, or a landing short. (review ST11-21)
+    func testTicksPhasesAndLandingsPressedByHandAreOnDiskAtOnce() throws {
+        let source = launch()
+        startWT9Flight(on: source)
+        source.advanceHighlightedItem(learningMode: true)
+        source.advanceHighlightedItem(learningMode: true)
+        source.flushPendingCheckpoint()
+        XCTAssertEqual(relaunched { $0.currentHighlightedItem[.preflight] }, 2, "two ticks, no fix: on disk")
+        XCTAssertTrue(source.isFlightActive)
+
+        source.markLastItemComplete(learningMode: true)
+        source.nextPhase()
+        source.flushPendingCheckpoint()
+        XCTAssertEqual(relaunched { $0.currentPhase }, source.currentPhase, "NEXT: on disk")
+
+        source.goToPhase(.cruise)
+        source.previousPhase()
+        source.flushPendingCheckpoint()
+        XCTAssertEqual(relaunched { $0.currentPhase }, .climb, "a jump and a step back: on disk")
+
+        source.recordTouchAndGo()
+        source.recordGoAround(at: FlightClock.now.addingTimeInterval(120))
+        source.flushPendingCheckpoint()
+        let relaunched = launch()
+        XCTAssertEqual(relaunched.currentFlight?.touchAndGoCount, 1, "a touch-and-go pressed by hand: on disk")
+        XCTAssertEqual(relaunched.currentFlight?.goAroundCount, 1, "a go-around pressed by hand: on disk")
+
+        relaunched.clearActiveFlightState()
+        relaunched.isFlightActive = false
+        source.isFlightActive = false
+    }
+
+    /// A landed card waiting for its answer is in the checkpoint, and comes back; a checkpoint written before 6.11.1
+    /// has no such field and still restores, with no card. (review ST11-23)
+    func testALandedCardWaitingForItsAnswerComesBackAfterARelaunch() throws {
+        let source = launch()
+        startWT9Flight(on: source)
+        let touchdown = FlightClock.now
+        source.presentLandedCard(touchdown: touchdown, aerodrome: "LSZQ")
+        source.flushPendingCheckpoint()
+
+        let relaunched = launch()
+        XCTAssertEqual(relaunched.landedCard?.touchdown.timeIntervalSince1970 ?? 0, touchdown.timeIntervalSince1970,
+                       accuracy: 1, "the card back (the checkpoint keeps whole seconds)")
+        XCTAssertEqual(relaunched.landedCard?.aerodrome, "LSZQ")
+        relaunched.answerLandedCard(.yes)
+        XCTAssertEqual(relaunched.currentFlight?.fullStopTimes.count, 1, "the landing counted once answered")
+
+        var older = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: datastore.activeFlightStateURL)) as? [String: Any])
+        older.removeValue(forKey: "landedCard")
+        let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
+        XCTAssertNil(try decoder.decode(ActiveFlightState.self, from: JSONSerialization.data(withJSONObject: older)).landedCard)
+
+        relaunched.clearActiveFlightState()
+        relaunched.isFlightActive = false
+        source.isFlightActive = false
+    }
+
     /// An unreadable / wrong-schema snapshot is discarded, not crashed on. (ARCH-08)
     func testCorruptSnapshotIsDiscardedSafely() throws {
         let url = datastore.activeFlightStateURL

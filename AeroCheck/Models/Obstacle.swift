@@ -29,8 +29,8 @@ struct Obstacle: Codable, Identifiable, Equatable {
         self.id = p.oaipId
         self.name = p.name
         self.typeRaw = p.type
-        self.elevationFeetMSL = p.elevation?.asFeetMSL
-        self.heightFeetAGL = p.height?.asFeetMSL
+        self.elevationFeetMSL = p.elevation?.asFeetMSL ?? nil
+        self.heightFeetAGL = p.height?.asFeetMSL ?? nil
         self.longitude = feature.geometry.coordinates[0]   // GeoJSON is [lon, lat]
         self.latitude = feature.geometry.coordinates[1]
     }
@@ -94,6 +94,7 @@ private struct ObstacleFeatureCollection: Decodable {
     struct MeasuredValue: Decodable {
         let value: Double
         let unit: Int
-        var asFeetMSL: Int { unit == 0 ? Int((value * 3.28084).rounded()) : Int(value.rounded()) }
+        /// Nil for a value no aircraft meets (SEC11-03).
+        var asFeetMSL: Int? { OpenAIPMeasure.feet(value, unit: unit) }
     }
 }

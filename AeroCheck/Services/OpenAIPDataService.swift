@@ -143,7 +143,7 @@ class OpenAIPDataService: ObservableObject {
                 guard FileManager.default.fileExists(atPath: entry.url.path) else { continue }
                 do {
                     let data = try Data(contentsOf: entry.url)
-                    let countryAirspaces = try decoder.decode([Airspace].self, from: data)
+                    let countryAirspaces = try decoder.decode(LossyArray<Airspace>.self, from: data).items
                     loadedAirspaces.append(contentsOf: countryAirspaces)
                     byCountry[entry.country] = countryAirspaces
                 } catch {
@@ -215,7 +215,7 @@ class OpenAIPDataService: ObservableObject {
 
             if skippingCached, metadata.airspaceCounts[country] != nil,
                let data = try? Data(contentsOf: airspaceFileURL(for: country)),
-               let cached = try? JSONDecoder().decode([Airspace].self, from: data) {
+               let cached = try? JSONDecoder().decode(LossyArray<Airspace>.self, from: data).items {
                 allAirspaces.append(contentsOf: cached)
                 byCountry[country] = cached
                 continue
@@ -245,7 +245,7 @@ class OpenAIPDataService: ObservableObject {
                 // doesn't drop its airspaces from memory (the data is still valid on disk). Its
                 // metadata entry is preserved (we don't overwrite lastSyncDates on failure).
                 if let data = try? Data(contentsOf: airspaceFileURL(for: country)),
-                   let existing = try? JSONDecoder().decode([Airspace].self, from: data) {
+                   let existing = try? JSONDecoder().decode(LossyArray<Airspace>.self, from: data).items {
                     allAirspaces.append(contentsOf: existing)
                     byCountry[country] = existing
                 }

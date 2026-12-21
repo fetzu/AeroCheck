@@ -47,8 +47,10 @@ enum RouteRadioPlanner {
         /// Whether a channel name is one of the 8.33 kHz plan's own (x.x05, x.x10, x.x15, x.x30…), not a 25 kHz
         /// channel's (x.x00, x.x25, x.x50, x.x75). (6.4.2)
         static func isEightThirtyThreeName(_ frequency: String) -> Bool {
-            guard let mhz = Double(frequency.trimmingCharacters(in: .whitespaces)) else { return false }
-            return Int((mhz * 1000).rounded()) % 25 != 0
+            // "nan" and "inf" read as a Double and trapped the conversion. (review SEC11-03)
+            guard let mhz = Double(frequency.trimmingCharacters(in: .whitespaces)),
+                  let khz = (mhz * 1000).safeRoundedInt() else { return false }
+            return khz % 25 != 0
         }
 
         /// Of two names for one frequency, the 8.33 kHz channel's, else the first. Switzerland and most of Europe
@@ -720,7 +722,7 @@ enum RouteRadioPlanner {
     static func compactLimit(_ limit: AltitudeLimit) -> String {
         if limit.unit == 6 { return "FL\(limit.value)" }
         if limit.referenceDatum == 0 && limit.value == 0 { return "GND" }
-        let feet = limit.unit == 0 ? Int((Double(limit.value) * 3.28084).rounded()) : limit.value
+        let feet = limit.unit == 0 ? limit.wholeFeet : limit.value
         return limit.referenceDatum == 0 ? "\(feet) ft AGL" : "\(feet) ft"
     }
 
@@ -747,11 +749,15 @@ enum RouteRadioPlanner {
         let name = cleanName(airspace.name)
         guard let match = name.range(of: #"^LS-?([RDP])-?([0-9]+[A-Z]?)\s+(.+)$"#, options: .regularExpression),
               match.lowerBound == name.startIndex else { return name }
-        let parts = name.split(separator: " ", maxSplits: 1).map(String.init)
+        // The two halves are cut where the pattern's own `\s+` matched: a name whose only separator is a no-break
+        // space or a tab passed the pattern and then gave one part to a split on " ", which trapped ROUTE › RADIO,
+        // the nav log and Set altitudes. (review ST11-19)
+        let parts = name.split(maxSplits: 1, whereSeparator: \.isWhitespace).map(String.init)
+        guard parts.count == 2 else { return name }
         let ident = parts[0].replacingOccurrences(of: "-", with: "")
         let letter = ident.dropFirst(2).prefix(1)
         let number = ident.dropFirst(3)
-        return "LS-\(letter)\(number) " + parts[1].capitalized
+        return "LS-\(letter)\(number) " + parts[1].trimmingCharacters(in: .whitespaces).capitalized
     }
 
     /// A floor as the "below" remark prints it: "5500" for feet MSL as before, the limit as written
@@ -759,7 +765,7 @@ enum RouteRadioPlanner {
     /// (APP-11)
     static func floorLabel(_ limit: AltitudeLimit) -> String {
         let isMSL = limit.unit != 6 && limit.referenceDatum == 1
-        return isMSL ? String(Int(limit.asFeetMSL.rounded())) : compactLimit(limit)
+        return isMSL ? String(limit.wholeFeet) : compactLimit(limit)
     }
 
     /// "below TMA BERN 2 / 4 (5500)" — airspaces sharing a floor and a name stem are folded together.

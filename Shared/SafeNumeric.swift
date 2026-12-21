@@ -83,8 +83,25 @@ enum PlausibleRange {
     /// One route leg in nautical miles. No great-circle leg is longer than half the Earth.
     static let legDistanceNM: ClosedRange<Double> = 0...10_800
 
+    /// An airspace limit in feet (metres converted, a flight level × 100). OpenAIP's real limits go up to
+    /// FL 2000; the bound is far past that and refuses only nonsense, such as a limit near `Int.max` that
+    /// trapped the app when a tag or the nav log turned it into text. (review SEC11-03)
+    static let airspaceLimitFeet: ClosedRange<Double> = -2_000...1_000_000
+
     /// True when `value` is finite and inside `range`.
     static func isPlausible(_ value: Double, in range: ClosedRange<Double>) -> Bool {
         value.isFinite && range.contains(value)
+    }
+}
+
+/// OpenAIP's `{value, unit}` measure of a height or an elevation (unit 0 = metres, else feet) in whole feet, or
+/// nil when it is not a height an aircraft can meet. The navaid, obstacle and reporting point parsers read their
+/// elevations through it, as the aerodrome parser already did (SEC-C14): one huge number in a country's file
+/// trapped the app at every download of that country, and now costs that one figure only. (review SEC11-03)
+enum OpenAIPMeasure {
+    static func feet(_ value: Double, unit: Int) -> Int? {
+        let feet = unit == 0 ? value * 3.28084 : value
+        guard PlausibleRange.isPlausible(feet, in: PlausibleRange.altitudeFeet) else { return nil }
+        return feet.safeRoundedInt()
     }
 }

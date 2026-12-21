@@ -121,4 +121,20 @@ final class NavaidTests: XCTestCase {
         let none = service.nearestNavaid(to: CLLocationCoordinate2D(latitude: 30, longitude: -30), maxDistanceNm: 50)
         XCTAssertNil(none)
     }
+
+    /// One huge number in OpenAIP's file trapped the app at every download of the country; now it costs that one
+    /// figure, and the feature stays. (review SEC11-03)
+    func testAnElevationNoAircraftMeetsIsDroppedWithoutATrap() throws {
+        for value in ["1e30", "9223372036854775807", "-1e30", "200000"] {
+            let json = """
+            {"type":"FeatureCollection","features":[{"type":"Feature",
+              "properties":{"_id":"z","name":"X","identifier":"X","type":0,
+                "elevation":{"value":\(value),"unit":1,"referenceDatum":1}},
+              "geometry":{"type":"Point","coordinates":[7,46]}}]}
+            """.data(using: .utf8)!
+            let parsed = try Navaid.parse(geoJSON: json)
+            XCTAssertEqual(parsed.count, 1, value)
+            XCTAssertNil(parsed.first?.elevationFeet, value)
+        }
+    }
 }

@@ -87,7 +87,7 @@ extension Navaid {
         self.frequencyValue = p.frequency?.value
         self.frequencyUnit = p.frequency?.unit
         self.channel = p.channel
-        self.elevationFeet = p.elevation?.asFeetMSL
+        self.elevationFeet = p.elevation?.asFeetMSL ?? nil
         self.magneticDeclination = p.magneticDeclination
         self.longitude = feature.geometry.coordinates[0]   // GeoJSON is [lon, lat]
         self.latitude = feature.geometry.coordinates[1]
@@ -145,7 +145,8 @@ private struct NavaidFeatureCollection: Decodable {
             let value: Double         // OpenAIP serves fractional measured values — Int would abort the whole-country decode (review #1)
             let unit: Int             // 0 = meters (matches AltitudeLimit), 1 = feet
             let referenceDatum: Int?
-            var asFeetMSL: Int { unit == 0 ? Int((value * 3.28084).rounded()) : Int(value.rounded()) }
+            /// Nil for a value no aircraft meets (SEC11-03).
+            var asFeetMSL: Int? { OpenAIPMeasure.feet(value, unit: unit) }
         }
     }
 

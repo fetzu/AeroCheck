@@ -945,8 +945,34 @@ class DataPersistenceManager: ObservableObject {
             return settings
         } catch {
             AppLog.general.debugLine("Failed to load settings: \(error.localizedDescription)")
+            keepUnreadableCopy(of: url)
             return nil
         }
+    }
+
+    /// A settings file that is there but can't be read is kept beside itself before anything can
+    /// write over it (`settings.unreadable.json`), so it can still be looked at or put back by hand.
+    /// (review ST11-16)
+    nonisolated static func keepUnreadableCopy(of url: URL) {
+        let copy = unreadableCopyURL(for: url)
+        let fileManager = FileManager.default
+        try? fileManager.removeItem(at: copy)
+        try? fileManager.copyItem(at: url, to: copy)
+    }
+
+    nonisolated static func unreadableCopyURL(for url: URL) -> URL {
+        url.deletingPathExtension().appendingPathExtension("unreadable.json")
+    }
+
+    /// Whether settings.json is there, read or not: downloaded, still in iCloud only, or a file that
+    /// doesn't decode. While it is and this launch hasn't read it, nothing may write defaults over it.
+    /// (review ST11-16)
+    var settingsFileIsThere: Bool {
+        let url = settingsFileURL
+        let placeholder = url.deletingLastPathComponent()
+            .appendingPathComponent(".\(url.lastPathComponent).icloud")
+        return FileManager.default.fileExists(atPath: url.path)
+            || FileManager.default.fileExists(atPath: placeholder.path)
     }
 
     /// Whether an iCloud-backed file is downloaded locally (reading it cannot block on the network).

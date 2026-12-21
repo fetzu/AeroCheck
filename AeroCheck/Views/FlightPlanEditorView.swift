@@ -632,7 +632,7 @@ struct FlightPlanEditorView: View {
                             flightPlan.fuelFlow = $0 > 0 ? $0 : nil
                             // The trip fuel is the route's time at this flow: it follows the flow.
                             flightPlan.calculateRouteData()
-                        }), format: "%.0f", width: ledgerFieldWidth)
+                        }), format: "%.0f", width: ledgerFieldWidth, range: PlausibleRange.fuelFlowLitresPerHour)
                     ledgerUnit("L/h")
                 }
                 ledgerRule(double: false)
@@ -1348,25 +1348,41 @@ struct LedgerNumberField: View {
     /// A figure where empty and 0 mean the same clears a 0 when editing starts, as before. Fuel on
     /// board doesn't: there 0 is an answer, and clearing it would turn it into "not entered".
     private var clearsZeroOnEdit = true
+    /// What the box takes: a figure past it is refused as typed, and the box goes back to the last one
+    /// when editing ends. The ingest gate only ran on import and load, so nineteen digits typed here
+    /// reached the fuel task's text and closed the app. (review ST11-20)
+    private var range: ClosedRange<Double> = PlausibleRange.fuelLitres
 
     @State private var text: String = ""
     @FocusState private var isEditing: Bool
 
     /// A figure where empty means 0: the fuel flow, the reserves, the extra.
-    init(value: Binding<Double>, format: String, emphasised: Bool = false, width: CGFloat = 140) {
+    init(value: Binding<Double>, format: String, emphasised: Bool = false, width: CGFloat = 140,
+         range: ClosedRange<Double> = PlausibleRange.fuelLitres) {
         _value = Binding(get: { value.wrappedValue }, set: { value.wrappedValue = $0 ?? 0 })
         self.format = format
         self.emphasised = emphasised
         self.width = width
+        self.range = range
     }
 
     /// A figure that can be left out, where 0 is a value of its own: fuel on board. (v6.0 review, B3)
-    init(optional value: Binding<Double?>, format: String, emphasised: Bool = false, width: CGFloat = 140) {
+    init(optional value: Binding<Double?>, format: String, emphasised: Bool = false, width: CGFloat = 140,
+         range: ClosedRange<Double> = PlausibleRange.fuelLitres) {
         _value = value
         self.format = format
         self.emphasised = emphasised
         self.width = width
+        self.range = range
         clearsZeroOnEdit = false
+    }
+
+    /// The figure a typed text sets, `.some(nil)` for an empty box, nil for one the box refuses.
+    static func reading(_ typed: String, range: ClosedRange<Double>) -> Double?? {
+        let normalised = typed.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        if normalised.isEmpty { return .some(nil) }
+        guard let parsed = Double(normalised), PlausibleRange.isPlausible(parsed, in: range) else { return nil }
+        return .some(parsed)
     }
 
     private func display(_ value: Double?) -> String {
@@ -1388,9 +1404,7 @@ struct LedgerNumberField: View {
                 .strokeBorder(emphasised ? Color.aviationGold.opacity(0.8) : Color.clear, lineWidth: 2))
             .onAppear { text = display(value) }
             .onChange(of: text) { _, typed in
-                let normalised = typed.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
-                if normalised.isEmpty { value = nil }
-                else if let parsed = Double(normalised), parsed.isFinite, parsed >= 0 { value = parsed }
+                if let read = Self.reading(typed, range: range) { value = read }
             }
             .onChange(of: isEditing) { _, editing in
                 if editing { if clearsZeroOnEdit, value == 0 { text = "" } }

@@ -167,7 +167,8 @@ final class FeesPaidTests: XCTestCase {
     }
 
     func testTwoCopiesOfTheSameVersionAreTakenAtTheirWord() {
-        // Removing an answer on a 6.11 device is an edit like any other: the newer copy wins.
+        // Removing an answer on a 6.11 device is an edit like any other: the newer copy wins, and the
+        // line taken back stays gone when it meets a copy that still has it.
         var older = Flight(airplane: "dr400-140b")
         var entry = costed()
         entry.settleFee(at: "LSZS", label: "Landing fee LSZS", status: .paid, amount: 62, currency: nil, landings: 1, at: day)
@@ -176,10 +177,84 @@ final class FeesPaidTests: XCTestCase {
         older.modifiedAt = day
 
         var newer = older
-        newer.costEntry = costed()
+        newer.costEntry?.clearFee(at: "LSZS", on: day.addingTimeInterval(60))
         newer.modifiedAt = day.addingTimeInterval(60)
 
-        XCTAssertNil(Flight.merge(older, newer).costEntry?.feeLine(for: "LSZS"))
+        for merged in [Flight.merge(older, newer), Flight.merge(newer, older)] {
+            XCTAssertNil(merged.costEntry?.feeLine(for: "LSZS"))
+        }
+        // A hand-added fee removed, the same.
+        var withParking = older
+        withParking.costEntry?.fees.append(FeeItem(label: "Parking", amount: 15, hasAmount: true))
+        var removed = withParking
+        removed.costEntry?.removeFee(id: withParking.costEntry!.fees.last!.id, on: day.addingTimeInterval(60))
+        removed.modifiedAt = day.addingTimeInterval(60)
+        XCTAssertFalse(Flight.merge(withParking, removed).costEntry!.fees.contains { $0.label == "Parking" })
+    }
+
+    /// Two 6.11 devices edit the cost of one flight before they meet: the iPhone answers the landing fee
+    /// at the aerodrome, offline (stamped 3), and the iPad enters the billed hours and the rate at home
+    /// later on its copy (stamped 2). Both edits stay, on every device. The copy stamped 3 used to win
+    /// whole and the hours were gone. (review ST11-29)
+    func testAFeeAnsweredOnOneDeviceAndHoursEnteredOnTheOtherBothStay() {
+        var base = Flight(airplane: "dr400-140b")
+        base.costEntry = costed()
+        base.modifiedAt = day
+
+        var onTheIPhone = base
+        onTheIPhone.costEntry?.settleFee(at: "LSZS", label: "Landing fee LSZS", status: .paid, amount: 62,
+                                         currency: nil, landings: 1, at: day.addingTimeInterval(600))
+        onTheIPhone.stampForContent()
+        onTheIPhone.modifiedAt = day.addingTimeInterval(600)
+        XCTAssertEqual(onTheIPhone.schemaVersion, 3)
+
+        var onTheIPad = base
+        onTheIPad.costEntry?.hourlyRate = 245
+        onTheIPad.costEntry?.billedHours = 1.4
+        onTheIPad.costEntry?.note = "Club rate"
+        onTheIPad.modifiedAt = day.addingTimeInterval(1_800)
+
+        for merged in [Flight.merge(onTheIPhone, onTheIPad), Flight.merge(onTheIPad, onTheIPhone)] {
+            XCTAssertEqual(merged.costEntry?.hourlyRate, 245, "the later rate")
+            XCTAssertEqual(merged.costEntry?.billedHours, 1.4, "the later hours")
+            XCTAssertEqual(merged.costEntry?.note, "Club rate")
+            XCTAssertEqual(merged.costEntry?.feeLine(for: "LSZS")?.status, .paid, "and the fee answered offline")
+            XCTAssertEqual(merged.costEntry?.feeLine(for: "LSZS")?.amount, 62)
+            XCTAssertEqual(merged.schemaVersion, 3)
+        }
+    }
+
+    /// A fee answered for one aerodrome on each device: both answers stay, and for the same aerodrome
+    /// the later one. Between two copies stamped 3 the later one used to take the whole entry.
+    func testAnswersGivenOnTwoDevicesAreMergedLineByLine() {
+        var base = Flight(airplane: "dr400-140b")
+        base.costEntry = costed()
+        base.stampForContent()
+        base.modifiedAt = day
+
+        var a = base
+        a.costEntry?.settleFee(at: "LSZS", label: "Landing fee LSZS", status: .paid, amount: 62, currency: nil,
+                               landings: 1, at: day.addingTimeInterval(100))
+        a.costEntry?.settleFee(at: "LSGC", label: "Landing fee LSGC", status: .invoice, amount: nil, currency: nil,
+                               landings: 2, at: day.addingTimeInterval(100))
+        a.stampForContent()
+        a.modifiedAt = day.addingTimeInterval(100)
+
+        var b = base
+        b.costEntry?.settleFee(at: "LFSM", label: "Landing fee LFSM", status: .paid, amount: 18, currency: "EUR",
+                               landings: 1, at: day.addingTimeInterval(200))
+        b.costEntry?.settleFee(at: "LSGC", label: "Landing fee LSGC", status: .paid, amount: 40, currency: nil,
+                               landings: 2, at: day.addingTimeInterval(50))
+        b.stampForContent()
+        b.modifiedAt = day.addingTimeInterval(200)
+
+        for merged in [Flight.merge(a, b), Flight.merge(b, a)] {
+            let entry = merged.costEntry
+            XCTAssertEqual(entry?.feeLine(for: "LSZS")?.amount, 62)
+            XCTAssertEqual(entry?.feeLine(for: "LFSM")?.currency, "EUR")
+            XCTAssertEqual(entry?.feeLine(for: "LSGC")?.status, .invoice, "the later answer for the same aerodrome")
+            XCTAssertEqual(entry?.fees.count, 3, "one line per aerodrome")
+        }
     }
 
     // MARK: - The ledger

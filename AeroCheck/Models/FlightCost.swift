@@ -89,6 +89,13 @@ struct FeeItem: Codable, Identifiable, Equatable, Sendable {
         case statusRaw = "status"
     }
 
+    /// What one line is across copies of a flight: an aerodrome's fee by its code (each device makes
+    /// its own line when it answers), a hand-added one by its id.
+    var mergeKey: String {
+        if let icao, !icao.isEmpty { return "icao:" + icao.uppercased() }
+        return "id:" + id.uuidString
+    }
+
     var status: FeeStatus? {
         get { statusRaw.flatMap(FeeStatus.init(rawValue:)) }
         set { statusRaw = newValue?.rawValue }
@@ -129,6 +136,9 @@ struct FlightCostEntry: Codable, Equatable, Sendable {
     var billedHours: Double?
     var fees: [FeeItem] = []
     var note: String?
+    /// The fee lines taken back on this flight, by `FeeItem.mergeKey`, with when: so a copy that still
+    /// has one doesn't bring it back when the two meet. Nil before 6.11.2. (review ST11-29)
+    var removedFees: [String: Date]?
 
     var aircraftCost: Double {
         guard let rate = hourlyRate, let hours = billedHours, rate > 0, hours > 0 else { return 0 }
@@ -157,8 +167,8 @@ struct FlightCostEntry: Codable, Equatable, Sendable {
         return totals
     }
 
-    /// Whether any fee carries what an older build would drop.
-    var carriesFeeAnswers: Bool { fees.contains { $0.carriesAnswer } }
+    /// Whether any fee carries what an older build would drop, a fee taken back included.
+    var carriesFeeAnswers: Bool { fees.contains { $0.carriesAnswer } || !(removedFees ?? [:]).isEmpty }
 
     /// The landing fee's line of an aerodrome, when the flight has one.
     func feeLine(for icao: String) -> FeeItem? {
@@ -166,9 +176,25 @@ struct FlightCostEntry: Codable, Equatable, Sendable {
     }
 
     /// Takes back the answer for an aerodrome: its line goes, as if the fee had never been answered.
-    mutating func clearFee(at icao: String) {
+    mutating func clearFee(at icao: String, on date: Date = Date()) {
+        for line in fees where line.icao?.uppercased() == icao.uppercased() { noteRemoved(line, on: date) }
         fees.removeAll { $0.icao?.uppercased() == icao.uppercased() }
     }
+
+    /// Removes a hand-added fee.
+    mutating func removeFee(id: UUID, on date: Date = Date()) {
+        for line in fees where line.id == id { noteRemoved(line, on: date) }
+        fees.removeAll { $0.id == id }
+    }
+
+    private mutating func noteRemoved(_ line: FeeItem, on date: Date) {
+        var removed = removedFees ?? [:]
+        removed[line.mergeKey] = date
+        removedFees = removed
+    }
+
+    /// Nothing to keep: no cost, no fee, no note, and no fee taken back that a merge must remember.
+    var keepsNothing: Bool { isEmpty && (removedFees ?? [:]).isEmpty }
 
     /// Records how the fee at an aerodrome was settled, on its line (made if there is none). A nil
     /// amount keeps the answer without a figure.
@@ -185,6 +211,66 @@ struct FlightCostEntry: Codable, Equatable, Sendable {
         if let landings { line.landings = landings }
         line.settledAt = date
         if let index = fees.firstIndex(where: { $0.id == line.id }) { fees[index] = line } else { fees.append(line) }
+        removedFees?.removeValue(forKey: line.mergeKey)
+        if removedFees?.isEmpty == true { removedFees = nil }
+    }
+
+    /// Two copies of one flight's cost, merged when they meet (iCloud). The rate, the basis, the
+    /// billed hours, the note and the currency follow the later edit; the fee lines are merged one by
+    /// one, an aerodrome's by its code, a hand-added one by its id. A line on both sides keeps the
+    /// later answer, or, when only one side's build could record answers, that side's. A line on one
+    /// side only is kept: a fee answered offline on the iPhone and the hours entered on the iPad later
+    /// both stay. Taken whole from one side, the copy stamped 3 dropped the other's later hours and
+    /// rate, and of two answers given on two devices only one was kept. (review ST11-29)
+    ///
+    /// A line taken back on one device (`clearFee`) while the other still has it comes back: an answer
+    /// lost is worse than an answer to take back again.
+    static func merged(newer: FlightCostEntry?, older: FlightCostEntry?,
+                       answersFrom side: AnswerSide) -> FlightCostEntry? {
+        guard let newer else { return older }
+        guard let older else { return newer }
+        var result = newer
+        var olderByKey: [String: FeeItem] = [:]
+        for line in older.fees where olderByKey[line.mergeKey] == nil { olderByKey[line.mergeKey] = line }
+        var fees: [FeeItem] = []
+        var seen: Set<String> = []
+        for line in newer.fees where seen.insert(line.mergeKey).inserted {
+            if let other = olderByKey[line.mergeKey] {
+                fees.append(Self.answer(newer: line, older: other, side: side))
+            } else {
+                fees.append(line)
+            }
+        }
+        for line in older.fees where seen.insert(line.mergeKey).inserted { fees.append(line) }
+        // A line taken back on either side stays gone, unless it was answered again after.
+        let removed = (newer.removedFees ?? [:]).merging(older.removedFees ?? [:], uniquingKeysWith: max)
+        result.fees = fees.filter { line in
+            guard let at = removed[line.mergeKey] else { return true }
+            return (line.settledAt ?? .distantPast) > at
+        }
+        result.removedFees = removed.isEmpty ? nil : removed
+        return result
+    }
+
+    /// Whose fee answers win when a line is on both sides.
+    enum AnswerSide {
+        /// Both copies were written by builds that record answers: the later answer.
+        case later
+        /// Only one copy's build records answers: that copy's line, whatever the dates.
+        case newer, older
+    }
+
+    private static func answer(newer: FeeItem, older: FeeItem, side: AnswerSide) -> FeeItem {
+        switch side {
+        case .newer: return newer
+        case .older: return older
+        case .later:
+            switch (newer.settledAt, older.settledAt) {
+            case let (n?, o?): return o > n ? older : newer
+            case (nil, _?): return older
+            default: return newer
+            }
+        }
     }
 
     /// The fees, each with its currency written out: what a fee kept as "the flight's" is in, before

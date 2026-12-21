@@ -530,13 +530,15 @@ struct AppSettings: Codable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         // What the writer could express, for `preservingFieldsUnknownTo(_:)`. (6.1)
         carriedKeys = CarriedKeys(keys: Set(container.allKeys.map(\.stringValue)))
+        // Every field through `try?`: a value this build can't read (a case a newer build added, a
+        // hand edit) costs that one field its default, never the whole file. (review ST11-16)
 
-        selectedAircraft = try container.decodeIfPresent(AircraftType.self, forKey: .selectedAircraft) ?? .wt9Dynamic
-        selectedRemoteAircraftId = try container.decodeIfPresent(String.self, forKey: .selectedRemoteAircraftId)
-        keepScreenOn = try container.decodeIfPresent(Bool.self, forKey: .keepScreenOn) ?? true
+        selectedAircraft = (try? container.decodeIfPresent(AircraftType.self, forKey: .selectedAircraft)) ?? .wt9Dynamic
+        selectedRemoteAircraftId = (try? container.decodeIfPresent(String.self, forKey: .selectedRemoteAircraftId)) ?? nil
+        keepScreenOn = (try? container.decodeIfPresent(Bool.self, forKey: .keepScreenOn)) ?? true
         // Theme preference (auto/day/sunlight/night). Migrate older saves:
         //   nightModePreference "off"→.day "on"→.night "system"→.auto  ·  legacy nightMode Bool true→.night.
-        if let pref = try container.decodeIfPresent(ThemePreference.self, forKey: .themePreference) {
+        if let pref = try? container.decodeIfPresent(ThemePreference.self, forKey: .themePreference) {
             themePreference = pref
         } else if let legacyContainer = try? decoder.container(keyedBy: LegacyCodingKeys.self) {
             if let oldPref = try? legacyContainer.decodeIfPresent(String.self, forKey: .nightModePreference) {
@@ -553,62 +555,62 @@ struct AppSettings: Codable, Equatable {
         } else {
             themePreference = .day
         }
-        gpsRecordingInterval = try container.decodeIfPresent(Double.self, forKey: .gpsRecordingInterval) ?? 5.0
-        showSpeedReference = try container.decodeIfPresent(Bool.self, forKey: .showSpeedReference) ?? true
-        stepByStepHighlighting = try container.decodeIfPresent(Bool.self, forKey: .stepByStepHighlighting) ?? true
-        learningMode = try container.decodeIfPresent(Bool.self, forKey: .learningMode) ?? true
-        forceICAOChartLayer = try container.decodeIfPresent(Bool.self, forKey: .forceICAOChartLayer) ?? false
-        offlineMode = try container.decodeIfPresent(Bool.self, forKey: .offlineMode) ?? false
-        alwaysUseUTC = try container.decodeIfPresent(Bool.self, forKey: .alwaysUseUTC) ?? false
-        distanceInNauticalMiles = try container.decodeIfPresent(Bool.self, forKey: .distanceInNauticalMiles) ?? true
-        enableCostTracking = try container.decodeIfPresent(Bool.self, forKey: .enableCostTracking) ?? true
-        waypointProximityThreshold = try container.decodeIfPresent(Double.self, forKey: .waypointProximityThreshold) ?? 500
-        terrainAltitudeUnit = try container.decodeIfPresent(TerrainAltitudeUnit.self, forKey: .terrainAltitudeUnit) ?? .feet
-        enableCircuitMode = try container.decodeIfPresent(Bool.self, forKey: .enableCircuitMode) ?? false
-        hiddenAircraftIds = try container.decodeIfPresent(Set<String>.self, forKey: .hiddenAircraftIds) ?? []
-        hiddenAeroclubs = try container.decodeIfPresent(Set<String>.self, forKey: .hiddenAeroclubs) ?? []
-        iCloudSyncEnabled = try container.decodeIfPresent(Bool.self, forKey: .iCloudSyncEnabled) ?? true
-        checklistLanguage = try container.decodeIfPresent(ChecklistLanguage.self, forKey: .checklistLanguage) ?? .auto
-        showAirportsOnMap = try container.decodeIfPresent(Bool.self, forKey: .showAirportsOnMap) ?? false
-        showNavaidsOnMap = try container.decodeIfPresent(Bool.self, forKey: .showNavaidsOnMap) ?? true
-        showObstaclesOnMap = try container.decodeIfPresent(Bool.self, forKey: .showObstaclesOnMap) ?? false
-        showReportingPointsOnMap = try container.decodeIfPresent(Bool.self, forKey: .showReportingPointsOnMap) ?? true
-        showTrackVector = try container.decodeIfPresent(Bool.self, forKey: .showTrackVector) ?? false
+        gpsRecordingInterval = (try? container.decodeIfPresent(Double.self, forKey: .gpsRecordingInterval)) ?? 5.0
+        showSpeedReference = (try? container.decodeIfPresent(Bool.self, forKey: .showSpeedReference)) ?? true
+        stepByStepHighlighting = (try? container.decodeIfPresent(Bool.self, forKey: .stepByStepHighlighting)) ?? true
+        learningMode = (try? container.decodeIfPresent(Bool.self, forKey: .learningMode)) ?? true
+        forceICAOChartLayer = (try? container.decodeIfPresent(Bool.self, forKey: .forceICAOChartLayer)) ?? false
+        offlineMode = (try? container.decodeIfPresent(Bool.self, forKey: .offlineMode)) ?? false
+        alwaysUseUTC = (try? container.decodeIfPresent(Bool.self, forKey: .alwaysUseUTC)) ?? false
+        distanceInNauticalMiles = (try? container.decodeIfPresent(Bool.self, forKey: .distanceInNauticalMiles)) ?? true
+        enableCostTracking = (try? container.decodeIfPresent(Bool.self, forKey: .enableCostTracking)) ?? true
+        waypointProximityThreshold = (try? container.decodeIfPresent(Double.self, forKey: .waypointProximityThreshold)) ?? 500
+        terrainAltitudeUnit = (try? container.decodeIfPresent(TerrainAltitudeUnit.self, forKey: .terrainAltitudeUnit)) ?? .feet
+        enableCircuitMode = (try? container.decodeIfPresent(Bool.self, forKey: .enableCircuitMode)) ?? false
+        hiddenAircraftIds = (try? container.decodeIfPresent(Set<String>.self, forKey: .hiddenAircraftIds)) ?? []
+        hiddenAeroclubs = (try? container.decodeIfPresent(Set<String>.self, forKey: .hiddenAeroclubs)) ?? []
+        iCloudSyncEnabled = (try? container.decodeIfPresent(Bool.self, forKey: .iCloudSyncEnabled)) ?? true
+        checklistLanguage = (try? container.decodeIfPresent(ChecklistLanguage.self, forKey: .checklistLanguage)) ?? .auto
+        showAirportsOnMap = (try? container.decodeIfPresent(Bool.self, forKey: .showAirportsOnMap)) ?? false
+        showNavaidsOnMap = (try? container.decodeIfPresent(Bool.self, forKey: .showNavaidsOnMap)) ?? true
+        showObstaclesOnMap = (try? container.decodeIfPresent(Bool.self, forKey: .showObstaclesOnMap)) ?? false
+        showReportingPointsOnMap = (try? container.decodeIfPresent(Bool.self, forKey: .showReportingPointsOnMap)) ?? true
+        showTrackVector = (try? container.decodeIfPresent(Bool.self, forKey: .showTrackVector)) ?? false
         // New in 6.2: absent on every older save, which reads as off, the default. `try?`: a value that
         // isn't a Bool must not throw the whole settings away.
         showVFRCircuitsOnMap = (try? container.decodeIfPresent(Bool.self, forKey: .showVFRCircuitsOnMap)) ?? false
         showVFRRoutesOnMap = (try? container.decodeIfPresent(Bool.self, forKey: .showVFRRoutesOnMap)) ?? false
         showNonPoweredCircuitsOnMap = (try? container.decodeIfPresent(Bool.self, forKey: .showNonPoweredCircuitsOnMap)) ?? false
-        logEngineHours = try container.decodeIfPresent(Bool.self, forKey: .logEngineHours) ?? true
-        confirmFlightEvents = try container.decodeIfPresent(Bool.self, forKey: .confirmFlightEvents) ?? false
+        logEngineHours = (try? container.decodeIfPresent(Bool.self, forKey: .logEngineHours)) ?? true
+        confirmFlightEvents = (try? container.decodeIfPresent(Bool.self, forKey: .confirmFlightEvents)) ?? false
         // New in 6.4.2: absent on every older save, which reads as on, the default.
         showFieldsOnTheWay = (try? container.decodeIfPresent(Bool.self, forKey: .showFieldsOnTheWay)) ?? true
-        hasCompletedOnboarding = try container.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding) ?? false
-        gpsPriority = try container.decodeIfPresent(GPSPriority.self, forKey: .gpsPriority) ?? .precision
-        shareCardColorScheme = try container.decodeIfPresent(ShareCardColorScheme.self, forKey: .shareCardColorScheme) ?? .darkBlue
-        shareCardMapLayer = try container.decodeIfPresent(ShareCardMapLayer.self, forKey: .shareCardMapLayer) ?? .standard
-        showOpenAIPOverlay = try container.decodeIfPresent(Bool.self, forKey: .showOpenAIPOverlay) ?? false
-        showOpenAIPTiles = try container.decodeIfPresent(Bool.self, forKey: .showOpenAIPTiles) ?? false
-        showAirspaceLimits = try container.decodeIfPresent(Bool.self, forKey: .showAirspaceLimits) ?? true
-        showNotamAreasOnMap = try container.decodeIfPresent(Bool.self, forKey: .showNotamAreasOnMap) ?? false
-        openAIPOfflineCountries = try container.decodeIfPresent([String].self, forKey: .openAIPOfflineCountries) ?? []
-        enableAirspaceStreaming = try container.decodeIfPresent(Bool.self, forKey: .enableAirspaceStreaming) ?? false
-        autoUpdateOfflineData = try container.decodeIfPresent(Bool.self, forKey: .autoUpdateOfflineData) ?? true
-        enableCompanionMode = try container.decodeIfPresent(Bool.self, forKey: .enableCompanionMode) ?? false
-        companionRole = try container.decodeIfPresent(CompanionRoleSetting.self, forKey: .companionRole) ?? .auto
+        hasCompletedOnboarding = (try? container.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding)) ?? false
+        gpsPriority = (try? container.decodeIfPresent(GPSPriority.self, forKey: .gpsPriority)) ?? .precision
+        shareCardColorScheme = (try? container.decodeIfPresent(ShareCardColorScheme.self, forKey: .shareCardColorScheme)) ?? .darkBlue
+        shareCardMapLayer = (try? container.decodeIfPresent(ShareCardMapLayer.self, forKey: .shareCardMapLayer)) ?? .standard
+        showOpenAIPOverlay = (try? container.decodeIfPresent(Bool.self, forKey: .showOpenAIPOverlay)) ?? false
+        showOpenAIPTiles = (try? container.decodeIfPresent(Bool.self, forKey: .showOpenAIPTiles)) ?? false
+        showAirspaceLimits = (try? container.decodeIfPresent(Bool.self, forKey: .showAirspaceLimits)) ?? true
+        showNotamAreasOnMap = (try? container.decodeIfPresent(Bool.self, forKey: .showNotamAreasOnMap)) ?? false
+        openAIPOfflineCountries = (try? container.decodeIfPresent([String].self, forKey: .openAIPOfflineCountries)) ?? []
+        enableAirspaceStreaming = (try? container.decodeIfPresent(Bool.self, forKey: .enableAirspaceStreaming)) ?? false
+        autoUpdateOfflineData = (try? container.decodeIfPresent(Bool.self, forKey: .autoUpdateOfflineData)) ?? true
+        enableCompanionMode = (try? container.decodeIfPresent(Bool.self, forKey: .enableCompanionMode)) ?? false
+        companionRole = (try? container.decodeIfPresent(CompanionRoleSetting.self, forKey: .companionRole)) ?? .auto
         // developerMode intentionally excluded - always defaults to false each launch
         // v5.0.0 numbers. Absent on every existing save; empty dictionaries mean "not set up yet",
         // which is exactly how the calculators treat them.
-        pilotName = try container.decodeIfPresent(String.self, forKey: .pilotName) ?? ""
-        isStudentPilot = try container.decodeIfPresent(Bool.self, forKey: .isStudentPilot) ?? false
-        instructorName = try container.decodeIfPresent(String.self, forKey: .instructorName) ?? ""
+        pilotName = (try? container.decodeIfPresent(String.self, forKey: .pilotName)) ?? ""
+        isStudentPilot = (try? container.decodeIfPresent(Bool.self, forKey: .isStudentPilot)) ?? false
+        instructorName = (try? container.decodeIfPresent(String.self, forKey: .instructorName)) ?? ""
         // New in 6.1: absent on every older save, which reads as "not set". `try?`: a value that isn't
         // a string must not throw the whole settings away (see the profiles below).
         homeAerodromeCode = HomeAerodrome.normalized(
             (try? container.decodeIfPresent(String.self, forKey: .homeAerodromeCode)) ?? nil) ?? ""
         // A pilot who had picked the old `sunlight` mode wanted the bright palette, so the boost
         // starts on for them and their preference falls back to day.
-        sunlightBoost = try container.decodeIfPresent(Bool.self, forKey: .sunlightBoost)
+        sunlightBoost = (try? container.decodeIfPresent(Bool.self, forKey: .sunlightBoost)) ?? nil
             ?? (themePreference == .sunlight)
         // `.sunlight` is no longer offered by any picker, so a save still holding it would show an
         // empty selection and pin the palette on regardless of the boost.
@@ -624,7 +626,7 @@ struct AppSettings: Codable, Equatable {
         fullTanksLitres = (try? container.decodeIfPresent([String: Double].self, forKey: .fullTanksLitres)) ?? [:]
         cruiseSpeedKIAS = (try? container.decodeIfPresent([String: Int].self, forKey: .cruiseSpeedKIAS)) ?? [:]
         // Absent means a writer from before the version existed, which is exactly schema 1.
-        schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
+        schemaVersion = (try? container.decodeIfPresent(Int.self, forKey: .schemaVersion)) ?? 1
 
     }
 
@@ -1328,6 +1330,11 @@ class AppState {
     /// CloudKit's catch-up waits for it: before it lands, `flights` is empty or the old store's.
     @ObservationIgnored private var flightsLoad: Task<Void, Never>?
 
+    /// False while settings.json is there but this launch hasn't read it: still downloading from
+    /// iCloud, or a file that doesn't decode. Nothing but the pilot's own edit writes over it then.
+    /// (review ST11-16)
+    @ObservationIgnored private(set) var settingsFileRead = true
+
     // MARK: - Initialization
 
     /// `defaults` and `persistence` are injectable for the same reason as the plan and thread
@@ -1393,6 +1400,7 @@ class AppState {
         Task { [weak self] in
             guard let self = self else { return }
             guard var fileSettings = await self.persistence.loadSettingsOffMain() else { return }
+            self.settingsFileRead = true
             // The switch is this device's, not the file's (see reconcileSyncSwitch).
             fileSettings.iCloudSyncEnabled = self.persistence.usesICloudDrive
             guard fileSettings != launchSettings,
@@ -1416,8 +1424,10 @@ class AppState {
         // First use, or a logbook changed since (a flight synced in while the app was closed). (6.1)
         eetCalibration?.refresh(from: flights)
 
-        // Auto-complete onboarding for existing users (they already know the app)
-        if !settings.hasCompletedOnboarding && !flights.isEmpty {
+        // Auto-complete onboarding for existing users (they already know the app). Not over a
+        // settings file this launch hasn't read: that save would put the defaults in its place, on
+        // every device sharing it. (review ST11-16)
+        if settingsFileRead && !settings.hasCompletedOnboarding && !flights.isEmpty {
             settings.hasCompletedOnboarding = true
             persistence.saveSettings(settings)
         }
@@ -3661,7 +3671,7 @@ class AppState {
     /// Record what a flight cost. Same single-flight persist as the other per-field edits. (v5.0.0)
     func updateFlightCost(_ flight: Flight, cost: FlightCostEntry?) {
         if let index = flights.firstIndex(where: { $0.id == flight.id }) {
-            flights[index].costEntry = (cost?.isEmpty ?? true) ? nil : cost
+            flights[index].costEntry = (cost?.keepsNothing ?? true) ? nil : cost
             // A fee answer is something a 6.10 build would drop: such a flight gets the newer stamp.
             flights[index].stampForContent()
             flights[index].touch()
@@ -3810,6 +3820,14 @@ class AppState {
             if settings.schemaVersion != loadedSettings.schemaVersion
                 || lastSavedHere?.restoresFields(missingFrom: loadedSettings) == true {
                 persistence.saveSettings(settings)
+            }
+        } else if persistence.settingsFileIsThere {
+            // Not downloaded yet, or not readable (kept aside as settings.unreadable.json): this
+            // device's own last copy stands in, never the defaults, and nothing is written. The
+            // top-up below adopts the file once it reads. (review ST11-16)
+            settingsFileRead = false
+            if let lastSavedHere = persistence.loadDeviceSettingsCopy() {
+                settings = lastSavedHere
             }
         }
         reconcileSyncSwitch()

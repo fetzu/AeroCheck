@@ -235,6 +235,29 @@ final class FlightPlanTests: XCTestCase {
         XCTAssertTrue(fpl.contains("E/0300"), "got:\n\(fpl)")
     }
 
+    /// A flow of almost nothing makes an endurance E/ can't write in four digits: it is left out. It
+    /// trapped the export. (review ST11-20)
+    func testAFlowOfAlmostNothingLeavesTheEnduranceOutOfTheMessage() {
+        var plan = filedPlan()
+        plan.fuelFlow = 1e-17
+        let field19 = fieldNineteen(of: plan.toICAOFlightPlan())
+        XCTAssertFalse(field19.contains("E/"), field19)
+        XCTAssertTrue(field19.contains("R/V"), "the rest of the field is there")
+    }
+
+    /// The plan's fuel boxes take what a light aircraft can hold, as the import and the load already
+    /// did: a figure past it is refused as typed. (review ST11-20)
+    func testTheFuelBoxesRefuseAFigureNoTankHolds() {
+        let litres = PlausibleRange.fuelLitres
+        XCTAssertEqual(LedgerNumberField.reading("60,5", range: litres), .some(60.5))
+        XCTAssertEqual(LedgerNumberField.reading(" ", range: litres), .some(nil), "empty is not entered")
+        XCTAssertNil(LedgerNumberField.reading("9999999999999999999", range: litres))
+        XCTAssertNil(LedgerNumberField.reading("6000", range: litres))
+        XCTAssertNil(LedgerNumberField.reading("-5", range: litres))
+        XCTAssertNil(LedgerNumberField.reading("501", range: PlausibleRange.fuelFlowLitresPerHour))
+        XCTAssertEqual(LedgerNumberField.reading("22", range: PlausibleRange.fuelFlowLitresPerHour), .some(22))
+    }
+
     func testAnAerodromeWithoutAnICAOCodeIsGivenAsCoordinatesNotAName() {
         // Field 18 separates indicators with a space, so "DEP/GRENCHEN FIELD" would split into a
         // second, meaningless indicator. ICAO lat/long is the standard form and has no spaces.

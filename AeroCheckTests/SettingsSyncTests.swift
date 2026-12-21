@@ -312,4 +312,75 @@ final class SettingsSyncTests: XCTestCase {
             defaults: defaults)
         XCTAssertEqual(after.settings.massBalance, MassBalanceSettings())
     }
+    // MARK: - A settings file this build can't read (review ST11-16)
+
+    /// One value this build doesn't know (a theme, a language or an aircraft a newer build added) costs
+    /// that one field its default. It used to throw the whole file away, and the defaults then went
+    /// over it on every device.
+    func testAValueThisBuildDoesNotKnowCostsOnlyThatField() throws {
+        var known = AppSettings()
+        known.pilotName = "A. Pilot"
+        known.learningMode = false
+        known.homeAerodromeCode = "LSZQ"
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(known)) as? [String: Any])
+        object["themePreference"] = "aurora"
+        object["checklistLanguage"] = "rm"
+        object["selectedAircraft"] = "Some Future Aircraft"
+        object["gpsPriority"] = 7
+        let read = try JSONDecoder().decode(AppSettings.self, from: JSONSerialization.data(withJSONObject: object))
+        XCTAssertEqual(read.pilotName, "A. Pilot")
+        XCTAssertFalse(read.learningMode)
+        XCTAssertEqual(read.homeAerodromeCode, "LSZQ")
+        XCTAssertEqual(read.checklistLanguage, .auto, "the unknown language falls back to its default")
+        XCTAssertEqual(read.gpsPriority, .precision)
+    }
+
+    /// A settings file that is there but doesn't read is never written over by the defaults: not by
+    /// the onboarding flag once the logbook loads, and it is kept aside as it was.
+    func testAnUnreadableSettingsFileIsNeverReplacedByTheDefaults() async throws {
+        let root = makeTestDirectory()
+        let local = root.appendingPathComponent("local", isDirectory: true)
+        let defaults = makeTestDefaults()
+        let datastore = DataPersistenceManager(rootDirectory: local, preferences: defaults)
+        var flight = Flight(airplane: "wt9-dynamic")
+        flight.startTime = Date(timeIntervalSince1970: 1_763_000_000)
+        flight.stopTime = flight.startTime?.addingTimeInterval(3_600)
+        XCTAssertTrue(datastore.saveFlight(flight))
+        let file = datastore.settingsFileLocation
+        let damaged = Data(#"{"pilotName": "A. Pilot", "learningMode": fals"#.utf8)
+        try damaged.write(to: file)
+
+        let appState = makeTestAppState(datastore: datastore, defaults: defaults)
+        XCTAssertFalse(appState.settingsFileRead)
+        for _ in 0..<500 where appState.isLoadingFlights { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertFalse(appState.isLoadingFlights)
+        XCTAssertFalse(appState.flights.isEmpty, "the logbook loaded")
+
+        XCTAssertEqual(try Data(contentsOf: file), damaged, "the file is as it was: the defaults never went over it")
+        XCTAssertEqual(try Data(contentsOf: DataPersistenceManager.unreadableCopyURL(for: file)), damaged,
+                       "and a copy is kept beside it")
+    }
+
+    /// In iCloud Drive, this device's own last copy stands in for a shared file that doesn't read.
+    func testThisDevicesOwnCopyStandsInForASharedFileThatDoesNotRead() throws {
+        let root = makeTestDirectory()
+        let cloud = root.appendingPathComponent("iCloud", isDirectory: true)
+        let local = root.appendingPathComponent("local", isDirectory: true)
+        let defaults = makeTestDefaults()
+        let before = makeTestAppState(
+            datastore: DataPersistenceManager(rootDirectory: local, iCloudDocumentsDirectory: cloud, preferences: defaults),
+            defaults: defaults)
+        before.settings.pilotName = "A. Pilot"
+        before.settings.homeAerodromeCode = "LSZQ"
+        before.saveSettings()
+        let file = cloud.appendingPathComponent("settings.json")
+        try Data("not json".utf8).write(to: file)
+
+        let after = makeTestAppState(
+            datastore: DataPersistenceManager(rootDirectory: local, iCloudDocumentsDirectory: cloud, preferences: defaults),
+            defaults: defaults)
+        XCTAssertEqual(after.settings.pilotName, "A. Pilot")
+        XCTAssertEqual(after.settings.homeAerodromeCode, "LSZQ")
+        XCTAssertEqual(try Data(contentsOf: file), Data("not json".utf8), "nothing written over the shared file")
+    }
 }

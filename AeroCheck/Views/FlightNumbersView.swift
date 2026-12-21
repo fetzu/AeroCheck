@@ -579,7 +579,7 @@ struct FlightNumbersView: View {
 
     private func removeFee(_ fee: FeeItem, from flight: Flight) {
         guard var entry = flight.costEntry else { return }
-        entry.fees.removeAll { $0.id == fee.id }
+        entry.removeFee(id: fee.id)
         appState.updateFlightCost(flight, cost: entry)
     }
 

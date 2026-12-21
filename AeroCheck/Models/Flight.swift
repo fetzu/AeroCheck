@@ -554,18 +554,24 @@ struct Flight: Identifiable, Codable {
     /// longer track or a higher landing count recorded on the other. (ARCH-02)
     static func merge(_ a: Flight, _ b: Flight) -> Flight {
         var result = a.modifiedAt >= b.modifiedAt ? a : b
+        let older = a.modifiedAt >= b.modifiedAt ? b : a
         // A copy stamped lower was written by a build that can't read what the higher stamp is for,
         // so it can't have removed it on purpose: what a version added comes from the side stamped
         // higher, whatever the dates. Without this, renaming a flight on a device still on 6.10
         // (which holds its older copy) would erase the fee answers everywhere. (6.11.0)
+        // The cost is merged line by line: the rate and hours follow the later edit, each fee line
+        // the side that could record its answer (review ST11-29).
+        var answers = FlightCostEntry.AnswerSide.later
         if a.schemaVersion != b.schemaVersion {
             let higher = a.schemaVersion > b.schemaVersion ? a : b
             if higher.schemaVersion >= 3 {
-                result.costEntry = higher.costEntry
+                answers = higher.schemaVersion == result.schemaVersion ? .newer : .older
                 result.massBalance = higher.massBalance
             }
             result.schemaVersion = higher.schemaVersion
         }
+        result.costEntry = FlightCostEntry.merged(newer: result.costEntry, older: older.costEntry,
+                                                  answersFrom: answers)
         // Written once, at START: whichever side has it.
         result.massBalance = result.massBalance ?? a.massBalance ?? b.massBalance
         result.gpsTrack = a.gpsTrack.count >= b.gpsTrack.count ? a.gpsTrack : b.gpsTrack

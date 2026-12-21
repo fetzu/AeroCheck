@@ -420,4 +420,28 @@ final class RouteRadioPlannerTests: XCTestCase {
         let r = airspace("LSD10 BREIL/BRIGELS", type: 2, icaoClass: 8, lon: 7.0...7.1)
         XCTAssertEqual(RouteRadioPlanner.checkAreaName(r), "LS-D10 Breil/Brigels")
     }
+
+    /// A no-break space or a tab as the only separator passed the pattern and trapped the split that followed, on
+    /// ROUTE › RADIO in flight. (review ST11-19)
+    func testACheckAreaNameWithAnyWhitespaceReadsWithoutATrap() {
+        for separator in ["\u{00A0}", "\t", "  "] {
+            let r = airspace("LSR29" + separator + "TAVANNES", type: 1, icaoClass: 8, lon: 7.0...7.1)
+            XCTAssertEqual(RouteRadioPlanner.checkAreaName(r), "LS-R29 Tavannes", "separator \(separator.debugDescription)")
+        }
+    }
+
+    /// "nan" reads as a Double; the 8.33 kHz test turned it into an Int and trapped. (review SEC11-03)
+    func testAFrequencyThatIsNotANumberIsNotAnEightThirtyThreeName() {
+        for text in ["nan", "inf", "-inf", "1e300"] {
+            XCTAssertFalse(RouteRadioPlanner.Station.isEightThirtyThreeName(text), text)
+        }
+    }
+
+    /// A limit built in code past the bound writes as 0 rather than trapping (a decoded one never gets here).
+    /// (review SEC11-03)
+    func testALimitPastTheBoundWritesWithoutATrap() {
+        let huge = AltitudeLimit(value: Int.max, unit: 0, referenceDatum: 1)
+        XCTAssertEqual(RouteRadioPlanner.compactLimit(huge), "0 ft")
+        XCTAssertEqual(RouteRadioPlanner.floorLabel(huge), "0")
+    }
 }

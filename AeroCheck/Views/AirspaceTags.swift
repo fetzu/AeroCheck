@@ -46,9 +46,9 @@ struct AirspaceTagContent: Hashable {
 
     /// "GND", "FL 130", "4500 ft", "2000 AGL".
     static func limit(_ limit: AltitudeLimit) -> String {
-        if limit.unit == 6 || limit.referenceDatum == 2 { return "FL \(Int((limit.asFeetMSL / 100).rounded()))" }
+        if limit.unit == 6 || limit.referenceDatum == 2 { return "FL \((limit.asFeetMSL / 100).safeRoundedInt(or: 0))" }
         if limit.value == 0, limit.referenceDatum == 0 { return "GND" }
-        let feet = Int(limit.asFeetMSL.rounded())
+        let feet = limit.wholeFeet
         return limit.referenceDatum == 0 ? "\(feet) AGL" : "\(feet) ft"
     }
 

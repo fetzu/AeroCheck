@@ -397,6 +397,30 @@ struct AltitudeLimit: Codable {
     let unit: Int                        // 0 = M, 1 = FT, 6 = FL (OpenAIP schema)
     let referenceDatum: Int              // 0 = GND, 1 = MSL, 2 = STD
 
+    /// A limit no aircraft meets (`PlausibleRange.airspaceLimitFeet`) is refused, and its airspace with it: a value
+    /// near `Int.max` in OpenAIP's data trapped the app each time a tag, the airspace card or the nav log wrote it
+    /// as text, in flight and again after each relaunch. (review SEC11-03)
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        value = try c.decode(Int.self, forKey: .value)
+        unit = try c.decode(Int.self, forKey: .unit)
+        referenceDatum = try c.decode(Int.self, forKey: .referenceDatum)
+        guard PlausibleRange.isPlausible(asFeetMSL, in: PlausibleRange.airspaceLimitFeet) else {
+            throw DecodingError.dataCorruptedError(forKey: .value, in: c,
+                                                   debugDescription: "An airspace limit no aircraft meets")
+        }
+    }
+
+    init(value: Int, unit: Int, referenceDatum: Int) {
+        self.value = value
+        self.unit = unit
+        self.referenceDatum = referenceDatum
+    }
+
+    /// The limit in whole feet for text, 0 for a value that can't be written (only a limit built in code, since
+    /// a decoded one is bounded).
+    var wholeFeet: Int { asFeetMSL.safeRoundedInt(or: 0) }
+
     /// The value in feet, with NO datum applied: metres converted, a flight level × 100.
     ///
     /// Only an MSL limit comes out as feet MSL. "2000 ft GND" comes out as 2000, which is too low
@@ -676,6 +700,39 @@ struct OpenAIPResponse<T: Codable>: Codable {
     let limit: Int
     let page: Int
     let items: [T]
+
+    private enum CodingKeys: String, CodingKey { case totalCount, totalPages, limit, page, items }
+
+    /// An item that doesn't read is left out, not the page: an airspace with a limit no aircraft meets is refused
+    /// (`AltitudeLimit`), and the rest of the country must still come. (review SEC11-03)
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        totalCount = try c.decode(Int.self, forKey: .totalCount)
+        totalPages = try c.decode(Int.self, forKey: .totalPages)
+        limit = try c.decode(Int.self, forKey: .limit)
+        page = try c.decode(Int.self, forKey: .page)
+        items = try c.decode(LossyArray<T>.self, forKey: .items).items
+    }
+}
+
+/// A JSON array read item by item: an item that doesn't decode is left out, the others kept. The airspace files the
+/// app writes and the API's pages are read through it, so one refused airspace costs that airspace only.
+/// (review SEC11-03)
+struct LossyArray<Element: Decodable>: Decodable {
+    let items: [Element]
+    /// Items left out.
+    let skipped: Int
+
+    private struct Item: Decodable {
+        let value: Element?
+        init(from decoder: Decoder) throws { value = try? Element(from: decoder) }
+    }
+
+    init(from decoder: Decoder) throws {
+        let all = try [Item](from: decoder)
+        items = all.compactMap(\.value)
+        skipped = all.count - items.count
+    }
 }
 
 /// Airspace data cache metadata

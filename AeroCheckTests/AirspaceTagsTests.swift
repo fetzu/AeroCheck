@@ -27,6 +27,41 @@ final class AirspaceTagsTests: XCTestCase {
         XCTAssertEqual(AirspaceTagContent.limit(AltitudeLimit(value: 1000, unit: 0, referenceDatum: 1)), "3281 ft")
     }
 
+    /// A limit no aircraft meets is refused at decode, with its airspace only: the files the app writes and the API's
+    /// pages keep the rest. Before, a value near Int.max trapped the tag's text, in flight. (review SEC11-03)
+    func testALimitNoAircraftMeetsCostsItsAirspaceOnly() throws {
+        let good = airspace(.restricted, name: "LSR7 HONGRIN")
+        let bad = airspace(.restricted, name: "LSR29 TAVANNES")
+        var objects = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode([good, bad])) as? [[String: Any]])
+        let key = try XCTUnwrap(objects[1].keys.first { $0.lowercased().hasPrefix("upper") })
+        var limit = try XCTUnwrap(objects[1][key] as? [String: Any])
+        for value in [Int.max, Int.min, 3_000_000_000_000_000_000 / 3] {
+            limit["value"] = value
+            limit["unit"] = 0
+            objects[1][key] = limit
+            let data = try JSONSerialization.data(withJSONObject: objects)
+            let list = try JSONDecoder().decode(LossyArray<Airspace>.self, from: data)
+            XCTAssertEqual(list.items.map(\.name), ["LSR7 HONGRIN"], "value \(value)")
+            XCTAssertEqual(list.skipped, 1)
+            let page = try JSONSerialization.data(withJSONObject: [
+                "totalCount": 2, "totalPages": 1, "limit": 100, "page": 1, "items": objects])
+            XCTAssertEqual(try JSONDecoder().decode(OpenAIPResponse<Airspace>.self, from: page).items.map(\.name),
+                           ["LSR7 HONGRIN"])
+        }
+        // Real limits stay: OpenAIP has ceilings at FL 2000 and 155,000 ft.
+        limit["value"] = 2000
+        limit["unit"] = 6
+        objects[1][key] = limit
+        let kept = try JSONDecoder().decode([Airspace].self, from: JSONSerialization.data(withJSONObject: objects))
+        XCTAssertEqual(kept.count, 2)
+        XCTAssertEqual(AirspaceTagContent.limit(kept[1].upperCeiling), "FL 2000")
+    }
+
+    func testALimitPastTheBoundWritesWithoutATrap() {
+        XCTAssertEqual(AirspaceTagContent.limit(AltitudeLimit(value: Int.max, unit: 0, referenceDatum: 1)), "0 ft")
+        XCTAssertEqual(AirspaceTagContent.limit(AltitudeLimit(value: Int.max, unit: 6, referenceDatum: 2)), "FL 0")
+    }
+
     func testTheBoundaryReadsGroundFirstAndEachLimitKeepsItsUnit() {
         let lsr27 = airspace(.gliderSector, lower: AltitudeLimit(value: 2000, unit: 1, referenceDatum: 0),
                              upper: AltitudeLimit(value: 4000, unit: 1, referenceDatum: 1))

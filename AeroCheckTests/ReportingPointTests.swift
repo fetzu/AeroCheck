@@ -861,4 +861,19 @@ final class ReportingPointTests: XCTestCase {
         XCTAssertEqual(french.localizedString(forKey: "Glider reporting point", value: missing, table: nil),
                        "Point de report pour planeurs")
     }
+
+    /// One huge elevation in OpenAIP's file trapped the app at every download of the country; now the point stays
+    /// without it. (review SEC11-03)
+    func testAnElevationNoAircraftMeetsIsDroppedWithoutATrap() throws {
+        for value in [1e30, Double(Int.max), -1e30] {
+            let properties: [String: Any] = [
+                "_id": "rp-big", "name": "ECHO", "compulsory": true, "airports": [String](),
+                "elevation": ["value": value, "unit": 0],
+                "geometry": ["type": "Point", "coordinates": [7.0, 47.0]]]
+            let data = try OpenAIPLayerCache<ReportingPoint>.featureCollectionData(fromCoreAPIItems: [properties])
+            let points = try ReportingPoint.parse(geoJSON: data)
+            XCTAssertEqual(points.count, 1, "\(value)")
+            XCTAssertNil(points.first?.elevationFeetMSL, "\(value)")
+        }
+    }
 }

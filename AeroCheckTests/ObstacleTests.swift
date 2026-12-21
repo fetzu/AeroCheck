@@ -143,4 +143,20 @@ final class ObstacleTests: XCTestCase {
         XCTAssertEqual(Set(gridResult.map(\.id)), Set(bruteForce.map(\.id)))
         XCTAssertEqual(Set(gridResult.map(\.id)), ["P1", "P2", "P3", "P4"])
     }
+
+    /// One huge number in OpenAIP's file trapped the app at every download of the country; now it costs that one
+    /// figure, and the feature stays. (review SEC11-03)
+    func testAnElevationNoAircraftMeetsIsDroppedWithoutATrap() throws {
+        for value in ["1e30", "9223372036854775807", "-1e30", "200000"] {
+            let json = """
+            {"type":"FeatureCollection","features":[{"type":"Feature",
+              "properties":{"_id":"z","name":"X","country":"CH","type":0,
+                "elevation":{"value":\(value),"unit":1,"referenceDatum":1}},
+              "geometry":{"type":"Point","coordinates":[7,46]}}]}
+            """.data(using: .utf8)!
+            let parsed = try Obstacle.parse(geoJSON: json)
+            XCTAssertEqual(parsed.count, 1, value)
+            XCTAssertNil(parsed.first?.elevationFeetMSL, value)
+        }
+    }
 }

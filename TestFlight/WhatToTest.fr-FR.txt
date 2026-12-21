@@ -1,15 +1,13 @@
-6.11.0 apporte la masse et le centrage, les taxes d'atterrissage de chaque vol et les NOTAM du Royaume-Uni.
-
-D'abord, si vous utilisez deux appareils avec le même identifiant Apple : mettez les deux sur cette version avant de voler. Un appareil resté en 6.10 masque, et peut supprimer, un vol avec une réponse de taxe d'atterrissage ou un devis de masse et centrage.
+6.11.1 rend le vol plus solide : ce qui revient après un arrêt de l'app en vol, ce que montre le GPS, et des touchers qui tombaient au mauvais endroit.
 
 À essayer :
-- Planifiez un vol avec F-HVXA ou HB-PFA et touchez Masse et centrage sur sa page. La première fois, comparez les données de l'avion avec son manuel de vol ; touchez Quelque chose diffère si une ligne ne correspond pas.
-- Saisissez les sièges, les bagages et le carburant. Touchez une case qui a déjà un chiffre : ce que vous tapez doit le remplacer.
-- Ouvrez le devis d'un deuxième vol avec le même avion : le chargement précédent est là, sans résultat tant que vous n'avez pas touché C'est le chargement du jour.
-- Avec un autre avion, touchez Saisir les chiffres de l'avion et recopiez-les de son manuel de vol. Pleins utilise ensuite votre chiffre de carburant.
-- Après DÉMARRER LE VOL, le devis reste avec le vol, en lecture seule, sur la page du vol.
-- Posez-vous sur un autre aérodrome et terminez le vol : sa page demande comment la taxe d'atterrissage a été réglée. Répondez Facture à venir, puis retrouvez-la dans le Carnet de vol. Les coûts s'y exportent aussi (CSV).
-- Planifiez un vol vers le Royaume-Uni : ses NOTAM sont sur la page du vol et sur la carte (Zones NOTAM), et le pied de la liste cite NATS.
-- Dans les briefings, le vent tiré d'un METAR dit l'âge du message.
+- Sur CHECKLIST, REPORTER deux éléments : SUIVANT reste le premier de sa ligne, la pastille des éléments reportés vient après. Dans la liste des éléments reportés, COCHER un élément : sa ligne reste en place, cochée, et un second toucher la rouvre.
+- Menu, TERMINER LE VOL et Abandonner le vol : les deux demandent au milieu de l'écran, avec Annuler, comme TERMINER LE VOL de la barre.
+- GS est blanc dans toutes les phases, sans barre : c'est la vitesse sol, jamais comparée à une vitesse air.
+- ROUTE nomme ses colonnes (PRÉVU, RÉEL, Δ) ; sur la branche en cours, Δ reste vide tant que son temps prévu n'est pas écoulé.
+- iPad et iPhone appairés, touchez deux fois vite COCHER sur le téléphone : un seul élément est coché, celui que le téléphone montrait.
+- Fermez l'app en balayant pendant un vol avec des éléments cochés, puis rouvrez-la : la même liste, les mêmes coches, l'enregistrement GPS repris en quelques secondes.
+- Un vol resté ouvert plus d'un jour est maintenant enregistré dans le carnet de vol à la réouverture de l'app, qui le dit.
+- Touchez GPS dans l'en-tête du Cockpit : le panneau se lit depuis la planchette.
 
-Envoyez ce que vous remarquez depuis l'app TestFlight : une capture avec une ligne de texte est le plus rapide.
+Envoyez ce que vous remarquez depuis l'app TestFlight : une capture d'écran avec une ligne de texte, c'est le plus rapide.

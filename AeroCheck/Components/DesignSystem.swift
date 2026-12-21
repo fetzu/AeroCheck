@@ -996,10 +996,13 @@ struct SettingsRow: View {
                             .background(RoundedRectangle(cornerRadius: 5).fill(tint))
                     }
                 }
+                // Two lines: the iPad's Settings column is narrower than an iPhone, and the French and German
+                // subtitles were cut ("Éléments mémoire, langue, aff…"), the shorter ones too. (review UX11-47)
                 Text(subtitle)
                     .font(.aero(.caption))
                     .foregroundColor(.secondaryText)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 6)

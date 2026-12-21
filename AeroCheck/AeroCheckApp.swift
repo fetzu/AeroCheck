@@ -132,6 +132,41 @@ struct AeroCheckApp: App {
         ))
     }
 
+    /// PR-01: a flight restored from the crash-recovery checkpoint comes back "live" (running clock, restored
+    /// checklist/track) but with GPS tracking OFF: restoreActiveFlightState() sets isFlightActive = true without
+    /// going through FlightLauncher, the only place startTracking is ever called. Left alone, an OOM/watchdog kill
+    /// (or the relaunch iOS forces after a mid-flight location-permission change) would record no GPS points and
+    /// run no event detection for the rest of the flight. Resumed here, where every service exists, before the
+    /// launch's network calls (review ST11-15); a second call does nothing.
+    @MainActor
+    private func resumeRestoredFlightTracking() async {
+        guard appState.isFlightActive, !locationManager.isTracking else { return }
+        let authorization = locationManager.authorizationStatus
+        guard authorization != .denied, authorization != .restricted else { return }
+        await airportDataService.ensureLoaded()
+        guard appState.isFlightActive, !locationManager.isTracking else { return }
+        flightEventDetector.configure(
+            speeds: appState.activeChecklist.speeds,
+            stallSpeed: appState.activeChecklist.stallSpeed
+        )
+        locationManager.startTracking(
+            appState: appState,
+            interval: appState.settings.gpsRecordingInterval,
+            airportDataService: airportDataService,
+            flightEventDetector: flightEventDetector,
+            flightPlanManager: flightPlanManager,
+            activeChecklist: appState.activeChecklist
+        )
+        // Not under a capture scene: the capture script launches each scene twice, and the second launch restored
+        // the flight the first one started, its alert over most of the 6.2.0 in-flight shots. (6.3.0)
+        #if DEBUG
+        let capturing = ProcessInfo.processInfo.environment["AEROCHECK_SCENE"] != nil
+        #else
+        let capturing = false
+        #endif
+        if !capturing { appState.flightRestoredNotice = L10n.Alert.flightRestored }
+    }
+
     var body: some Scene {
         WindowGroup {
             AppRootView(appState: appState) {
@@ -290,6 +325,15 @@ struct AeroCheckApp: App {
                     // fills the store with OpenAIP's fields alone. (6.2.0)
                     await airportDataService.applyOpenAIPMergeIfAvailable()
 
+                    // A flight restored after a kill: its checklist from the disk and GPS recording first, with no
+                    // network in the path. Behind the product load, the aircraft list and a version check, they took
+                    // 1 to 3 s on a good link and up to about a minute on one that hangs, GPS lost in red and a
+                    // premium checklist empty meanwhile. (review ST11-15)
+                    appState.restoreFlightChecklistFromDevice { id, language in
+                        aircraftDataService.cachedChecklist(for: id, language: language)
+                    }
+                    await resumeRestoredFlightTracking()
+
                     // Load subscription products and aircraft data in parallel with timeouts
                     // Use TaskGroup to handle errors gracefully and not block startup on network issues
                     await withTaskGroup(of: Void.self) { group in
@@ -307,6 +351,14 @@ struct AeroCheckApp: App {
                             }
                         }
 
+                        #if DEBUG
+                        // A network that connects and never answers, for the relaunch replay: the launch's calls
+                        // held this long (`AEROCHECK_LAUNCH_NETWORK_DELAY`, seconds). Inert without it. (review ST11-15)
+                        if let delay = ProcessInfo.processInfo.environment["AEROCHECK_LAUNCH_NETWORK_DELAY"].flatMap(Double.init) {
+                            group.addTask { try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
+                        }
+                        #endif
+
                         // Wait for all tasks (they handle their own errors)
                         await group.waitForAll()
                     }
@@ -317,40 +369,12 @@ struct AeroCheckApp: App {
                     // aircraft, not the selection, which another device may have changed. (ARCH-08)
                     await appState.loadFlightChecklistIfNeeded(aircraftDataService: aircraftDataService)
 
-                    // PR-01: a flight restored from the crash-recovery checkpoint comes back "live"
-                    // (running clock, restored checklist/track) but with GPS tracking OFF —
-                    // restoreActiveFlightState() sets isFlightActive = true without going through
-                    // FlightLauncher, the only place startTracking is ever called. Left alone, an
-                    // OOM/watchdog kill (or the relaunch iOS forces after a mid-flight location-
-                    // permission change) would record no GPS points and run no event detection for
-                    // the rest of the flight. Resume tracking here, where every service exists.
-                    if appState.isFlightActive && !locationManager.isTracking {
-                        let authorization = locationManager.authorizationStatus
-                        if authorization != .denied && authorization != .restricted {
-                            await airportDataService.ensureLoaded()
-                            flightEventDetector.configure(
-                                speeds: appState.activeChecklist.speeds,
-                                stallSpeed: appState.activeChecklist.stallSpeed
-                            )
-                            locationManager.startTracking(
-                                appState: appState,
-                                interval: appState.settings.gpsRecordingInterval,
-                                airportDataService: airportDataService,
-                                flightEventDetector: flightEventDetector,
-                                flightPlanManager: flightPlanManager,
-                                activeChecklist: appState.activeChecklist
-                            )
-                            // Not under a capture scene: the capture script launches each scene twice,
-                            // and the second launch restored the flight the first one started, its alert
-                            // over most of the 6.2.0 in-flight shots. (6.3.0)
-                            #if DEBUG
-                            let capturing = ProcessInfo.processInfo.environment["AEROCHECK_SCENE"] != nil
-                            #else
-                            let capturing = false
-                            #endif
-                            if !capturing { appState.flightRestoredNotice = L10n.Alert.flightRestored }
-                        }
+                    // Tracking was resumed before the network calls; a checklist that only came now goes to the
+                    // detector too. A flight whose tracking could not resume then gets it here. (review ST11-15)
+                    if appState.isFlightActive, locationManager.isTracking {
+                        locationManager.updateActiveChecklist(appState.activeChecklist)
                     }
+                    await resumeRestoredFlightTracking()
 
                     // After aircraft list is loaded, check for checklist updates in background
                     // This ensures bundled and cached checklists stay up to date automatically

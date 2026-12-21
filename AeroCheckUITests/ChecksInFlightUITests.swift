@@ -491,6 +491,42 @@ final class ChecksInFlightUITests: XCTestCase {
 
     /// A local flight at LSZQ: the first full stop's card left unanswered through the taxi, gone on the
     /// next take-off roll; the second answered NOT SURE. flight-12 (the card waits), flight-13.
+    /// relaunch-1: the app killed in cruise and opened again on a network that connects and never answers (the
+    /// launch's calls held 25 s). GPS recording comes back before the network calls, so the "Flight Restored" notice
+    /// (raised as recording resumes) comes within seconds. Until 6.11.1 they waited for
+    /// the product load, the aircraft list and a version check: the length of the hang. (review ST11-15)
+    func testARelaunchInFlightRecordsBeforeTheNetwork() {
+        let pilot = CockpitPilot(self, scenario: "xc-all-checks")
+        defer { pilot.attachResults(testName: name) }
+        let hang: Double = 25
+        pilot.launch()
+        guard pilot.startFlight() else { return XCTFail("START FLIGHT did not bring the Cockpit up") }
+        pilot.workChecks(until: "afterEngineStart")
+        pilot.noteRelease(atTrack: 0)
+        pilot.workChecks(until: "beforeDeparture")
+        _ = pilot.readyForLineUp(readingStatus: false)
+        pilot.tapNow(pilot.memoryDone)
+        pilot.waitForTrack((pilot.scenario.marks["levelOff"] ?? 540) + 200)   // in cruise
+        let before = pilot.trackNow
+
+        pilot.terminate()
+        pilot.app.launchEnvironment["AEROCHECK_LAUNCH_NETWORK_DELAY"] = String(Int(hang))
+        let launched = Date()
+        pilot.launch(resume: true)
+        let restored = pilot.element("cockpit.menu").waitForExistence(timeout: 30)
+        let notice = pilot.app.alerts.firstMatch
+        let noticeCame = notice.waitForExistence(timeout: hang + 10)
+        let noticeAfter = Date().timeIntervalSince(launched)
+        pilot.shot("relaunch-1", "restored")
+        pilot.tapNow(notice.buttons.firstMatch)
+        pilot.app.launchEnvironment["AEROCHECK_LAUNCH_NETWORK_DELAY"] = nil
+        let note = "killed at track \(Int(before)) s; recording back (the notice) \(String(format: "%.1f", noticeAfter)) s "
+            + "after the launch (wall), the network held \(Int(hang)) s"
+        guard restored, noticeCame else { return pilot.check("relaunch-1", false, "no Cockpit or no notice: " + note) }
+        pilot.check("relaunch-1", noticeAfter < hang / 2, note)
+        pilot.endFlight()
+    }
+
     func testLandedCardUnanswered() {
         let pilot = CockpitPilot(self, scenario: "local-landed-unanswered", cards: true)
         defer { pilot.attachResults(testName: name) }

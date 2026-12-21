@@ -1390,6 +1390,20 @@ extension FlightView {
         .buttonStyle(.plain)
         .fixedSize()
         .accessibilityLabel(isBorrowingCompanionGPS ? L10n.GPS.sourceCompanion : L10n.GPS.status)
+        // The state the colour shows, spoken, and read by the relaunch replay. (review ST11-15)
+        .accessibilityValue(gpsStatusWord)
+        .accessibilityIdentifier("cockpit.gps")
+    }
+
+    /// The GPS word's state in words: lost while a flight is not recording, as its colour says.
+    private var gpsStatusWord: String {
+        if appState.isFlightActive && !locationManager.isTracking { return L10n.GPS.signalLost }
+        guard locationManager.isTracking else { return L10n.GPS.signalInactive }
+        switch locationManager.gpsSignalStatus {
+        case .good: return L10n.GPS.signalGood
+        case .degraded: return L10n.GPS.signalDegraded
+        case .lost: return L10n.GPS.signalLost
+        }
     }
 
     /// The Menu button's shapes: the name beside the icon (the iPad), the name under it (the phone).

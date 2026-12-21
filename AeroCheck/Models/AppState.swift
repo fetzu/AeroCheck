@@ -1613,6 +1613,7 @@ class AppState {
             checklist = BundledChecklistService.loadBundledChecklist(for: aircraft.checklistId, language: aircraft.language)
         }
         flightAircraft?.checklist = checklist
+        persistFlightChecklist()
         AppLog.general.debugLine("Restored flight's checklist for \(aircraft.checklistId) (\(aircraft.language)): \(checklist == nil ? "not loaded" : "loaded")")
     }
 
@@ -1720,6 +1721,7 @@ class AppState {
                                         remoteId: settings.selectedRemoteAircraftId,
                                         language: settings.checklistLanguage.resolvedLanguage,
                                         checklist: resolvedRemoteChecklist)
+        defer { persistFlightChecklist() }   // once the flight exists, its id with it (review ST11-01)
         currentFlight = Flight(
             airplane: aircraft,
             aircraftRegistration: aircraftRegistration,
@@ -3956,6 +3958,7 @@ class AppState {
 
             state.restore(to: self)
             rehydrateTrack(from: state)
+            restoreFlightChecklistFile()
             AppLog.general.debugLine("Restored active flight state from \(state.savedAt)")
             return true
         } catch {
@@ -3964,6 +3967,61 @@ class AppState {
             clearActiveFlightState()
             return false
         }
+    }
+
+    /// The flight's own checklist as the file beside the checkpoint keeps it. (review ST11-01)
+    struct StoredFlightChecklist: Codable {
+        let flightId: UUID
+        let checklistId: String
+        let language: String
+        let checklist: RemoteAircraftChecklist
+    }
+
+    /// Writes the flight's resolved checklist beside the checkpoint, on the checkpoint's queue (ordered with its
+    /// writes and its clear). Nothing without one: a premium flight not resolved yet writes it when it is.
+    /// (review ST11-01)
+    private func persistFlightChecklist() {
+        guard let flightId = currentFlight?.id, let aircraft = flightAircraft, let checklist = aircraft.checklist else { return }
+        let stored = StoredFlightChecklist(flightId: flightId, checklistId: aircraft.checklistId,
+                                           language: aircraft.language, checklist: checklist)
+        let url = persistence.activeFlightChecklistURL
+        Self.checkpointQueue.async {
+            do {
+                try DataPersistenceManager.writeActiveFlightStateData(JSONEncoder().encode(stored), to: url)
+            } catch {
+                AppLog.general.debugLine("Failed to keep the flight's checklist: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// A restored flight takes back its own checklist from the file beside the checkpoint, at once: the list it
+    /// was flying, its ticks and deferred items on the rows they were recorded on. Only this flight's file,
+    /// for this aircraft and language. (review ST11-01)
+    private func restoreFlightChecklistFile() {
+        guard let aircraft = flightAircraft, aircraft.checklist == nil, let flightId = currentFlight?.id,
+              let data = try? Data(contentsOf: persistence.activeFlightChecklistURL),
+              data.count <= FlightDataLimits.maxImportEntryBytes,
+              let stored = try? JSONDecoder().decode(StoredFlightChecklist.self, from: data),
+              stored.flightId == flightId, stored.checklistId == aircraft.checklistId, stored.language == aircraft.language
+        else { return }
+        flightAircraft?.checklist = stored.checklist
+        AppLog.general.publicLine("The restored flight took back its own checklist from the disk")
+    }
+
+    /// A restored flight with no checklist file (a checkpoint written before 6.11.1): its checklist from what is on
+    /// the device, with no network in the path: the cached copy, or the WT9's bundled file in the flight's language,
+    /// never the built-in English list. The launch calls it before its network calls; what is still missing is
+    /// fetched after them (`loadFlightChecklistIfNeeded`). (review ST11-01, ST11-15)
+    func restoreFlightChecklistFromDevice(cached: (_ id: String, _ language: String) -> RemoteAircraftChecklist?) {
+        guard isFlightActive, let aircraft = flightAircraft, aircraft.checklist == nil else { return }
+        let checklist = cached(aircraft.checklistId, aircraft.language)
+            ?? (aircraft.remoteId == nil
+                ? BundledChecklistService.loadBundledChecklist(for: aircraft.checklistId, language: aircraft.language)
+                : nil)
+        guard let checklist else { return }
+        flightAircraft?.checklist = checklist
+        persistFlightChecklist()
+        AppLog.general.publicLine("The restored flight's checklist came from the device")
     }
 
     /// A checkpoint older than this is not resumed: its flight is saved to the logbook. (review ST11-07)

@@ -329,7 +329,21 @@ class AircraftDataService: ObservableObject {
 
         // Check cache first
         if let cached = loadCachedChecklist(aircraftId: cacheKey) {
-            if isCacheValid(aircraftId: cacheKey) {
+            if !isCacheValid(aircraftId: cacheKey) {
+                // Expired: the update check gets a few seconds, then the copy on the device is used and the check
+                // goes on behind. Its retries (four 10 s timeouts and their back-off) held START for about 40 s on
+                // a ramp link that connects and never answers, for a checklist already here. (review PF11-05)
+                AppLog.aircraftData.debugLine("Cache expired for \(cacheKey), checking for updates")
+                let check = Task { [weak self] () -> Void in await self?.checkForUpdate(aircraftId: aircraftId, language: language) }
+                if !(await Self.finishes(check, within: Self.expiredCacheCheckWait)) {
+                    AppLog.aircraftData.debugLine("Update check for \(cacheKey) still running: the cached copy is used")
+                    return cached
+                }
+                // Done in time: the (possibly updated) copy; one the check removed is fetched below, as before.
+                if let updated = loadCachedChecklist(aircraftId: cacheKey) {
+                    return updated
+                }
+            } else {
                 AppLog.aircraftData.debugLine("Using cached checklist for \(cacheKey)")
 
                 // Check for updates in background - will increment checklistUpdateCount if found
@@ -337,14 +351,6 @@ class AircraftDataService: ObservableObject {
                     await self?.checkForUpdate(aircraftId: aircraftId, language: language)
                 }
                 return cached
-            } else {
-                AppLog.aircraftData.debugLine("Cache expired for \(cacheKey), checking for updates")
-                // Cache expired - do a blocking update check
-                await checkForUpdate(aircraftId: aircraftId, language: language)
-                // Return the (possibly updated) cached checklist
-                if let updated = loadCachedChecklist(aircraftId: cacheKey) {
-                    return updated
-                }
             }
         }
 
@@ -1195,6 +1201,34 @@ class AircraftDataService: ObservableObject {
             AppLog.aircraftData.debugLine("Failed to load cache metadata: \(error)")
             return nil
         }
+    }
+
+    /// How long a fetch waits for the update check of an expired cache before it uses the copy on the device.
+    /// (review PF11-05)
+    static let expiredCacheCheckWait: TimeInterval = 4
+
+    /// Whether `task` finishes within `seconds`; it runs on either way. Not a task group: a group waits for all its
+    /// children, and the one awaiting `task` would hold it to the end.
+    static func finishes(_ task: Task<Void, Never>, within seconds: TimeInterval) async -> Bool {
+        final class Once: @unchecked Sendable {
+            private let lock = NSLock()
+            private var done = false
+            func claim() -> Bool { lock.lock(); defer { lock.unlock() }; if done { return false }; done = true; return true }
+        }
+        let once = Once()
+        return await withCheckedContinuation { continuation in
+            Task { await task.value; if once.claim() { continuation.resume(returning: true) } }
+            Task {
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                if once.claim() { continuation.resume(returning: false) }
+            }
+        }
+    }
+
+    /// The cached checklist for an aircraft and language, from the disk only (checked as every cached read is).
+    /// A flight restored after a kill reads it before any network call. (review ST11-15)
+    func cachedChecklist(for aircraftId: String, language: String) -> RemoteAircraftChecklist? {
+        loadCachedChecklist(aircraftId: "\(aircraftId)_\(language)")
     }
 
     private func loadCachedChecklist(aircraftId: String) -> RemoteAircraftChecklist? {

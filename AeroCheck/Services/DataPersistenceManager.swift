@@ -986,6 +986,13 @@ class DataPersistenceManager: ObservableObject {
         try data.write(to: url, options: Self.protectedWriteOptions)
     }
 
+    /// The flight's own checklist, beside the checkpoint, written at START (and when a restored flight gets it
+    /// back): a relaunch shows the list the flight was flying from the first frame, never another version
+    /// published since, nor the built-in English WT9. (review ST11-01)
+    var activeFlightChecklistURL: URL {
+        localAppDirectory.appendingPathComponent("active_flight_checklist.json")
+    }
+
     /// Append-only NDJSON companion to the checkpoint: one JSON-encoded GPSPoint per line.
     /// The snapshot file carries the (small, constant-size) flight metadata; the track lives here
     /// and is only ever APPENDED to, so per-checkpoint work is O(new points) instead of re-encoding
@@ -1064,6 +1071,7 @@ class DataPersistenceManager: ObservableObject {
     func clearActiveFlightStateFile() {
         try? FileManager.default.removeItem(at: activeFlightStateURL)
         try? FileManager.default.removeItem(at: activeFlightTrackDeltaURL)
+        try? FileManager.default.removeItem(at: activeFlightChecklistURL)
     }
 
     // MARK: - Flight Persistence (Individual Files)

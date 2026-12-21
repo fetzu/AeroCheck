@@ -331,14 +331,23 @@ final class ActiveChecklistTests: XCTestCase {
         source.isFlightActive = false
     }
 
-    /// A PA-28 flight, the WT9 synced in, then a crash. The restored flight shows nothing until its
-    /// checklist is back (ARCH-08), and the launch fetches the PA-28's, not the selected WT9's.
+    /// A PA-28 flight, the WT9 synced in, then a crash. The restored flight has the PA-28's checklist from the first
+    /// frame, from the file kept beside the checkpoint (review ST11-01), never the selected WT9's. A checkpoint
+    /// with no such file (written before 6.11.1) shows nothing until its checklist is back (ARCH-08), and the
+    /// launch fetches the PA-28's, not the selected WT9's.
     func testARestoredPremiumFlightReloadsItsOwnChecklist() async throws {
         let datastore = makeTestDatastore()
         let defaults = makeTestDefaults()
         let (source, manager) = await makeSyncedDevice(datastore: datastore, defaults: defaults)
         try await startPA28FlightThenSyncTheWT9(on: source, manager: manager)
         source.saveActiveFlightState()
+        source.flushPendingCheckpoint()
+
+        let withFile = makeTestAppState(datastore: datastore, defaults: defaults)
+        XCTAssertEqual(withFile.activeChecklist.registration, "HB-PFA", "the PA-28's own checklist at once")
+        XCTAssertEqual(withFile.activeChecklist.stallSpeed, 50)
+        withFile.isFlightActive = false
+        try FileManager.default.removeItem(at: datastore.activeFlightChecklistURL)
 
         let relaunched = makeTestAppState(datastore: datastore, defaults: defaults)
         XCTAssertEqual(relaunched.activeChecklist.source, .unresolved, "nothing, never the WT9, until it loads")

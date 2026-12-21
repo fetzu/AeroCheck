@@ -642,4 +642,48 @@ final class AircraftDataServiceSeamTests: XCTestCase {
         XCTAssertEqual(settings.clampedForIngest().selectedRemoteAircraftId, "pa28-181",
                        "a legitimate id must survive ingest")
     }
+
+    /// A link that connects and never answers: each request ends in a timeout after `hang` seconds, once `hangs`.
+    final class HangingHTTPClient: HTTPClient {
+        var hangs = false
+        let hang: TimeInterval
+        let answer: (URLRequest) -> (status: Int, body: String)
+        init(hang: TimeInterval, answer: @escaping (URLRequest) -> (status: Int, body: String)) {
+            self.hang = hang
+            self.answer = answer
+        }
+        func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+            if hangs {
+                try? await Task.sleep(nanoseconds: UInt64(hang * 1_000_000_000))
+                throw URLError(.timedOut)
+            }
+            let (status, body) = answer(request)
+            return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        }
+    }
+
+    /// START's checklist load with a cache more than a day old, on a link that connects and never answers: the copy
+    /// on the device within a few seconds. The update check, retried with 10 s timeouts, held START for about 40 s
+    /// for a checklist already there. (review PF11-05)
+    func testAnExpiredCacheIsUsedWithinSecondsWhenTheLinkHangs() async throws {
+        let directory = makeTestDirectory().appendingPathComponent("Checklists", isDirectory: true)
+        let http = HangingHTTPClient(hang: 12) { request in
+            request.url?.path.hasSuffix("/checklist") == true ? Self.archerChecklist : (404, "{}")
+        }
+        let service = AircraftDataService(subscriptionManager: FakeGating(), httpClient: http,
+                                          cacheDirectory: directory, publishToWidget: { _ in })
+        let first = await service.fetchChecklist(for: "pa28-181", language: "en")
+        XCTAssertNotNil(first, "fetched and cached")
+        let cached = directory.appendingPathComponent("pa28-181_en.json")
+        try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-2 * 86_400)],
+                                              ofItemAtPath: cached.path)
+        XCTAssertFalse(service.isCacheValid(aircraftId: "pa28-181_en"), "a day old: expired")
+
+        http.hangs = true
+        let started = Date()
+        let served = await service.fetchChecklist(for: "pa28-181", language: "en")
+        let waited = Date().timeIntervalSince(started)
+        XCTAssertEqual(served?.id, "pa28-181", "the copy on the device")
+        XCTAssertLessThan(waited, AircraftDataService.expiredCacheCheckWait + 2, "within a few seconds, not \(Int(waited)) s")
+    }
 }

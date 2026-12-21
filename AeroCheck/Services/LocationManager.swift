@@ -411,6 +411,13 @@ class LocationManager: NSObject, ObservableObject {
         locationManager.requestWhenInUseAuthorization()
     }
     
+    /// The flight's checklist resolved after tracking started (a relaunch whose checklist came over the network):
+    /// the detector takes its speeds at the next detection. (review ST11-15)
+    func updateActiveChecklist(_ checklist: ActiveChecklist) {
+        activeChecklist = checklist
+        hasConfiguredDetector = false
+    }
+
     func startTracking(appState: AppState, interval: TimeInterval = 5.0, airportDataService: AirportDataService? = nil, flightEventDetector: FlightEventDetector? = nil, flightPlanManager: FlightPlanManager? = nil, activeChecklist: ActiveChecklist? = nil) {
         self.appState = appState
         self.airportDataService = airportDataService

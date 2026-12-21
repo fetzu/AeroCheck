@@ -404,6 +404,66 @@ final class ActiveFlightStatePersistenceTests: XCTestCase {
         source.isFlightActive = false
     }
 
+    /// A French WT9 flight, its checklist resolved as START resolves it (the bundled French file; no network here).
+    private func startFrenchWT9Flight(on appState: AppState) async {
+        appState.settings.selectedRemoteAircraftId = nil
+        appState.settings.selectedAircraft = .wt9Dynamic
+        appState.settings.checklistLanguage = .fr
+        let offline = makeTestAircraftDataService(subscriptionManager: AircraftDataServiceSeamTests.FakeGating(),
+                                                  httpClient: AircraftDataServiceSeamTests.FakeHTTPClient(statusCode: 503))
+        await appState.loadRemoteChecklistIfNeeded(aircraftDataService: offline)
+        appState.startFlight(withAircraft: "F-HVXA", aircraftRegistration: "F-HVXA", aircraftType: "WT9")
+    }
+
+    /// After a kill, the flight's own checklist is back from the first frame: a premium flight's (empty until the
+    /// network answered), a French WT9's (the built-in English list meanwhile, one row short in Before Departure
+    /// and Descent). From the file kept beside the checkpoint at START. (review ST11-01)
+    func testARestoredFlightHasItsOwnChecklistAtOnce() async throws {
+        let premium = launch()
+        try await resolvePA28(premium)
+        premium.startFlight(withAircraft: "HB-PFA", aircraftRegistration: "HB-PFA", aircraftType: "PA28")
+        let flown = try XCTUnwrap(premium.flightAircraft?.checklist)
+        premium.saveActiveFlightState()
+        premium.isFlightActive = false
+        let back = launch()
+        XCTAssertEqual(back.activeChecklist.source, .remote(flown), "the premium checklist from the first frame")
+        back.clearActiveFlightState()
+        back.isFlightActive = false
+
+        let wt9 = launch()
+        await startFrenchWT9Flight(on: wt9)
+        let french = try XCTUnwrap(wt9.flightAircraft?.checklist)
+        XCTAssertEqual(french, BundledChecklistService.loadBundledChecklist(for: "wt9-dynamic", language: "fr"),
+                       "the bundled French file")
+        wt9.saveActiveFlightState()
+        wt9.isFlightActive = false
+        let relaunched = launch()
+        XCTAssertEqual(relaunched.activeChecklist.source, .remote(french), "the French list, never the built-in English one")
+        relaunched.clearActiveFlightState()
+        relaunched.isFlightActive = false
+        XCTAssertFalse(FileManager.default.fileExists(atPath: datastore.activeFlightChecklistURL.path),
+                       "the file goes with the checkpoint")
+    }
+
+    /// A checkpoint written before 6.11.1 has no checklist file: the launch gives the flight its checklist from the
+    /// device before any network call, the WT9's bundled file in the flight's language. (review ST11-01, ST11-15)
+    func testARestoredFlightWithoutTheFileTakesItsChecklistFromTheDevice() async throws {
+        let source = launch()
+        await startFrenchWT9Flight(on: source)
+        let french = try XCTUnwrap(source.flightAircraft?.checklist)
+        source.saveActiveFlightState()
+        source.flushPendingCheckpoint()
+        source.isFlightActive = false
+        try FileManager.default.removeItem(at: datastore.activeFlightChecklistURL)
+
+        let relaunched = launch()
+        XCTAssertNil(relaunched.flightAircraft?.checklist)
+        relaunched.restoreFlightChecklistFromDevice { _, _ in nil }
+        XCTAssertEqual(relaunched.activeChecklist.source, .remote(french))
+        relaunched.clearActiveFlightState()
+        relaunched.isFlightActive = false
+    }
+
     /// An unreadable / wrong-schema snapshot is discarded, not crashed on. (ARCH-08)
     func testCorruptSnapshotIsDiscardedSafely() throws {
         let url = datastore.activeFlightStateURL

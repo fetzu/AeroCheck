@@ -1,15 +1,13 @@
-6.11.0 brings mass and balance, the landing fees of each flight, and the United Kingdom's NOTAMs.
-
-First, if you use two devices on one Apple ID: update both to this build before you fly. A device left on 6.10 hides, and can remove, a flight with a landing fee answer or a mass and balance sheet.
+6.11.1 makes the flight path sturdier: what comes back after the app is ended in flight, what the GPS shows, and taps that landed on the wrong thing.
 
 What to try:
-- Plan a flight with F-HVXA or HB-PFA and tap Mass and balance on its page. The first time, compare the aircraft's data with its flight manual; tap Something differs if a line doesn't match.
-- Enter the seats, the baggage and the fuel. Tap a box that already has a figure: what you type should replace it.
-- Open the sheet on a second flight with the same aircraft: last time's load is there, with no result until you tap This is today's load.
-- With another aircraft, tap Enter the aircraft's figures and copy them from its flight manual. Full tanks then uses your fuel figure.
-- After START FLIGHT, the sheet stays with the flight, read only, on the flight's page.
-- Land at another aerodrome and end the flight: its page asks how the landing fee was settled. Answer Invoice to come, then look for it in the Logbook. The costs can be exported there (CSV).
-- Plan a flight to the United Kingdom: its NOTAMs are on the flight's page and on the map (NOTAM areas), and the foot of the list names NATS.
-- In the briefings, the wind from a METAR says how old the report is.
+- On CHECKLIST, DEFER two items: NEXT stays first in its row, the deferred chip comes after it. In the deferred list, CHECK an item: its row stays in place, ticked, and a second tap reopens it.
+- Menu, END FLIGHT and Abandon Flight: both ask in the middle of the screen, with Cancel, as the band's END FLIGHT does.
+- GS is white in every phase, with no bar: it is ground speed, never compared with an airspeed.
+- ROUTE names its columns (PLAN, ACT, Δ); on the leg being flown Δ stays empty until its planned time has passed.
+- With the iPad and the iPhone paired, tap CHECK twice quickly on the phone: one item is ticked, the one the phone showed.
+- Swipe the app away in a flight with items ticked, then open it: the same list, the same ticks, GPS recording again within seconds.
+- A flight left open for more than a day is now saved to the Logbook when you next open the app, and the app says so.
+- Tap GPS in the Cockpit's header: the drawer is readable from the kneeboard.
 
 Send what you notice from the TestFlight app: a screenshot with a line of text is the quickest way.

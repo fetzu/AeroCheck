@@ -1,15 +1,13 @@
-6.11.0 bringt Masse und Schwerpunkt, die Landetaxen jedes Flugs und die NOTAM des Vereinigten Königreichs.
+6.11.1 macht den Flug robuster: was nach einem Beenden der App im Flug zurückkommt, was das GPS zeigt, und Eingaben, die am falschen Ort landeten.
 
-Zuerst, wenn Sie zwei Geräte mit demselben Apple Account verwenden: Bringen Sie beide auf diese Version, bevor Sie fliegen. Ein Gerät mit 6.10 blendet einen Flug mit einer Antwort zur Landetaxe oder einem Ladeblatt aus und kann ihn löschen.
+Zum Ausprobieren:
+- Auf CHECKLIST zwei Punkte AUFSCHIEBEN: WEITER bleibt der erste in seiner Reihe, die Anzeige der aufgeschobenen Punkte kommt danach. In der Liste der aufgeschobenen Punkte einen Punkt ABHAKEN: seine Zeile bleibt an ihrem Platz, abgehakt, und ein zweites Tippen öffnet ihn wieder.
+- Menü, FLUG BEENDEN und Flug abbrechen: beide fragen in der Mitte des Bildschirms, mit Abbrechen, wie FLUG BEENDEN im Band.
+- GS ist in jeder Phase weiss, ohne Balken: es ist die Geschwindigkeit über Grund, nie mit einer Fluggeschwindigkeit verglichen.
+- ROUTE benennt ihre Spalten (PLAN, IST, Δ); auf der laufenden Teilstrecke bleibt Δ leer, bis ihre geplante Zeit vorbei ist.
+- iPad und iPhone gekoppelt: zweimal schnell ABHAKEN auf dem iPhone tippen: ein einziger Punkt wird abgehakt, der, den das iPhone zeigte.
+- Die App während eines Flugs mit abgehakten Punkten wegwischen und wieder öffnen: dieselbe Liste, dieselben Haken, die GPS-Aufzeichnung nach wenigen Sekunden wieder da.
+- Ein Flug, der länger als einen Tag offen blieb, wird jetzt beim nächsten Öffnen der App im Flugbuch gespeichert, und die App sagt es.
+- Im Cockpit oben auf GPS tippen: das Fenster ist vom Kniebrett aus lesbar.
 
-Das können Sie ausprobieren:
-- Planen Sie einen Flug mit F-HVXA oder HB-PFA und tippen Sie auf seiner Seite auf Masse und Schwerpunkt. Vergleichen Sie beim ersten Mal die Daten des Flugzeugs mit seinem Flughandbuch; tippen Sie auf Etwas weicht ab, wenn eine Zeile nicht stimmt.
-- Geben Sie Sitze, Gepäck und Treibstoff ein. Tippen Sie auf ein Feld, in dem schon eine Zahl steht: Ihre Eingabe sollte sie ersetzen.
-- Öffnen Sie das Ladeblatt eines zweiten Flugs mit demselben Flugzeug: Die letzte Beladung ist da, ohne Ergebnis, bis Sie auf Das ist die heutige Beladung tippen.
-- Tippen Sie bei einem anderen Flugzeug auf Zahlen des Flugzeugs eingeben und übernehmen Sie sie aus seinem Flughandbuch. Volle Tanks verwendet danach Ihre Treibstoffmenge.
-- Nach FLUG BEGINNEN bleibt das Ladeblatt beim Flug, nur zur Ansicht, auf der Seite des Flugs.
-- Landen Sie auf einem anderen Flugplatz und beenden Sie den Flug: Seine Seite fragt, wie die Landetaxe beglichen wurde. Antworten Sie Rechnung folgt und suchen Sie sie dann im Flugbuch. Dort lassen sich auch die Kosten exportieren (CSV).
-- Planen Sie einen Flug ins Vereinigte Königreich: Seine NOTAM stehen auf der Seite des Flugs und auf der Karte (NOTAM-Gebiete), und am Fuss der Liste steht NATS.
-- In den Briefings zeigt der Wind aus einem METAR, wie alt die Meldung ist.
-
-Senden Sie, was Ihnen auffällt, aus der TestFlight-App: Ein Screenshot mit einer Zeile Text ist am schnellsten.
+Senden Sie, was Ihnen auffällt, aus der TestFlight-App: ein Bildschirmfoto mit einer Zeile Text geht am schnellsten.

@@ -1,6 +1,29 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "logbook.durationLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (h:mm)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (h:mm)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (h:mm)"
+          }
+        }
+      }
+    },
     "subscription.status.lifetime": {
       "extractionState": "manual",
       "localizations": {

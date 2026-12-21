@@ -650,11 +650,13 @@ private struct LogbookOverridesEditor: View {
                         }
 
                         HStack(spacing: 12) {
-                            minutesField(L10n.Logbook.nightTime, text: $nightText)
-                            minutesField(L10n.Logbook.ifrTime, text: $ifrText)
+                            // Night and IFR as the card above prints them, h:mm; the landings a count, with no
+                            // unit. All three read "(min)", the landings too. (review UX11-64)
+                            timeField(L10n.Logbook.nightTime, text: $nightText)
+                            timeField(L10n.Logbook.ifrTime, text: $ifrText)
                             // review F25 — the landings column is a claim, and this is how the
                             // pilot corrects it.
-                            minutesField(L10n.Logbook.nightLandings, text: $nightLandingsText)
+                            countField(L10n.Logbook.nightLandings, text: $nightLandingsText)
                         }
                         Text(L10n.Logbook.nightNotComputed)
                             .scaledFont(size: 11, relativeTo: .caption2)
@@ -678,16 +680,16 @@ private struct LogbookOverridesEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.Button.done) {
-                        overrides.nightMinutes = Int(nightText)
-                        overrides.ifrMinutes = Int(ifrText)
-                        overrides.landingsNight = Int(nightLandingsText)
+                        overrides.nightMinutes = LogbookLineBuilder.minutes(fromTyped: nightText)
+                        overrides.ifrMinutes = LogbookLineBuilder.minutes(fromTyped: ifrText)
+                        overrides.landingsNight = Int(nightLandingsText.trimmingCharacters(in: .whitespaces))
                         onSave(overrides)
                     }
                 }
             }
             .onAppear {
-                nightText = overrides.nightMinutes.map(String.init) ?? ""
-                ifrText = overrides.ifrMinutes.map(String.init) ?? ""
+                nightText = overrides.nightMinutes.map(Self.hoursAndMinutes) ?? ""
+                ifrText = overrides.ifrMinutes.map(Self.hoursAndMinutes) ?? ""
                 nightLandingsText = overrides.landingsNight.map(String.init) ?? ""
             }
         }
@@ -705,9 +707,28 @@ private struct LogbookOverridesEditor: View {
         }
     }
 
-    private func minutesField(_ label: String, text: Binding<String>) -> some View {
+    /// "1:30", 0 included: the editor shows what is stored, even none.
+    private static func hoursAndMinutes(_ minutes: Int) -> String {
+        String(format: "%d:%02d", minutes / 60, minutes % 60)
+    }
+
+    private func timeField(_ label: String, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("\(label) (min)")
+            Text(L10n.Logbook.durationLabel(label))
+                .scaledFont(size: 11, weight: .semibold, relativeTo: .caption2)
+                .foregroundColor(.dimText)
+            // A colon on the keypad: the number pad has none.
+            TextField("0:00", text: text)
+                .keyboardType(.numbersAndPunctuation)
+                .scaledFont(size: 15, design: .monospaced, relativeTo: .subheadline)
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color.panelBackground))
+        }
+    }
+
+    private func countField(_ label: String, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
                 .scaledFont(size: 11, weight: .semibold, relativeTo: .caption2)
                 .foregroundColor(.dimText)
             TextField("0", text: text)

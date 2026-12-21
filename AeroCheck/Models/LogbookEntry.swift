@@ -402,6 +402,26 @@ enum LogbookLineBuilder {
         return String(format: "%d:%02d", minutes / 60, minutes % 60)
     }
 
+    /// A time typed in the logbook line's editor: "1:30" as the card prints it, or whole minutes ("90"). Nil for an
+    /// empty or unreadable entry. Night and IFR were whole minutes on a number pad, under a card that prints h:mm.
+    /// (review UX11-64)
+    static func minutes(fromTyped text: String) -> Int? {
+        let cleaned = text.trimmingCharacters(in: .whitespaces)
+        guard !cleaned.isEmpty else { return nil }
+        let parts = cleaned.split(separator: ":", omittingEmptySubsequences: false)
+        switch parts.count {
+        case 1:
+            guard let minutes = Int(parts[0]), minutes >= 0, minutes < 100_000 else { return nil }
+            return minutes
+        case 2:
+            guard let hours = Int(parts[0]), let minutes = Int(parts[1]), hours >= 0, hours < 1_000,
+                  (0..<60).contains(minutes), parts[1].count == 2 else { return nil }
+            return hours * 60 + minutes
+        default:
+            return nil
+        }
+    }
+
     // MARK: - Export
 
     /// CSV for the line, with the header — the shape capzlog and dLogbook importers expect to see.

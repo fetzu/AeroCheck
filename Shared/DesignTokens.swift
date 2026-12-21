@@ -20,6 +20,10 @@ extension Color {
     static let aviationGreen = Color(red: 0.2, green: 0.7, blue: 0.3)
     static let aviationRed = Color(red: 0.85, green: 0.2, blue: 0.2)
     static let aviationYellow = Color(red: 0.95, green: 0.8, blue: 0.2)
+    /// Red for small text (under 18 pt, or 14 pt bold) on the dark surfaces: 5.95:1 on the background, 5.35:1 on the
+    /// panel, 4.87:1 on the card, where `aviationRed` is 3.9, 3.5 and 3.2:1, under the 4.5:1 small text needs. Fills,
+    /// outlines and large text keep `aviationRed`; on a light surface the text keeps it too. (review UX11-31)
+    static var aviationRedText: Color { AmbientPalette.isActive ? aviationRed : Color(red: 1.0, green: 0.35, blue: 0.35) }
 
     // Background colors (overridable — see note on aviationGold above)
     static var cockpitBackground: Color { AmbientPalette.background ?? Color(red: 0.08, green: 0.08, blue: 0.1) }

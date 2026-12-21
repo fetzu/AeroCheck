@@ -130,4 +130,23 @@ final class TypographyTests: XCTestCase {
         XCTAssertFalse(ink.isEmpty, "'\(character)' has no ink")
         return (advance.width, ink)
     }
+
+    /// Small red text reads at 4.5:1 or more on the dark surfaces: `aviationRedText`. `aviationRed` was 3.2 to 3.9:1,
+    /// under what text under 18 pt needs. (review UX11-31)
+    func testSmallRedTextReadsOnTheDarkSurfaces() {
+        func luminance(_ color: Color) -> Double {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+            func channel(_ c: CGFloat) -> Double { c <= 0.039_28 ? Double(c) / 12.92 : pow((Double(c) + 0.055) / 1.055, 2.4) }
+            return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+        }
+        func ratio(_ a: Color, _ b: Color) -> Double {
+            let (la, lb) = (luminance(a), luminance(b))
+            return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+        }
+        for surface in [Color.cockpitBackground, .panelBackground, .cardBackground] {
+            XCTAssertGreaterThanOrEqual(ratio(.aviationRedText, surface), 4.5)
+            XCTAssertLessThan(ratio(.aviationRed, surface), 4.5, "why the text red exists")
+        }
+    }
 }

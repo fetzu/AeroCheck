@@ -2633,6 +2633,7 @@ struct FlightDetailView: View {
                     .background(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.aviationRed.opacity(0.4), lineWidth: 1))
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(L10n.Button.delete)   // "trash" said nothing of what it deletes (review UX11-29)
         }
         .sheet(isPresented: $showFlightPlan) {
             if let savedFlightPlan = flight.flightPlan {

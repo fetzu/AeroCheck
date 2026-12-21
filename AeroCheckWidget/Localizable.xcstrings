@@ -49,6 +49,22 @@
         }
       }
     },
+    "Not recording · open AéroCheck" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Aufzeichnung · AéroCheck öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N'enregistre plus · ouvrez AéroCheck"
+          }
+        }
+      }
+    },
     "Quickly start a flight or open your logbook." : {
       "localizations" : {
         "de" : {

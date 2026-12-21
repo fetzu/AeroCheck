@@ -526,41 +526,11 @@ struct NavigationMapView: View {
         appState.currentFlight?.gpsTrack ?? []
     }
 
-    /// Current target speed from flight phase (if applicable)
-    private var targetSpeed: Int? {
-        appState.activeChecklist.targetSpeed(for: appState.currentPhase)
-    }
-
-    /// Stall speed from current aircraft
-    private var stallSpeed: Int {
-        appState.activeChecklist.stallSpeed
-    }
-
-    /// Speed color based on current speed vs target
+    /// The speed's colour: data, never coloured against the checklist's speeds, which are airspeeds (it was red under
+    /// the stall speed and amber off the target speed: a ground speed read against an airspeed is wrong by the wind).
+    /// Dim while the GPS is not good. (review UX11-03 and UX11-35, the author's decision d6)
     private var speedColor: Color {
-        let speedKnots = Int(locationManager.currentSpeedKnots)
-
-        // Don't show stall color based on unreliable GPS data
-        if locationManager.gpsSignalStatus != .good {
-            return theme.textDim
-        }
-
-        // If below stall speed, always red
-        if speedKnots < stallSpeed {
-            return theme.danger
-        }
-
-        // If we have a target speed, color based on that
-        if let target = targetSpeed {
-            if abs(speedKnots - target) <= 5 {
-                return theme.onTarget // On target
-            } else {
-                return .orange // Off target
-            }
-        }
-
-        // No target speed, use green
-        return theme.onTarget
+        locationManager.gpsSignalStatus == .good ? theme.textPrimary : theme.textDim
     }
 
     /// GPS status indicator
@@ -2027,6 +1997,7 @@ struct NavigationMapView: View {
                         .frame(width: 44, height: 44)
                         .background(theme.panel.opacity(0.92), in: Circle())
                 }
+                .accessibilityLabel(L10n.Button.close)   // (review UX11-29)
             }
 
             Spacer()
@@ -4674,7 +4645,7 @@ struct GPSStatusInfoSheet: View {
     private var currentStatusColor: Color {
         switch currentStatus {
         case .good: return theme.onTarget
-        case .degraded: return .orange
+        case .degraded: return theme.warning   // (review UX11-35)
         case .lost: return theme.danger
         }
     }
@@ -4727,7 +4698,7 @@ struct GPSStatusInfoSheet: View {
                         description: L10n.GPS.statusGoodDesc
                     )
                     statusRow(
-                        color: .orange,
+                        color: theme.warning,
                         title: L10n.GPS.signalDegraded,
                         description: L10n.GPS.statusDegradedDesc
                     )

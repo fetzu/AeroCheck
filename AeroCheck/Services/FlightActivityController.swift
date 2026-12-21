@@ -63,6 +63,21 @@ final class FlightActivityController {
     /// backgrounded-out or crashed app stops looking authoritative.
     private static let staleAfter: TimeInterval = 10 * 60
 
+    /// How often a running app pushes the same content again, so the stale date moves on: updates went out only
+    /// when the phase, the next waypoint or a landing count changed, so a steady cruise went stale after ten
+    /// minutes too, and the stale state meant nothing. Well inside `staleAfter`. (review ST11-42)
+    static let refreshAfter: TimeInterval = 3 * 60
+
+    /// When the content was last pushed.
+    private var lastPushAt: Date?
+
+    /// Whether to push now: the content changed, or it is `refreshAfter` old. Pure. (review ST11-42)
+    nonisolated static func needsPush(_ state: FlightActivityAttributes.ContentState,
+                                      last: FlightActivityAttributes.ContentState?, lastPushAt: Date?, now: Date) -> Bool {
+        guard state == last, let lastPushAt else { return true }
+        return now.timeIntervalSince(lastPushAt) >= refreshAfter
+    }
+
     private func content(_ state: FlightActivityAttributes.ContentState)
         -> ActivityContent<FlightActivityAttributes.ContentState> {
         ActivityContent(state: state, staleDate: Date().addingTimeInterval(Self.staleAfter))
@@ -123,8 +138,9 @@ final class FlightActivityController {
 
         if let activity {
             // Not re-requested once the pilot has swiped it away: this flight had its activity.
-            guard state != lastState else { return }
+            guard Self.needsPush(state, last: lastState, lastPushAt: lastPushAt, now: Date()) else { return }
             lastState = state
+            lastPushAt = Date()
             Task { [content = content(state)] in await activity.update(content) }
         } else {
             let attributes = FlightActivityAttributes(
@@ -136,6 +152,7 @@ final class FlightActivityController {
             // surface, never load-bearing for the flight itself.
             activity = try? Activity.request(attributes: attributes, content: content(state))
             lastState = activity != nil ? state : nil
+            lastPushAt = activity != nil ? Date() : nil
         }
     }
 

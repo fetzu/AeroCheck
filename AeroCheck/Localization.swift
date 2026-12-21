@@ -2257,6 +2257,21 @@ enum L10n {
     /// Strings spoken by VoiceOver rather than drawn on screen. Localised like any other user-facing
     /// copy — a French pilot running VoiceOver hears French.
     enum Accessibility {
+        /// A ROUTE leg row, in words: "Leg 2 of 4, LSGC, next, planned 17 minutes, 2 seconds, flown 1 minute,
+        /// 40 seconds". Its times through `DateComponentsFormatter`, in the app's language. (review UX11-29)
+        static func legOf(_ number: Int, _ count: Int) -> String {
+            String(format: String(localized: "route.a11y.legOf"), number, count)
+        }
+        static let legPassed = String(localized: "route.a11y.passed")
+        static let legNext = String(localized: "route.a11y.next")
+        static let legAhead = String(localized: "route.a11y.ahead")
+        static func legPlanned(_ time: String) -> String { String(format: String(localized: "route.a11y.planned"), time) }
+        static func legFlown(_ time: String) -> String { String(format: String(localized: "route.a11y.flown"), time) }
+        static func legUnder(_ time: String) -> String { String(format: String(localized: "route.a11y.under"), time) }
+        static func legOver(_ time: String) -> String { String(format: String(localized: "route.a11y.over"), time) }
+        /// The hour meter's backspace, and About's changelog glyph. (review UX11-29)
+        static let deleteLastDigit = String(localized: "accessibility.deleteLastDigit")
+        static let changelog = String(localized: "accessibility.changelog")
         static let itemCompleted = String(localized: "a11y.item.completed")
         static let notRecorded = String(localized: "a11y.notRecorded")
         static let phaseCompleted = String(localized: "a11y.phase.completed")

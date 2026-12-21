@@ -2307,6 +2307,8 @@ enum L10n {
         }
         /// No valid GPS course to read.
         static let trackUnknown = String(localized: "unknown")
+        /// ALT with a fix that has no height. (review ST11-32)
+        static let altitudeUnknown = String(localized: "accessibility.altitudeUnknown")
     }
 
     enum ChecklistAction {

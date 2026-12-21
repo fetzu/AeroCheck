@@ -86,6 +86,14 @@ struct NextFigures: Equatable {
                   live: NextLegLive(distanceNM: distance, groundSpeedKnots: groundSpeedKnots, now: now))
     }
 
+    /// The read band's: measured from the fix, or from none while the band shows the GPS lost, so the bearing,
+    /// the distance, the ETE and the ETA read "—" as GS, ALT and TRK are flagged, the name kept. They read as live
+    /// for minutes after the last fix. (review UX11-37)
+    static func readBand(plan: FlightPlan?, location: CLLocation?, groundSpeedKnots: Double, gpsStatus: GPSSignalStatus,
+                         now: Date = FlightClock.now) -> NextFigures {
+        NextFigures(plan: plan, location: gpsStatus == .lost ? nil : location, groundSpeedKnots: groundSpeedKnots, now: now)
+    }
+
     /// "206°", "12.4" (NM), "7" / "1:05" with "min" / "h", the clock time: as the map's card wrote them
     /// (`NextWaypointReadout`), "—" where there is none.
     var bearingText: String { bearing.map(NextWaypointReadout.bearing) ?? "—" }

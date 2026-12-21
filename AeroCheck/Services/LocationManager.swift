@@ -321,10 +321,14 @@ class LocationManager: NSObject, ObservableObject {
         return manager
     }
 
-    // Dynamic distance filter: on the ground the hardware takes every fix and the flight's pipeline
-    // takes them 5 m apart (`groundModeDistanceFilter`); in flight a 50 m filter, for battery.
+    // On the ground the hardware takes every fix and the flight's pipeline takes them 5 m apart
+    // (`groundModeDistanceFilter`); in flight every fix goes on (recording and detection keep their own
+    // cadence). No hardware distance filter in either mode since 6.11.1: in flight it was 50 m (100 m with
+    // Battery Saver), and the switch back to ground mode runs on a delivered fix, so an aircraft that stopped
+    // within 50 m of a fix taken at 20 kt or more got none: GPS amber then red on the runway, no stillness
+    // readings, the Companion's iPad on the phone's position. Cruise fixes come about once a second either
+    // way. (review ST11-17)
     private var isGroundMode: Bool = true
-    private var flightModeDistanceFilter: CLLocationDistance = 50
     /// Ground-mode distance filter: a modest value (not every fix) so taxi/block-on detail is still
     /// captured while sub-metre GPS jitter doesn't feed the pipeline on every fix during long
     /// sub-40-kt phases. (PERF-24)
@@ -392,14 +396,8 @@ class LocationManager: NSObject, ObservableObject {
         switch priority {
         case .precision:
             locationManager.desiredAccuracy = kCLLocationAccuracyBest
-            flightModeDistanceFilter = 50
         case .batterySaver:
             locationManager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
-            flightModeDistanceFilter = 100
-        }
-        // Update active distance filter if in flight mode
-        if !isGroundMode {
-            locationManager.distanceFilter = flightModeDistanceFilter
         }
     }
 
@@ -498,6 +496,8 @@ class LocationManager: NSObject, ObservableObject {
         // A flight that never got its permission stops waiting for it with the flight. (6.3.2)
         pendingTrackingStart = false
         altitudeSamples.removeAll()
+        lastValidHeight = nil
+        heightIsKnown = true
         verticalSpeedFpm = nil
         // PR-39: clear the display-session flag too — stopLocationUpdates is a no-op while tracking,
         // so without this a view gated on (isTracking || isLocationUpdatesActive) would keep showing
@@ -544,15 +544,15 @@ class LocationManager: NSObject, ObservableObject {
         stopSimulatingPosition()
     }
 
-    /// Switch between ground mode (every fix from the hardware, 5 m apart for the pipeline: precise
-    /// low-speed tracking) and flight mode (50/100 m distance filter, battery-efficient for cruise).
+    /// Switch between ground mode (the pipeline takes fixes 5 m apart: precise low-speed tracking, no jitter)
+    /// and flight mode (every fix). The hardware takes every fix in both (review ST11-17).
     /// Ground mode should be active during taxi and after landing.
     /// Flight mode should be active during airborne phases.
     func setGroundMode(_ onGround: Bool) {
         guard onGround != isGroundMode else { return }
         isGroundMode = onGround
-        locationManager.distanceFilter = onGround ? kCLDistanceFilterNone : flightModeDistanceFilter
-        AppLog.location.debugLine("Distance filter: \(onGround ? "ground mode (\(Int(groundModeDistanceFilter))m)" : "flight mode (\(Int(flightModeDistanceFilter))m)")")
+        locationManager.distanceFilter = kCLDistanceFilterNone
+        AppLog.location.debugLine("GPS: \(onGround ? "ground mode (\(Int(groundModeDistanceFilter)) m for the pipeline)" : "flight mode")")
     }
 
     /// Start location updates without recording (for navigation view)
@@ -974,6 +974,41 @@ class LocationManager: NSObject, ObservableObject {
         return nil
     }
 
+    /// Whether the current fix has a height: false once a fix with none (vertical accuracy below 0) has no valid
+    /// height of the last half minute to stand in for it. ALT reads "---" then. (review ST11-32)
+    @Published private(set) var heightIsKnown = true
+
+    /// The last fix with a valid height, and when it came. (review ST11-32)
+    private var lastValidHeight: (meters: Double, at: Date)?
+
+    /// How long the last valid height stands in for fixes with none. (review ST11-32)
+    static let heldHeightSeconds: TimeInterval = 30
+
+    /// A fix whose height is invalid gets the last valid one in its place (its vertical accuracy stays below 0: the
+    /// ROUTE page's height reads it as unknown), and counts as having a height if that one is of the last
+    /// `heldHeightSeconds`. With no valid height ever, the fix as it is, without one. (review ST11-32)
+    func heightChecked(_ location: CLLocation, now: Date) -> (CLLocation, hasHeight: Bool) {
+        if location.verticalAccuracy >= 0 {
+            lastValidHeight = (location.altitude, now)
+            return (location, true)
+        }
+        guard let held = lastValidHeight else { return (location, false) }
+        let recent = now.timeIntervalSince(held.at) <= Self.heldHeightSeconds
+        let copy: CLLocation
+        if let source = location.sourceInformation {
+            copy = CLLocation(coordinate: location.coordinate, altitude: held.meters,
+                              horizontalAccuracy: location.horizontalAccuracy, verticalAccuracy: location.verticalAccuracy,
+                              course: location.course, courseAccuracy: location.courseAccuracy, speed: location.speed,
+                              speedAccuracy: location.speedAccuracy, timestamp: location.timestamp, sourceInfo: source)
+        } else {
+            copy = CLLocation(coordinate: location.coordinate, altitude: held.meters,
+                              horizontalAccuracy: location.horizontalAccuracy, verticalAccuracy: location.verticalAccuracy,
+                              course: location.course, courseAccuracy: location.courseAccuracy, speed: location.speed,
+                              speedAccuracy: location.speedAccuracy, timestamp: location.timestamp)
+        }
+        return (copy, recent)
+    }
+
     /// Current altitude in meters (raw GPS value)
     var currentAltitudeMeters: Double {
         currentLocation?.altitude ?? 0
@@ -1213,10 +1248,19 @@ class LocationManager: NSObject, ObservableObject {
     ///
     /// `now` is the receiving clock: the cadences and a fix's age are measured on it. Only a test
     /// replaying a recorded flight passes one.
-    func processLocation(_ location: CLLocation, isOwnFix: Bool, now: Date = FlightClock.now) {
+    func processLocation(_ incoming: CLLocation, isOwnFix: Bool, now: Date = FlightClock.now) {
         // When marketing mode is active, ignore real GPS updates
         // (marketing location is injected directly via currentLocation property)
         guard !marketingModeActive else { return }
+
+        // A fix of this device's with no height (a 2D solution: altitude 0, vertical accuracy below 0) gives none:
+        // the last valid height stands in for half a minute. After that the fix feeds neither the detector nor
+        // the vertical speed, and ALT reads "---"; it is still recorded, with the last valid height if there is
+        // one (a Wi-Fi position on the ramp before any satellite fix, as before). Taken as real, 0 ft near a
+        // field put the detector in its approach state and the next fix made a go-around. A borrowed fix carries
+        // no vertical accuracy and is left as it comes. (review ST11-32)
+        let (location, hasHeight) = isOwnFix ? heightChecked(incoming, now: now) : (incoming, true)
+        heightIsKnown = hasHeight
 
         // Track own-fix liveness from real device fixes only, so companion borrowing can't flip it.
         // Require usable accuracy (not just a valid sign) so a coarse own fix doesn't suppress a better
@@ -1233,7 +1277,7 @@ class LocationManager: NSObject, ObservableObject {
         updateSmoothedValues(from: location)
 
         // Update smoothed vertical speed from the GPS altitude trend
-        updateVerticalSpeed(altitudeFt: location.altitude * 3.28084)
+        if hasHeight { updateVerticalSpeed(altitudeFt: location.altitude * 3.28084) }
 
         // Update signal quality based on accuracy
         updateSignalQuality(from: location, isOwnFix: isOwnFix, now: now)
@@ -1303,7 +1347,7 @@ class LocationManager: NSObject, ObservableObject {
         // intervals — feed the detector every fix, capped at `detectionIntervalCapSeconds`. (PR-23)
         let detectionInterval = min(recordingInterval, Self.detectionIntervalCapSeconds)
         let shouldDetect = lastDetectionTime.map { now.timeIntervalSince($0) >= detectionInterval } ?? true
-        if shouldDetect, fixIsUsable, let appState = appState,
+        if shouldDetect, fixIsUsable, hasHeight, let appState = appState,
            let detector = flightEventDetector,
            let airportService = airportDataService,
            (appState.engineStartTime != nil || currentSpeedKnots > 30) {

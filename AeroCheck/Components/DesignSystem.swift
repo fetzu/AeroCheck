@@ -1304,6 +1304,8 @@ struct CockpitInstrumentStrip: View {
     let targetSpeed: Int?
     let gpsSignalStatus: GPSSignalStatus
     let altitudeFeet: Double
+    /// False while the fix has no height: "---" in its place, never 0 ft. (review ST11-32)
+    var altitudeKnown: Bool = true
     var headingDegrees: Double? = nil
     var verticalSpeedFPM: Double? = nil
     /// The Cockpit, on both devices: values at `CockpitType.value`, labels at `CockpitType.label`.
@@ -1448,7 +1450,7 @@ struct CockpitInstrumentStrip: View {
             // pushed the strip, and the map under it, down a line and back up, in flight. The value
             // keeps its room under the GPS failure flag too. (6.1.0)
             VStack(spacing: 1) {
-                flagged(Text("\(Int(max(0, altitudeFeet)))")
+                flagged(Text(altitudeKnown ? "\(Int(max(0, altitudeFeet)))" : "---")
                     .font(.aero(size: valueSize, weight: .medium, design: .monospaced))
                     .foregroundColor(theme.textPrimary)
                     .minimumScaleFactor(0.5).lineLimit(1))
@@ -1457,7 +1459,9 @@ struct CockpitInstrumentStrip: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Altitude")
-        .accessibilityValue(AltimeterView.accessibilityValue(altitudeFeet: Int(altitudeFeet), gpsLost: gpsSignalStatus == .lost))
+        .accessibilityValue(altitudeKnown || gpsSignalStatus == .lost
+            ? AltimeterView.accessibilityValue(altitudeFeet: Int(altitudeFeet), gpsLost: gpsSignalStatus == .lost)
+            : L10n.Accessibility.altitudeUnknown)
         .accessibilityAddTraits(.updatesFrequently)
         // On the phone the three cells are about 118 pt each, and "3'499" at the value size takes all
         // of it: the altitude, the widest figure, gets its width first. (iPhone pass)
@@ -1476,17 +1480,19 @@ struct CockpitInstrumentStrip: View {
     private var headingCell: some View {
         // TRK on the kneeboard: it is the GPS track, which the compact strip spells out underneath.
         cell(label: kneeboard ? "TRK" : "HDG", widest: "000°") {
-            Text(headingDegrees.map { String(format: "%03d°", (Int($0.rounded()) % 360 + 360) % 360) } ?? "---")
+            // Flagged with GS and ALT when the GPS is lost: a track drawn plainly read as live. (review UX11-37)
+            flagged(Text(headingDegrees.map { String(format: "%03d°", (Int($0.rounded()) % 360 + 360) % 360) } ?? "---")
                 .font(.aero(size: valueSize, weight: .medium, design: .monospaced))
                 .foregroundColor(theme.textPrimary)
-                .minimumScaleFactor(0.5).lineLimit(1)
+                .minimumScaleFactor(0.5).lineLimit(1))
             if !kneeboard {
                 Text("track").font(.aero(size: 10)).foregroundColor(theme.textSecondary)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Heading")
-        .accessibilityValue(headingDegrees.map { L10n.Accessibility.track((Int($0.rounded()) % 360 + 360) % 360) }
+        .accessibilityValue(gpsSignalStatus == .lost ? L10n.Accessibility.instrumentGPSLost
+            : headingDegrees.map { L10n.Accessibility.track((Int($0.rounded()) % 360 + 360) % 360) }
             ?? L10n.Accessibility.trackUnknown)
     }
 

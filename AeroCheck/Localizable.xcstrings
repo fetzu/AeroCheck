@@ -416,6 +416,29 @@
         }
       }
     },
+    "accessibility.altitudeUnknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhe unbekannt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altitude unknown"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altitude inconnue"
+          }
+        }
+      }
+    },
     "Advisory only: check against the load sheet and the AFM": {
       "localizations": {
         "de": {

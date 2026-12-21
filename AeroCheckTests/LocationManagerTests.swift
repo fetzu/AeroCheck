@@ -51,9 +51,53 @@ final class LocationManagerTests: XCTestCase {
         let lm = LocationManager()
         XCTAssertEqual(lm.hardwareDistanceFilter, kCLDistanceFilterNone)
         lm.setGroundMode(false)
-        XCTAssertEqual(lm.hardwareDistanceFilter, 50, "in flight, the battery filter stays")
+        XCTAssertEqual(lm.hardwareDistanceFilter, kCLDistanceFilterNone, "in flight too (review ST11-17)")
         lm.setGroundMode(true)
         XCTAssertEqual(lm.hardwareDistanceFilter, kCLDistanceFilterNone)
+    }
+
+    /// In flight mode the hardware held back every fix closer than 50 m (100 m with Battery Saver) to the last, and
+    /// only a delivered fix switches back to ground mode: an aircraft that stopped on the runway within 50 m of a
+    /// fix taken at 20 kt or more got no fix at all, its GPS amber then red. Now no hardware filter in any mode or
+    /// priority. (review ST11-17)
+    @MainActor
+    func testAStoppedAircraftKeepsItsFixesInFlightModeAndWithBatterySaver() {
+        let lm = LocationManager()
+        for priority in [GPSPriority.precision, .batterySaver] {
+            lm.applyGPSPriority(priority)
+            lm.setGroundMode(false)
+            XCTAssertEqual(lm.hardwareDistanceFilter, kCLDistanceFilterNone, "\(priority), flight mode")
+            lm.setGroundMode(true)
+        }
+    }
+
+    /// A fix with no height (vertical accuracy below 0, altitude 0: a 2D solution) gives none: the last valid
+    /// height stands in for half a minute, then the fix has no height (ALT "---", no detection). Taken as real, it
+    /// read 0 ft and spiked the vertical speed. (review ST11-32)
+    @MainActor
+    func testAFixWithNoHeightNeverReadsAsZeroFeet() {
+        let lm = LocationManager()
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        func fix(_ t: TimeInterval, altitude: Double, valid: Bool) -> CLLocation {
+            CLLocation(coordinate: CLLocationCoordinate2D(latitude: 47 + t * 0.0003, longitude: 8), altitude: altitude,
+                       horizontalAccuracy: 8, verticalAccuracy: valid ? 10 : -1, course: 0, courseAccuracy: 2,
+                       speed: 50, speedAccuracy: 0.5, timestamp: start.addingTimeInterval(t))
+        }
+        for t in stride(from: 0.0, through: 10, by: 1) {
+            lm.processLocation(fix(t, altitude: 457, valid: true), isOwnFix: true, now: start.addingTimeInterval(t))
+        }
+        let level = lm.verticalSpeedFpm ?? 0
+        lm.processLocation(fix(11, altitude: 0, valid: false), isOwnFix: true, now: start.addingTimeInterval(11))
+        XCTAssertEqual(lm.currentAltitudeFeet, 457 * 3.28084, accuracy: 1, "the last valid height, never 0 ft")
+        XCTAssertTrue(lm.heightIsKnown)
+        XCTAssertEqual(lm.verticalSpeedFpm ?? 0, level, accuracy: 50, "no spike")
+
+        lm.processLocation(fix(45, altitude: 0, valid: false), isOwnFix: true, now: start.addingTimeInterval(45))
+        XCTAssertFalse(lm.heightIsKnown, "half a minute on, no height: ALT reads ---")
+        XCTAssertNotEqual(lm.currentAltitudeFeet, 0, "still not 0 ft")
+
+        lm.processLocation(fix(46, altitude: 460, valid: true), isOwnFix: true, now: start.addingTimeInterval(46))
+        XCTAssertTrue(lm.heightIsKnown, "a valid height again")
     }
 
     func testTheGroundFilterPassesFixesFiveMetresApart() {

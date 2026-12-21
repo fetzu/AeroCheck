@@ -748,6 +748,10 @@ struct ActiveFlightState: Codable {
     /// The radio's frequency handover: the station the pilot switched to, the LISTENs heard. Optional, so an older
     /// checkpoint still decodes (the radio starts again from the timeline). (6.4.3)
     let radioHandover: RadioHandover?
+    /// The landed card waiting for its answer: a landing the app saw and the pilot has not answered yet, which the
+    /// relaunch's catch-up dismissed with the detector's cards, so the landing was never counted. Optional, so an
+    /// older checkpoint still decodes (no card). (review ST11-23)
+    let landedCard: LandedCard?
     let savedAt: Date
 
     /// Builds a snapshot from a **non-optional** flight, so a nil `currentFlight` can never
@@ -772,6 +776,7 @@ struct ActiveFlightState: Codable {
         self.circuitLaps = appState.circuitLaps
         self.startedAsCircuits = appState.startedAsCircuits
         self.radioHandover = appState.radioHandover
+        self.landedCard = appState.landedCard
         self.highestCompletedPhase = appState.highestCompletedPhase
         self.currentHighlightedItem = appState.currentHighlightedItem
         self.deferredItems = appState.deferredItems
@@ -817,6 +822,7 @@ struct ActiveFlightState: Codable {
         appState.circuitLaps = circuitLaps ?? CircuitLaps()
         appState.startedAsCircuits = startedAsCircuits ?? isCircuitMode
         appState.radioHandover = radioHandover
+        appState.landedCard = landedCard
         appState.highestCompletedPhase = highestCompletedPhase
         appState.currentHighlightedItem = currentHighlightedItem
         appState.deferredItems = deferredItems ?? [:]
@@ -955,7 +961,9 @@ class AppState {
 
     /// The landed card, up after a full-stop landing on a flight that isn't circuits, until answered or
     /// the next take-off roll. (6.1, M4)
-    private(set) var landedCard: LandedCard?
+    /// Set from the checkpoint too (`ActiveFlightState.landedCard`), so a card waiting when the app was killed comes
+    /// back. (review ST11-23)
+    fileprivate(set) var landedCard: LandedCard?
 
     // MARK: - FREDA in cruise (6.1, "Checks in flight" Q6)
     // The rules are `FredaSchedule`'s (Freda.swift); this is where the flight keeps and records them.
@@ -1888,6 +1896,9 @@ class AppState {
     /// is the EFFECTIVE mode (the global setting OR temporarily-revealed hidden items), so tap-to-advance
     /// steps through revealed/learning-mode items too. (v4 UI/UX Revamp feedback)
     func advanceHighlightedItem(learningMode: Bool) {
+        // Every tick on disk at once, whatever the GPS does: parked at the run-up nothing else writes the
+        // checkpoint for minutes. (review ST11-21)
+        defer { checkpointActiveFlight(force: true) }
         let currentIndex = currentHighlightedItem[currentPhase] ?? 0
         let visibleCount = activeChecklist.visibleItemCount(for: currentPhase, learningMode: learningMode)
         currentHighlightedItem[currentPhase] = ChecklistHighlighting.advanced(current: currentIndex, visibleCount: visibleCount)
@@ -1895,6 +1906,7 @@ class AppState {
 
     /// Mark the last item as complete (moves index past the last item). `learningMode` = effective mode.
     func markLastItemComplete(learningMode: Bool) {
+        defer { checkpointActiveFlight(force: true) }   // (review ST11-21)
         let visibleCount = activeChecklist.visibleItemCount(for: currentPhase, learningMode: learningMode)
         currentHighlightedItem[currentPhase] = ChecklistHighlighting.lastItemComplete(visibleCount: visibleCount)
         // The cruise check done starts FREDA's count: running the check is the trigger, so there is no
@@ -2552,6 +2564,8 @@ class AppState {
     func presentLandedCard(touchdown: Date, aerodrome: String?) {
         guard isFlightActive, !isCircuitMode, landedCard?.touchdown != touchdown else { return }
         landedCard = LandedCard(touchdown: touchdown, aerodrome: aerodrome)
+        // On disk with the track that shows it: killed before the answer, the card comes back. (review ST11-23)
+        checkpointActiveFlight(force: true)
     }
 
     /// The detector's full stop, if it is the landed card's: a flight that isn't circuits. True when it
@@ -2589,6 +2603,16 @@ class AppState {
     /// Nothing answered: the next take-off roll, or a landing recorded by hand.
     func dismissLandedCard() {
         landedCard = nil
+        checkpointActiveFlight(force: true)   // (review ST11-23)
+    }
+
+    /// Whether the flight already has a go-around, touch-and-go or full stop at `time` or after it (within the
+    /// minute two detections of one event can differ by), or a landed card waiting for it. A detected event it
+    /// lacks is one the app saw and the pilot never answered. (review ST11-23)
+    func flightAlreadyHasEvent(at time: Date) -> Bool {
+        guard let flight = currentFlight else { return true }
+        let recorded = flight.goAroundTimes + flight.touchAndGoTimes + flight.fullStopTimes + [landedCard?.touchdown].compactMap { $0 }
+        return recorded.contains { $0 > time.addingTimeInterval(-landingDedupeWindow) }
     }
 
     // MARK: Events taken without a card (6.4.0)
@@ -2914,6 +2938,7 @@ class AppState {
     /// `time` is the physical timestamp (the approach's lowest point, decision D4) when
     /// the detector knows it; "now" for a purely manual entry.
     func recordGoAround(at time: Date? = nil) {
+        defer { checkpointActiveFlight(force: true) }   // a go-around pressed by hand, on disk at once (review ST11-21)
         let goAroundTime = time ?? FlightClock.now
         // Duplicate guard: a second go-around within a minute is the same physical event.
         if let last = currentFlight?.goAroundTimes.last,
@@ -2934,6 +2959,7 @@ class AppState {
     /// Record a touch-and-go and return to climb phase, resetting subsequent phases.
     /// `time` is the physical touchdown time when the detector knows it; "now" otherwise.
     func recordTouchAndGo(at time: Date? = nil) {
+        defer { checkpointActiveFlight(force: true) }   // a touch-and-go pressed by hand, on disk at once (review ST11-21)
         let touchAndGoTime = time ?? FlightClock.now
         if isDuplicateLandingEvent(at: touchAndGoTime) {
             AppLog.flightEvents.debugLine("Touch-and-go ignored (duplicate landing within \(Int(landingDedupeWindow)) s)")
@@ -3315,6 +3341,7 @@ class AppState {
     // MARK: - Navigation
     
     func nextPhase() {
+        defer { checkpointActiveFlight(force: true) }   // every phase change on disk at once (review ST11-21)
         guard !waitsForTakeoff,
               let currentIndex = ChecklistPhase.allCases.firstIndex(of: currentPhase),
               currentIndex + 1 < ChecklistPhase.allCases.count else { return }
@@ -3435,6 +3462,7 @@ class AppState {
     }
 
     func previousPhase() {
+        defer { checkpointActiveFlight(force: true) }   // (review ST11-21)
         // The previous-navigable rule (with circuit-mode skipping) lives on ChecklistPhase.
         if let target = currentPhase.previousNavigable(circuitMode: isCircuitMode) {
             enterPhase(target)
@@ -3447,6 +3475,7 @@ class AppState {
     /// `skipped` says. The Cockpit asks which above the threshold (`jumpNeedsQuestion`); below it,
     /// they are deferred. (v6.0 review, B1 and J1-J3)
     func goToPhase(_ phase: ChecklistPhase, skipped: SkippedChecks = .deferred) {
+        defer { checkpointActiveFlight(force: true) }   // (review ST11-21)
         // In circuit mode, don't allow navigation to CRUISE or DESCENT
         if phase.isSkippedInCircuitMode(isCircuitMode) {
             return

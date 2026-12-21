@@ -793,9 +793,10 @@ struct ActiveFlightState: Codable {
         self.savedAt = Date()
     }
 
-    /// Restore state to AppState
+    /// Restore state to AppState. `takingSelection` false leaves the pilot's aircraft selection alone: a day-old
+    /// checkpoint saved straight to the logbook is not a flight resumed. (review ST11-07)
     @MainActor
-    func restore(to appState: AppState) {
+    func restore(to appState: AppState, takingSelection: Bool = true) {
         appState.currentFlight = flight
         appState.isFlightActive = true
         appState.currentPhase = currentPhase
@@ -827,8 +828,10 @@ struct ActiveFlightState: Codable {
         // re-fetched at launch (`loadFlightChecklistIfNeeded`, from AeroCheckApp's `.task`); until it
         // resolves, `activeChecklist` reports `.unresolved` for a premium flight rather than
         // falling back to WT9 content. (ARCH-08 / ARCH-01)
-        appState.settings.selectedAircraft = selectedAircraft
-        appState.settings.selectedRemoteAircraftId = selectedRemoteAircraftId
+        if takingSelection {
+            appState.settings.selectedAircraft = selectedAircraft
+            appState.settings.selectedRemoteAircraftId = selectedRemoteAircraftId
+        }
         appState.flightAircraft = FlightAircraft(
             bundled: selectedAircraft,
             remoteId: selectedRemoteAircraftId,
@@ -1164,6 +1167,10 @@ class AppState {
     /// Set when a flight was restored from the crash-recovery checkpoint on launch and GPS recording
     /// was resumed automatically, so the pilot knows tracking is live again. (PR-01)
     var flightRestoredNotice: String?
+
+    /// Set when a checkpoint more than a day old was found at launch and its flight saved to the logbook by itself
+    /// (the author's decision d8): said once, never deleted. (review ST11-07)
+    var dayOldFlightSavedNotice: String?
 
     /// Set when the loaded checklist was served in a different language than requested (the requested
     /// language isn't available for that aircraft), so the pilot is told before flight rather than
@@ -1746,14 +1753,16 @@ class AppState {
         liveActivity?.sync(from: self)
     }
 
-    func endFlight(withFlightPlan flightPlan: FlightPlan? = nil) {
+    /// - Parameter stoppedAt: when the flight stopped, if not now: a day-old checkpoint closes at its last
+    ///   recorded point. (review ST11-07)
+    func endFlight(withFlightPlan flightPlan: FlightPlan? = nil, stoppedAt: Date? = nil) {
         // Measured times first, whatever path ended the flight. (v5.2)
         refineTimingFromTrack()
         // Ended in cruise with FREDA due: missed, on the flight before it is saved. (6.1)
         stopFreda()
         guard var flight = currentFlight else { return }
 
-        flight.stopTime = FlightClock.now
+        flight.stopTime = stoppedAt ?? FlightClock.now
         // The phase bar as it ends, for the Flight Log's checks. (6.1)
         flight.checkOutcomes = checkOutcomesAtEndOfFlight()
         flight.engineStartTime = engineStartTime
@@ -3895,13 +3904,6 @@ class AppState {
                 return false
             }
 
-            // Old sessions shouldn't be restored (within 24 hours).
-            let maxAge: TimeInterval = 24 * 60 * 60
-            if Date().timeIntervalSince(state.savedAt) > maxAge {
-                clearActiveFlightState()
-                return false
-            }
-
             // RES-12: endFlight() writes the flight file and only then clears this checkpoint, with
             // no suspension point between the two — but a process kill in that window leaves a
             // checkpoint describing a flight that was already durably saved. Restoring it would put
@@ -3914,25 +3916,17 @@ class AppState {
                 return false
             }
 
-            state.restore(to: self)
-            if state.schemaVersion == ActiveFlightState.currentSchemaVersion {
-                // Rehydrate the track from the append-only delta. Duplicate lines (a re-appended
-                // tail after an unconfirmed write) are deduped by point id, preserving order.
-                let raw = DataPersistenceManager.readActiveFlightTrackDelta(at: persistence.activeFlightTrackDeltaURL)
-                var seenIds = Set<UUID>()
-                var points: [GPSPoint] = []
-                for point in raw where seenIds.insert(point.id).inserted {
-                    points.append(point)
-                }
-                currentFlight?.gpsTrack = state.flight.gpsTrack + points
-                deltaPointsWritten = points.count
-            } else {
-                // Legacy full-track snapshot: the track came inline; any stale delta file belongs
-                // to an older session. Start the delta fresh on the next checkpoint.
-                try? FileManager.default.removeItem(at: persistence.activeFlightTrackDeltaURL)
-                deltaPointsWritten = 0
+            // Too old to resume (more than a day): the flight goes to the logbook, ended at its last recorded
+            // point, and the pilot is told once. The checkpoint is its only copy: it was deleted here, with the
+            // whole track, and nothing said so (the author's decision d8). After the check above, so a flight
+            // already saved is never saved twice. (review ST11-07)
+            if Date().timeIntervalSince(state.savedAt) > Self.checkpointMaxAge {
+                saveDayOldCheckpointToLogbook(state)
+                return false
             }
-            lastCheckpointAt = state.savedAt
+
+            state.restore(to: self)
+            rehydrateTrack(from: state)
             AppLog.general.debugLine("Restored active flight state from \(state.savedAt)")
             return true
         } catch {
@@ -3940,6 +3934,50 @@ class AppState {
             AppLog.general.debugLine("Failed to restore active flight state: \(error.localizedDescription)")
             clearActiveFlightState()
             return false
+        }
+    }
+
+    /// A checkpoint older than this is not resumed: its flight is saved to the logbook. (review ST11-07)
+    static let checkpointMaxAge: TimeInterval = 24 * 60 * 60
+
+    /// The restored flight's track: the snapshot's (a legacy v2 checkpoint carries it inline) and the append-only
+    /// delta's, a re-appended tail deduped by point id, in order.
+    private func rehydrateTrack(from state: ActiveFlightState) {
+        if state.schemaVersion == ActiveFlightState.currentSchemaVersion {
+            let raw = DataPersistenceManager.readActiveFlightTrackDelta(at: persistence.activeFlightTrackDeltaURL)
+            var seenIds = Set<UUID>()
+            var points: [GPSPoint] = []
+            for point in raw where seenIds.insert(point.id).inserted {
+                points.append(point)
+            }
+            currentFlight?.gpsTrack = state.flight.gpsTrack + points
+            deltaPointsWritten = points.count
+        } else {
+            // Legacy full-track snapshot: the track came inline; any stale delta file belongs
+            // to an older session. Start the delta fresh on the next checkpoint.
+            try? FileManager.default.removeItem(at: persistence.activeFlightTrackDeltaURL)
+            deltaPointsWritten = 0
+        }
+        lastCheckpointAt = state.savedAt
+    }
+
+    /// A flight found in a checkpoint more than a day old, into the logbook as END FLIGHT saves one: its times
+    /// measured from the track, stopped at its last recorded point (or the checkpoint's time without a track). The
+    /// checkpoint is cleared only after a confirmed write (`endFlight`); a failed one keeps it for the next launch,
+    /// with the save error said. The pilot's aircraft selection is left as it is. What END FLIGHT does beyond
+    /// the logbook (the route's times, the thread's close-out) waits for the managers the launch has not made
+    /// yet, and is left out: the flight is what must not be lost. (review ST11-07, the author's decision d8)
+    private func saveDayOldCheckpointToLogbook(_ state: ActiveFlightState) {
+        state.restore(to: self, takingSelection: false)
+        rehydrateTrack(from: state)
+        let lastPoint = currentFlight?.gpsTrack.last?.timestamp
+        let started = currentFlight?.startTime ?? .distantPast
+        let stoppedAt = max(lastPoint ?? state.savedAt, started)
+        let day = (currentFlight?.startTime ?? stoppedAt).formatted(date: .abbreviated, time: .omitted)
+        AppLog.general.publicLine("A checkpoint more than a day old: its flight goes to the logbook")
+        endFlight(stoppedAt: stoppedAt)
+        if flightSaveError == nil {
+            dayOldFlightSavedNotice = L10n.Alert.dayOldFlightSaved(day)
         }
     }
 

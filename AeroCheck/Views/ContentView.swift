@@ -458,6 +458,15 @@ struct ContentView: View {
         } message: {
             Text(appState.flightRestoredNotice ?? "")
         }
+        // A checkpoint more than a day old went to the logbook at launch: said once. (review ST11-07)
+        .alert(L10n.Alert.dayOldFlightSavedTitle, isPresented: Binding(
+            get: { appState.dayOldFlightSavedNotice != nil },
+            set: { if !$0 { appState.dayOldFlightSavedNotice = nil } }
+        )) {
+            Button(L10n.Button.close, role: .cancel) { appState.dayOldFlightSavedNotice = nil }
+        } message: {
+            Text(appState.dayOldFlightSavedNotice ?? "")
+        }
         .onChange(of: scenePhase) { _, newPhase in
             switch newPhase {
             case .background, .inactive:

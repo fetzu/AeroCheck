@@ -1504,6 +1504,11 @@ enum L10n {
         static let flightSaveFailed = String(localized: "alert.flightSaveFailed.message")
         static let flightRestoredTitle = String(localized: "alert.flightRestored.title")
         static let flightRestored = String(localized: "alert.flightRestored.message")
+        /// A checkpoint more than a day old, saved to the logbook at launch. (review ST11-07)
+        static let dayOldFlightSavedTitle = String(localized: "alert.dayOldFlightSaved.title")
+        static func dayOldFlightSaved(_ day: String) -> String {
+            String(format: String(localized: "alert.dayOldFlightSaved.message"), day)
+        }
     }
 
     // MARK: - Phase Titles

@@ -121,6 +121,9 @@ class AircraftDataService: ObservableObject {
     private let cacheDirectory: URL
     /// Hands the owned-aircraft list to the home-screen widget (the App Group).
     private let publishToWidget: ([RemoteAircraftMetadata]) -> Void
+    /// F-HVXA's mass and balance file as this build ships it (6.11.1), injectable so a test decides
+    /// whether a build has one.
+    private let bundledMassBalance: AircraftMassBalance?
     private let fileManager = FileManager.default
 
     // MARK: - Initialization
@@ -136,12 +139,14 @@ class AircraftDataService: ObservableObject {
         subscriptionManager: SubscriptionGating,
         httpClient: HTTPClient = SizeLimitedHTTPClient(),
         cacheDirectory: URL? = nil,
-        publishToWidget: @escaping ([RemoteAircraftMetadata]) -> Void = WidgetBridge.publish(available:)
+        publishToWidget: @escaping ([RemoteAircraftMetadata]) -> Void = WidgetBridge.publish(available:),
+        bundledMassBalance: AircraftMassBalance? = AircraftDataService.loadBundledMassBalance()
     ) {
         self.apiBaseURL = apiBaseURL
         self.gating = subscriptionManager
         self.httpClient = httpClient
         self.publishToWidget = publishToWidget
+        self.bundledMassBalance = bundledMassBalance
 
         // Set up cache directory
         if let cacheDirectory {
@@ -843,13 +848,58 @@ class AircraftDataService: ObservableObject {
         return availableAircraft.first { $0.registration.uppercased() == wanted }
     }
 
-    /// The mass and balance data this device holds for a registration: the copy last fetched. Nil when it
-    /// has none, when the pilot can't fly the aircraft, or when this build can't compute with the copy.
+    /// The mass and balance data this device holds for a registration: the copy last fetched, or for the
+    /// WT9 the one this build ships when it is as new. Nil when it has none, when the pilot can't fly the
+    /// aircraft, or when this build can't compute with the copy.
     func massBalance(forRegistration registration: String) -> AircraftMassBalance? {
-        guard let aircraft = aircraft(forRegistration: registration), canFly(aircraft),
-              let url = cacheFileURL(aircraftId: aircraft.id, suffix: Self.massBalanceSuffix),
-              let file = massBalanceFile(at: url) else { return nil }
-        return Self.accepted(file, for: aircraft)
+        let listed = aircraft(forRegistration: registration)
+        let held: AircraftMassBalance? = listed.flatMap { aircraft in
+            guard canFly(aircraft),
+                  let url = cacheFileURL(aircraftId: aircraft.id, suffix: Self.massBalanceSuffix),
+                  let file = massBalanceFile(at: url) else { return nil }
+            return Self.accepted(file, for: aircraft)
+        }
+        return Self.preferred(held: held,
+                              bundled: Self.bundled(bundledMassBalance, forRegistration: registration, listed: listed))
+    }
+
+    // MARK: The WT9's file in the app (6.11.1)
+    //
+    // F-HVXA's file ships in the bundle, as its checklist does, so the free aircraft has its figures on a
+    // device that has never reached the API, and in flight with no signal. `scripts/sync-bundled-wt9.sh`
+    // copies it from the checklists repository before each release. The API's copy replaces it as soon as
+    // the device holds one at the same or a higher revision; the list's word that the file is withdrawn
+    // (the registration listed with no revision) withdraws the bundled copy too.
+
+    private static let bundledMassBalanceResource = "wt9-dynamic-massbalance"
+
+    nonisolated static func loadBundledMassBalance(bundle: Bundle = .main) -> AircraftMassBalance? {
+        guard let url = bundle.url(forResource: bundledMassBalanceResource, withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let file = try? JSONDecoder().decode(AircraftMassBalance.self, from: data), file.isUsable else {
+            return nil
+        }
+        return file
+    }
+
+    /// The bundled file, if it is this registration's and the list hasn't withdrawn it. Without a list
+    /// (a first launch offline) it is used: the bundle is this build's own data.
+    nonisolated static func bundled(_ file: AircraftMassBalance?, forRegistration registration: String,
+                                    listed: RemoteAircraftMetadata?) -> AircraftMassBalance? {
+        guard let file, file.isUsable,
+              file.registration.uppercased() == registration.trimmingCharacters(in: .whitespaces).uppercased() else {
+            return nil
+        }
+        guard let listed else { return file }
+        guard listed.massBalanceRevision != nil else { return nil }
+        return accepted(file, for: listed)
+    }
+
+    /// The copy fetched when it is at least as new as the bundled one, else the bundled one.
+    nonisolated static func preferred(held: AircraftMassBalance?, bundled: AircraftMassBalance?) -> AircraftMassBalance? {
+        guard let bundled else { return held }
+        guard let held else { return bundled }
+        return held.revision >= bundled.revision ? held : bundled
     }
 
     /// The file as read from the cache, kept in memory until a file changes: Today and the flight's

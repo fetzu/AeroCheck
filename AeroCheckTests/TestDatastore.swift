@@ -91,15 +91,20 @@ extension XCTestCase {
     /// On the defaults a test cached an empty aircraft list over the simulator app's real one,
     /// cleared its downloaded premium checklists, and republished its widget with only the WT9.
     @MainActor
+    /// `bundledMassBalance` is the WT9's file the build ships (6.11.1): none unless a test asks, so a
+    /// test of the cache sees only the cache.
     func makeTestAircraftDataService(subscriptionManager: SubscriptionGating,
-                                     httpClient: HTTPClient? = nil) -> AircraftDataService {
+                                     httpClient: HTTPClient? = nil,
+                                     bundledMassBalance: AircraftMassBalance? = nil) -> AircraftDataService {
         let cacheDirectory = makeTestDirectory().appendingPathComponent("Checklists", isDirectory: true)
         guard let httpClient else {
             return AircraftDataService(subscriptionManager: subscriptionManager,
-                                       cacheDirectory: cacheDirectory, publishToWidget: { _ in })
+                                       cacheDirectory: cacheDirectory, publishToWidget: { _ in },
+                                       bundledMassBalance: bundledMassBalance)
         }
         return AircraftDataService(subscriptionManager: subscriptionManager, httpClient: httpClient,
-                                   cacheDirectory: cacheDirectory, publishToWidget: { _ in })
+                                   cacheDirectory: cacheDirectory, publishToWidget: { _ in },
+                                   bundledMassBalance: bundledMassBalance)
     }
 
     /// An OpenAIP airport layer caching in `root` (a fresh temporary directory by default) and fetching

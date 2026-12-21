@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "aircraftId": "wt9-dynamic",
+  "registration": "F-HVXA",
+  "revision": 1,
+  "updated": "2026-11-12",
+  "identity": {
+    "designation": "WT9 Dynamic LSA / Club",
+    "serialNumber": "DY-436/2012 LSA",
+    "handbook": "AS-POH-10-436"
+  },
+  "units": { "mass": "kg", "arm": "m", "fuel": "l" },
+  "datum": { "en": "1.975 m forward of the inner surface of the firewall" },
+  "limits": { "maxTakeoff": 600.0, "maxLanding": 600.0, "minFlying": 405.0 },
+  "categories": [
+    {
+      "id": "normal",
+      "maxTakeoff": 600.0,
+      "envelope": [[2.704, 405.0], [2.704, 542.5], [2.748, 600.0], [2.824, 600.0], [2.824, 465.3], [2.810, 445.0], [2.713, 405.0]]
+    }
+  ],
+  "stations": [
+    { "id": "row1", "kind": "seats", "arm": 3.130, "layout": "side-by-side",
+      "seats": [ { "id": "pilot", "role": "pilot", "min": 55, "max": 120 }, { "id": "passenger", "role": "passenger", "max": 120 } ] },
+    { "id": "baggage", "kind": "baggage", "arm": 3.795, "max": 40, "note": { "en": "two compartments, 20 kg each" } },
+    { "id": "fuel", "kind": "fuel", "arm": 2.580, "usable": 93.0, "density": 0.72 }
+  ],
+  "emptyCheck": { "cgRange": [2.636, 2.647], "maxMass": 410.8 },
+  "handbookChecks": ["takeoff", "zeroFuel"],
+  "empty": { "mass": 324.2, "moment": 854.97, "date": "2021-04-23", "entry": "calculated", "from": "club" },
+  "sources": [
+    { "what": "limits, envelope, arms, fuel", "document": "Pilot's Operating Handbook AS-POH-10-436", "revision": "1", "date": "2021-04-23", "sections": "1.4.6, 2.4, 2.5, 6.4.1, 6.5.1, Fig. 6-2" },
+    { "what": "empty mass and moment", "document": "Weight and Balance Record, chapter 6.3 of the same handbook", "date": "2021-04-23" }
+  ]
+}

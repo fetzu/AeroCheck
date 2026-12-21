@@ -402,6 +402,7 @@
 		D1000001211111110000009 /* country-boundaries.json in Resources */ = {isa = PBXBuildFile; fileRef = D1000001111111110000009 /* country-boundaries.json */; };
 		OC00680000240C00680024AA /* aerodromes.tsv in Resources */ = {isa = PBXBuildFile; fileRef = OC00680000250C00680025AA /* aerodromes.tsv */; };
 		D1000001211111110000003 /* wt9-dynamic-bundled-fr.json in Resources */ = {isa = PBXBuildFile; fileRef = D1000001111111110000003 /* wt9-dynamic-bundled-fr.json */; };
+		D1000001211111110000004 /* wt9-dynamic-massbalance.json in Resources */ = {isa = PBXBuildFile; fileRef = D1000001111111110000004 /* wt9-dynamic-massbalance.json */; };
 		E1000001211111110000001 /* Airport.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000001111111110000001 /* Airport.swift */; };
 		DE8E4A1E4DC38F2F86C3FE57 /* DryRunAerodrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A244576842F7A6A580C97F9 /* DryRunAerodrome.swift */; };
 		F88794DECF353FCB12FA20A8 /* DryRunSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 342F5278538916EC51ECA010 /* DryRunSetup.swift */; };
@@ -945,6 +946,7 @@
 		7A31C0E2B94D4F1A8C6E0D52 /* PilotMapOutline */ = {isa = PBXFileReference; lastKnownFileType = folder; path = PilotMapOutline; sourceTree = "<group>"; };
 		AAB18316A6260434192F11E0 /* PilotMapImagery */ = {isa = PBXFileReference; lastKnownFileType = folder; path = PilotMapImagery; sourceTree = "<group>"; };
 		D1000001111111110000003 /* wt9-dynamic-bundled-fr.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "wt9-dynamic-bundled-fr.json"; sourceTree = "<group>"; };
+		D1000001111111110000004 /* wt9-dynamic-massbalance.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "wt9-dynamic-massbalance.json"; sourceTree = "<group>"; };
 		E1000001111111110000001 /* Airport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Airport.swift; sourceTree = "<group>"; };
 		7A244576842F7A6A580C97F9 /* DryRunAerodrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DryRunAerodrome.swift; sourceTree = "<group>"; };
 		342F5278538916EC51ECA010 /* DryRunSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DryRunSetup.swift; sourceTree = "<group>"; };
@@ -1332,6 +1334,7 @@
 				7A31C0E2B94D4F1A8C6E0D52 /* PilotMapOutline */,
 				AAB18316A6260434192F11E0 /* PilotMapImagery */,
 				D1000001111111110000003 /* wt9-dynamic-bundled-fr.json */,
+				D1000001111111110000004 /* wt9-dynamic-massbalance.json */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -1900,6 +1903,7 @@
 				7A31C0E2B94D4F1A8C6E0D51 /* PilotMapOutline in Resources */,
 				6F9973D8C168E277C7844AA0 /* PilotMapImagery in Resources */,
 				D1000001211111110000003 /* wt9-dynamic-bundled-fr.json in Resources */,
+				D1000001211111110000004 /* wt9-dynamic-massbalance.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

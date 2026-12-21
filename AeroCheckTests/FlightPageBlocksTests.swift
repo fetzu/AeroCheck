@@ -359,7 +359,7 @@ final class FlightPageWordsTests: XCTestCase {
                                                    now: [.weather, .notamsAndAirspace, .flightPlan, .border("DE")],
                                                    onTheDay: []), c)
         XCTAssertEqual(words.title, "Departure in 1h50")
-        XCTAssertEqual(words.detail, "4 left: weather, NOTAMs and airspace, the flight plan by 13:30, the border")
+        XCTAssertEqual(words.detail, "4 left: weather, NOTAMs and airspace, the ATC flight plan by 13:30, the border")
     }
 
     func testTheEveningBeforeItSaysWhatIsForNowAndWhatIsForTheDay() {
@@ -385,7 +385,7 @@ final class FlightPageWordsTests: XCTestCase {
         let landed = FlightPageWords.status(.landed(at: "EDTF", time: at(22, 15, 4),
                                                     left: [.closeFlightPlan, .logbook, .fees("EDTF")]), context)
         XCTAssertEqual(landed.title, "Landed at EDTF at 15:04")
-        XCTAssertEqual(landed.detail, "3 left: close the flight plan, the logbook line, the landing fee")
+        XCTAssertEqual(landed.detail, "3 left: close the ATC flight plan, the logbook line, the landing fee")
     }
 
     func testTwoBordersAreNamedByTheirCountries() {

@@ -295,6 +295,35 @@ private struct RouteColumnHeader: View {
     }
 }
 
+/// "LEGS" (where the phone's switch doesn't say it), then PLAN, ACT and Δ over the rows' time columns, at the
+/// label size, in the rows' widths. (review UX11-01)
+private struct RouteLegsHeader: View {
+    let title: String?
+    var scale: CockpitScale = .current
+    @Environment(\.cockpitTheme) private var theme
+
+    var body: some View {
+        HStack(alignment: .lastTextBaseline, spacing: 0) {
+            if let title {
+                Text(title).lineLimit(1).accessibilityAddTraits(.isHeader)
+            }
+            Spacer(minLength: 8)
+            HStack(spacing: LegRowMetrics.timeSpacing(scale)) {
+                Text(L10n.Route.columnPlan).frame(width: LegRowMetrics.timeWidth(scale), alignment: .trailing)
+                Text(L10n.Route.columnFlown).frame(width: LegRowMetrics.timeWidth(scale), alignment: .trailing)
+                Text("Δ").frame(width: LegRowMetrics.deltaWidth(scale), alignment: .trailing)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .accessibilityHidden(true)   // the rows say it (review UX11-29)
+            .padding(.trailing, LegRowMetrics.horizontalPadding(scale))
+        }
+        .font(.aero(size: CockpitType.label(for: scale), weight: .semibold))
+        .foregroundColor(theme.textSecondary)
+        .padding(.bottom, 4)
+    }
+}
+
 /// Every leg, planned, flown, being flown or ahead; a tap opens MAP on it. The leg timer's second redraws
 /// the leg being flown.
 struct RouteLegsColumn: View {
@@ -307,7 +336,8 @@ struct RouteLegsColumn: View {
     var body: some View {
         if let plan = flightPlanManager.activeFlightPlan {
             VStack(alignment: .leading, spacing: 0) {
-                if showsHeader { RouteColumnHeader(title: L10n.Route.legs) }
+                // The columns named, on the phone too, over the times: PLAN, ACT, Δ. (review UX11-01)
+                RouteLegsHeader(title: showsHeader ? L10n.Route.legs : nil)
                 ForEach(Array(plan.waypoints.enumerated()), id: \.element.id) { index, _ in
                     legRow(plan: plan, index: index)
                     .id(LegsPanelReveal.RowID(index: index))
@@ -512,7 +542,7 @@ struct RouteLegRow: View {
                             Text(actual.map(ActLegTimer.columnClock) ?? "")          // ACT / live
                                 .foregroundColor(isCurrent ? theme.route : theme.onTarget)
                                 .frame(width: timeWidth, alignment: .trailing)
-                            delta(planned: leg?.totalLegEET, actual: actual)   // Δ ahead/over
+                            delta(planned: leg?.totalLegEET, actual: actual, isCurrent: isCurrent)   // Δ ahead/over
                                 .frame(width: deltaWidth, alignment: .trailing)
                         }
                     }
@@ -552,14 +582,23 @@ struct RouteLegRow: View {
 
     /// ▲ ahead or ▼ over: the planned leg time less the time flown; blank until both exist.
     @ViewBuilder
-    private func delta(planned: TimeInterval?, actual: TimeInterval?) -> some View {
-        if let planned, let actual {
-            let difference = planned - actual
-            Text((difference >= 0 ? "▲" : "▼") + ActLegTimer.columnClock(abs(difference)))
-                .foregroundColor(difference >= 0 ? theme.onTarget : theme.warning)
+    private func delta(planned: TimeInterval?, actual: TimeInterval?, isCurrent: Bool) -> some View {
+        if let delta = Self.delta(planned: planned, actual: actual, isCurrent: isCurrent) {
+            Text(delta.text)
+                .foregroundColor(delta.over ? theme.warning : theme.onTarget)
         } else {
             Text("")
         }
+    }
+
+    /// Δ as the row writes it: on a leg flown, ▲ the time under the plan (green) or ▼ the time over it (amber); on
+    /// the leg being flown, nothing until its planned time has passed, then ▼ over. A green ▲ there was the planned
+    /// time not used yet, counting down, and read as "15 minutes ahead". Nil: blank. Pure. (review UX11-01)
+    static func delta(planned: TimeInterval?, actual: TimeInterval?, isCurrent: Bool) -> (text: String, over: Bool)? {
+        guard let planned, let actual else { return nil }
+        let difference = planned - actual
+        if isCurrent, difference >= 0 { return nil }
+        return ((difference >= 0 ? "▲" : "▼") + ActLegTimer.columnClock(abs(difference)), difference < 0)
     }
 
     /// The space the layout tests read a row's parts in.

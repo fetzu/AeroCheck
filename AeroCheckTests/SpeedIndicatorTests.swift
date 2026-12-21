@@ -176,4 +176,21 @@ final class InstrumentStripLayoutTests: XCTestCase {
                            "the values keep their room under the flag, kneeboard \(kneeboard)")
         }
     }
+
+    /// GS is drawn the same whatever the checklist's target speed, which is an airspeed: white, no bar. Wind alone kept
+    /// it amber, with an amber bar, for most of a flight. (review UX11-03, the author's decision d6)
+    func testGroundSpeedIsDrawnTheSameWithOrWithoutATargetSpeed() throws {
+        func png(target: Int?) throws -> Data {
+            let strip = CockpitInstrumentStrip(speedKnots: 104, targetSpeed: target, gpsSignalStatus: .good,
+                                               altitudeFeet: 4_500, headingDegrees: 211, kneeboard: true)
+                .environment(\.cockpitTheme, CockpitTheme.day)
+            let renderer = ImageRenderer(content: strip.frame(width: 600))
+            renderer.scale = 1
+            return try XCTUnwrap(renderer.uiImage?.pngData())
+        }
+        let plain = try png(target: nil)
+        for target in [100, 104, 80] {
+            XCTAssertEqual(try png(target: target), plain, "a target of \(target) kt changes nothing drawn")
+        }
+    }
 }

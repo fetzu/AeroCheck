@@ -1367,15 +1367,11 @@ struct CockpitInstrumentStrip: View {
     private var showFailureFlag: Bool { gpsSignalStatus == .degraded || gpsSignalStatus == .lost }
     private var failureLevel: InstrumentFailureFlag.FailureLevel { gpsSignalStatus == .lost ? .lost : .degraded }
 
-    private var speedColor: Color {
-        // No target speed in this phase (taxi, run-up): the speed is plain data. Compared with a
-        // target of 0 it read as off target, in the caution colour. (on-device review #1, C-14)
-        guard targetSpeed != nil else { return theme.textPrimary }
-        switch speedState {
-        case .onTarget: return theme.onTarget
-        case .offTarget: return theme.warning
-        }
-    }
+    /// GS is data, white, in every phase: never coloured against the checklist's target speed, which is an airspeed.
+    /// Wind alone kept it amber for most of a flight, a standing false caution on the band's largest figure; and a
+    /// green GS on final with a tailwind was the target airspeed less the wind. (review UX11-03, the author's
+    /// decision d6: white, no bar)
+    private var speedColor: Color { theme.textPrimary }
 
     var body: some View {
         // Top-aligned: the labels on one line and the values on the next, whatever each cell carries
@@ -1425,16 +1421,16 @@ struct CockpitInstrumentStrip: View {
                     state: SpeedIndicatorView.barState(for: speedState)
                 )
                 .frame(maxWidth: kneeboard ? 110 : 72).padding(.top, compact ? 1 : 3)
-                .opacity(targetSpeed == nil || gpsSignalStatus == .lost ? 0 : 1)
+                // No bar (d6): its line keeps its room, so the strip's height and every cell stay as they were.
+                .opacity(0)
+                .accessibilityHidden(true)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Ground speed")
-        .accessibilityValue(targetSpeed == nil && gpsSignalStatus != .lost
-            ? L10n.Accessibility.groundSpeed(Int(max(0, displaySpeed)))
-            : SpeedIndicatorView.accessibilityValue(
-                displaySpeed: Int(displaySpeed), targetSpeed: targetSpeed ?? 0, state: speedState,
-                gpsLost: gpsSignalStatus == .lost))
+        // The speed, as drawn: no target state (d6).
+        .accessibilityValue(gpsSignalStatus == .lost ? L10n.Accessibility.instrumentGPSLost
+            : L10n.Accessibility.groundSpeed(Int(max(0, displaySpeed))))
         .accessibilityAddTraits(.updatesFrequently)
         .modifier(SpeedCellTap(action: onSpeedTap))
     }

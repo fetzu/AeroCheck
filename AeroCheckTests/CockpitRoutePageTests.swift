@@ -582,4 +582,19 @@ final class CockpitRoutePageTests: XCTestCase {
         renderer.proposedSize = ProposedViewSize(size)
         return renderer.uiImage
     }
+
+    /// Δ on the leg being flown is blank until its planned time has passed, then ▼ over in amber; on a leg flown,
+    /// ▲ under or ▼ over. It showed the planned time not used yet as a green ▲, "15 minutes ahead" two minutes
+    /// into a 17-minute leg. (review UX11-01)
+    func testTheLegBeingFlownShowsNoDeltaUntilItsTimeIsOver() throws {
+        XCTAssertNil(RouteLegRow.delta(planned: 17 * 60 + 2, actual: 100, isCurrent: true), "on the leg: blank")
+        XCTAssertNil(RouteLegRow.delta(planned: 600, actual: 600, isCurrent: true), "on time: blank")
+        let over = try XCTUnwrap(RouteLegRow.delta(planned: 600, actual: 660, isCurrent: true))
+        XCTAssertTrue(over.over)
+        XCTAssertTrue(over.text.hasPrefix("▼"))
+        let ahead = try XCTUnwrap(RouteLegRow.delta(planned: 600, actual: 540, isCurrent: false), "a leg flown")
+        XCTAssertFalse(ahead.over)
+        XCTAssertTrue(ahead.text.hasPrefix("▲"))
+        XCTAssertNil(RouteLegRow.delta(planned: nil, actual: 540, isCurrent: false))
+    }
 }

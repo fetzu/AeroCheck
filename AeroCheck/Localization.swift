@@ -3188,6 +3188,9 @@ enum L10n {
     enum Route {
         /// Over the legs: "LEGS" / "BRANCHES".
         static let legs = String(localized: "route.legs")
+        /// Over the legs' time columns: the planned leg time, the time flown. (review UX11-01)
+        static let columnPlan = String(localized: "route.column.plan")
+        static let columnFlown = String(localized: "route.column.flown")
         /// Over the frequencies: "RADIO".
         static let radio = String(localized: "route.radio")
         /// Over the CTRs around that the route doesn't enter, after its calls. (6.4.2)

@@ -1188,7 +1188,15 @@ extension FlightView {
                                                                     signal: locationManager.gpsSignalStatus),
                             altitudeFeet: locationManager.currentAltitudeFeet,
                             headingDegrees: locationManager.currentCourseDegrees,
-                            verticalSpeedFPM: locationManager.verticalSpeedFpm)
+                            verticalSpeedFPM: locationManager.verticalSpeedFpm,
+                            altitudeKnown: locationManager.heightIsKnown)
+    }
+
+    /// The read band's GPS state (`StripReading.gpsStatus`): lost, NEXT's figures go with GS, ALT and TRK.
+    /// (review UX11-37)
+    private var readBandGPSStatus: GPSSignalStatus {
+        StripReading.gpsStatus(isFlightActive: appState.isFlightActive, isTracking: locationManager.isTracking,
+                               signal: locationManager.gpsSignalStatus)
     }
 
     /// The read band's rows under the phase bar (`CockpitReadRows`): the strip, NEXT and its figures (the
@@ -1200,8 +1208,9 @@ extension FlightView {
             layout: layout,
             mergesLines: mergesLines,
             strip: stripReading,
-            next: NextFigures(plan: flightPlanManager.activeFlightPlan, location: locationManager.currentLocation,
-                              groundSpeedKnots: locationManager.currentSpeedKnots),
+            next: NextFigures.readBand(plan: flightPlanManager.activeFlightPlan, location: locationManager.currentLocation,
+                                       groundSpeedKnots: locationManager.currentSpeedKnots,
+                                       gpsStatus: readBandGPSStatus),
             now: radio.now,
             nextFrequency: radio.next,
             onShowRoute: { showRoute(.legs) },

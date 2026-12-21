@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftUI
 import XCTest
 @testable import AeroCheck
@@ -42,6 +43,38 @@ final class ReadBandLayoutTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// With the GPS lost, TRK is flagged as GS and ALT are: the strip draws the same whatever track the last fix
+    /// had. It drew "083°" plainly, as if live. (review UX11-37)
+    func testWithTheGPSLostTheTrackIsHiddenAsGSAndALTAre() throws {
+        func png(_ status: GPSSignalStatus, heading: Double) throws -> Data {
+            let strip = CockpitInstrumentStrip(speedKnots: 104, targetSpeed: nil, gpsSignalStatus: status,
+                                               altitudeFeet: 4_500, headingDegrees: heading, kneeboard: true)
+                .environment(\.cockpitTheme, CockpitTheme.day)
+            let renderer = ImageRenderer(content: strip.frame(width: 600))
+            renderer.scale = 1
+            return try XCTUnwrap(renderer.uiImage?.pngData())
+        }
+        XCTAssertNotEqual(try png(.good, heading: 83), try png(.good, heading: 271), "a live track shows")
+        XCTAssertEqual(try png(.lost, heading: 83), try png(.lost, heading: 271), "with the GPS lost, no track shows")
+    }
+
+    /// With the GPS lost, NEXT's bearing, distance, ETE and ETA read "—", the waypoint's name kept; they read as
+    /// live for minutes after the last fix. (review UX11-37)
+    func testWithTheGPSLostNextsFiguresGo() throws {
+        var plan = FlightPlan(name: "LSZQ → LSGC", waypoints: [
+            FlightPlanWaypoint(name: "LSZQ", coordinate: .init(latitude: 47.4247, longitude: 7.1869)),
+            FlightPlanWaypoint(name: "E", coordinate: .init(latitude: 47.00, longitude: 6.90)),
+            FlightPlanWaypoint(name: "LSGC", coordinate: .init(latitude: 47.0839, longitude: 6.7928)),
+        ], plannedDepartureTime: Date())
+        plan.calculateRouteData()
+        let fix = CLLocation(latitude: 46.9, longitude: 7.2)
+        let live = NextFigures.readBand(plan: plan, location: fix, groundSpeedKnots: 100, gpsStatus: .good)
+        XCTAssertNotEqual(live.distanceText, "— NM")
+        let lost = NextFigures.readBand(plan: plan, location: fix, groundSpeedKnots: 100, gpsStatus: .lost)
+        XCTAssertEqual([lost.bearingText, lost.distanceText, lost.eteText, lost.etaClock], ["—", "— NM", "— min", "—"])
+        XCTAssertEqual(lost.ident, live.ident, "the name stays")
     }
 
     /// The iPad's strip has its four cells in every state: NEXT is there with no route ("—"), so GS, ALT

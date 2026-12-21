@@ -307,6 +307,28 @@ final class GroundReplayTests: XCTestCase {
         XCTAssertNotEqual(after.notice, "LSGC", "the landing is not a passage to take back")
     }
 
+    /// One fix on final without a height (a 2D solution: altitude 0, vertical accuracy −1), with the cards off as a
+    /// pilot flies by default: the flight records the same events as flown straight through. Taken as 0 ft, it put
+    /// the detector in its approach state below the field and the next fix read as a climb off it: a go-around,
+    /// taken with no card. (review ST11-32)
+    func testAFixWithNoHeightOnFinalMakesNoGoAround() throws {
+        func record(_ flight: HeadlessFlight) -> [Int] {
+            [flight.endedFlight?.goAroundCount ?? -1, flight.endedFlight?.touchAndGoCount ?? -1,
+             flight.endedFlight?.fullStopTimes.count ?? -1]
+        }
+        let straight = try HeadlessFlight(test: self, scenario: "xc-all-checks", cards: false)
+        straight.fly()
+        let finalAt = straight.scenario.marks["final"] ?? 1970
+        for offset in [0.0, 20, 40] {
+            let twoD = try HeadlessFlight(test: self, scenario: "xc-all-checks", cards: false)
+            twoD.fixesWithNoHeight = [finalAt + offset]
+            twoD.fly()
+            XCTAssertTrue(twoD.fixesWithNoHeight.isEmpty, "the 2D fix was fed")
+            XCTAssertEqual(record(twoD), record(straight), "a 2D fix at final + \(Int(offset)) s: go-arounds, touch-and-gos, full stops")
+            XCTAssertEqual(twoD.taken, straight.taken, "the events taken")
+        }
+    }
+
     /// A kill while a card waits for the pilot's answer (the cards on): the landed card after a full stop, and in
     /// circuits the detector's own. The card was not in the checkpoint and the relaunch's catch-up dismissed the
     /// detector's, so the landing was never counted and the phase stayed before AFTER LANDING. Now the card is up
@@ -577,6 +599,8 @@ private final class HeadlessFlight {
     /// it is answered: with nothing but what the app itself wrote to disk. (review ST11-23)
     var killWhileACardWaits = false
     /// The card waiting when the app was killed, and the one waiting at the first fix after the relaunch.
+    /// Track times of fixes the receiver gives as 2D: no height (altitude 0, vertical accuracy −1). (review ST11-32)
+    var fixesWithNoHeight: [Double] = []
     private(set) var cardAtKill: String?
     private(set) var cardAfterKill: String?
     private var checkCardAfterKill = false
@@ -677,7 +701,14 @@ private final class HeadlessFlight {
                 departure()
                 linedUp = true
             }
-            location.feedReplayFix(fix.location(at: FlightClock.now), baroRelativeAltitudeM: fix.baroRelativeM)
+            var seen = fix.location(at: FlightClock.now)
+            if let i = fixesWithNoHeight.firstIndex(where: { fix.t >= $0 }) {
+                fixesWithNoHeight.remove(at: i)
+                seen = CLLocation(coordinate: seen.coordinate, altitude: 0, horizontalAccuracy: seen.horizontalAccuracy,
+                                  verticalAccuracy: -1, course: seen.course, courseAccuracy: seen.courseAccuracy,
+                                  speed: seen.speed, speedAccuracy: seen.speedAccuracy, timestamp: seen.timestamp)
+            }
+            location.feedReplayFix(seen, baroRelativeAltitudeM: fix.baroRelativeM)
             onFix?(fix)
             if checkCardAfterKill {
                 checkCardAfterKill = false

@@ -68,6 +68,7 @@ struct CockpitReadRows: View {
                 CockpitInstrumentStrip(
                     speedKnots: strip.speedKnots, targetSpeed: strip.targetSpeed,
                     gpsSignalStatus: strip.gpsSignalStatus, altitudeFeet: strip.altitudeFeet,
+                    altitudeKnown: strip.altitudeKnown,
                     headingDegrees: strip.headingDegrees, verticalSpeedFPM: strip.verticalSpeedFPM,
                     kneeboard: true, next: wide ? next : nil, onNextTap: onShowRoute,
                     onSpeedTap: onSpeedTap, language: language, compact: layout == .columns,
@@ -165,6 +166,8 @@ struct StripReading: Equatable {
     var altitudeFeet: Double
     var headingDegrees: Double?
     var verticalSpeedFPM: Double?
+    /// False while the fix has no height (`LocationManager.heightIsKnown`): ALT reads "---". (review ST11-32)
+    var altitudeKnown = true
 
     /// The strip's GPS state: a flight that isn't recording is lost whatever the signal, as MAP's status
     /// slot and the iPad's header say it (`CockpitStatusRule.gpsAlarm`), so the strip shows the failure flag

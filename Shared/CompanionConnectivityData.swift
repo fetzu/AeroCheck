@@ -677,6 +677,12 @@ enum CompanionCommand: Codable {
     // only while the flight data says `radioSwitch`; an older iPad never says it.
     case switchRadio(frequency: String)
     case undoRadioSwitch(frequency: String)
+    // CHECK and DEFER bound to the item the phone showed (6.11.1): by the phase and the highlighted index of
+    // the phone's last snapshot, so a second tap before the next snapshot, or a tap crossing one on the iPad,
+    // does nothing rather than tick an item nobody read. Sent only to an iPad whose snapshot says
+    // `supportsItemBoundCheck`; an older one drops them, and gets the bare commands above. (review ST11-02)
+    case checkChecklistItem(phaseRawValue: Int, index: Int)
+    case deferChecklistItemAt(phaseRawValue: Int, index: Int)
 }
 
 /// The field the phone picked to divert to, as its own airport data has it: enough for the iPad to
@@ -850,6 +856,8 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
     /// The iPad offers NEW CIRCUIT now, in NEXT's place (the end of a circuits flight's after landing
     /// check), and takes `newCircuit`. False from an older iPad, whose phone keeps NEXT. (6.3.0)
     let offersNewCircuit: Bool
+    /// This iPad takes `checkChecklistItem` and `deferChecklistItemAt`. False from an older iPad. (review ST11-02)
+    let supportsItemBoundCheck: Bool
 
     init(phaseTitle: String, phaseRawValue: Int, highlightedIndex: Int, visibleCount: Int,
          completedCount: Int, items: [CompanionChecklistItem], hiddenItemCount: Int,
@@ -858,7 +866,7 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
          deferredChecks: [CompanionDeferredCheck] = [], memoryCheck: Bool = false, memoryCheckDone: Bool = false,
          supportsMemoryConfirm: Bool = false, memoryCheckNextRawValue: Int? = nil,
          checkSlotData: Data? = nil, landedCard: CompanionLandedCard? = nil, supportsFlightCues: Bool = false,
-         offersNewCircuit: Bool = false) {
+         offersNewCircuit: Bool = false, supportsItemBoundCheck: Bool = false) {
         self.phaseTitle = phaseTitle
         self.phaseRawValue = phaseRawValue
         self.highlightedIndex = highlightedIndex
@@ -880,6 +888,7 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
         self.landedCard = landedCard
         self.supportsFlightCues = supportsFlightCues
         self.offersNewCircuit = offersNewCircuit
+        self.supportsItemBoundCheck = supportsItemBoundCheck
     }
 
     /// Tolerant decoder: every field defaults so a field skew between independently-updated builds never
@@ -915,5 +924,7 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
         supportsFlightCues = (try? c.decodeIfPresent(Bool.self, forKey: .supportsFlightCues)) ?? false
         // Absent from an iPad before 6.3.0: NEXT, as that iPad goes on to the parking check.
         offersNewCircuit = (try? c.decodeIfPresent(Bool.self, forKey: .offersNewCircuit)) ?? false
+        // Absent from an iPad before 6.11.1: the bare CHECK and DEFER. (review ST11-02)
+        supportsItemBoundCheck = (try? c.decodeIfPresent(Bool.self, forKey: .supportsItemBoundCheck)) ?? false
     }
 }

@@ -1155,4 +1155,22 @@ final class CockpitActBandTests: XCTestCase {
         renderer.proposedSize = ProposedViewSize(width: size.width, height: nil)
         _ = renderer.uiImage
     }
+
+    /// A slot that has just become MARK or Divert takes no tap for a second: the last CHECK of the cruise check
+    /// turned S2 into MARK under the thumb, and a second tap marked the waypoint. Any other change keeps its taps.
+    /// (review UX11-10)
+    func testASlotThatJustBecameMarkOrDivertHoldsItsTaps() {
+        XCTAssertTrue(ActSlotTapGuard.holds(from: .checklistPrimary, to: .mark))
+        XCTAssertTrue(ActSlotTapGuard.holds(from: .deferItem(enabled: true), to: .divert(enabled: true, diverting: false)))
+        XCTAssertFalse(ActSlotTapGuard.holds(from: .mark, to: .mark))
+        XCTAssertFalse(ActSlotTapGuard.holds(from: .divert(enabled: false, diverting: false), to: .divert(enabled: true, diverting: false)),
+                       "Divert enabled: the same slot")
+        XCTAssertFalse(ActSlotTapGuard.holds(from: .mark, to: .checklistPrimary), "back to CHECK: no hold")
+        XCTAssertGreaterThanOrEqual(ActSlotTapGuard.seconds, 1)
+        // The case itself: the last cruise item done on CHECKLIST, the band's roles on MAP.
+        let checklist = ActBandRoles.make(page: .checklist, phase: .cruise, hasRoute: true)
+        let map = ActBandRoles.make(page: .map, phase: .cruise, hasRoute: true)
+        XCTAssertTrue(ActSlotTapGuard.holds(from: checklist[1], to: map[1]), "S2: CHECK → MARK")
+        XCTAssertTrue(ActSlotTapGuard.holds(from: checklist[2], to: map[2]), "S3: DEFER → Divert")
+    }
 }

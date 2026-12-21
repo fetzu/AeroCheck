@@ -647,7 +647,7 @@ final class CockpitPilot {
             // frame and out of reach.
             if let end = waitFor("menu.endFlight") { end.tap() }
         }
-        // The alert's (act band) or the confirmation dialog's (Menu) END FLIGHT.
+        // The alert's END FLIGHT, from the act band or the Menu (one form since 6.11.1).
         let confirm = app.buttons.matching(notTheButtons).firstMatch
         if confirm.waitForExistence(timeout: 5) { tapNow(confirm) }
         dismissAfterFlightSheets()

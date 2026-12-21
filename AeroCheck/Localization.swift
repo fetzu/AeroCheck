@@ -3158,6 +3158,11 @@ enum L10n {
         static let title = String(localized: "deferred.title")
         static let hint = String(localized: "deferred.hint")
         static let check = String(localized: "deferred.check")
+        /// A row checked in the list, ticked until it closes; a second tap reopens it. (review UX11-69)
+        static let checked = String(localized: "deferred.checked")
+        static func checkedA11y(_ item: String) -> String {
+            String(format: String(localized: "deferred.checkedA11y"), item)
+        }
         /// A memory check left unconfirmed, reviewed before it is deferred whole. (6.1)
         static func notConfirmed(_ check: String) -> String {
             String(format: String(localized: "deferred.notConfirmed"), check)

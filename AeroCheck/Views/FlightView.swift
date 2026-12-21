@@ -2428,10 +2428,12 @@ struct FlightInfoSheet: View {
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("menu.endFlight")
                         .padding(.top, 8)
-                        .confirmationDialog(L10n.Alert.endFlightTitle, isPresented: $confirmEndFlight,
-                                            titleVisibility: .visible) {
-                            Button(L10n.Button.endFlight, role: .destructive) { onEndFlight?() }
+                        // The band's question, in the band's form: a centred alert, Cancel and END FLIGHT. On the
+                        // iPad a confirmation dialog was a small popover over the button, with no Cancel shown.
+                        // (review UX11-33)
+                        .alert(L10n.Alert.endFlightTitle, isPresented: $confirmEndFlight) {
                             Button(L10n.Button.cancel, role: .cancel) { }
+                            Button(L10n.Button.endFlight, role: .destructive) { onEndFlight?() }
                         } message: {
                             Text(L10n.Alert.endFlightMessage)
                         }
@@ -2449,10 +2451,9 @@ struct FlightInfoSheet: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("menu.abandonFlight")
-                        .confirmationDialog(L10n.Alert.abandonFlightTitle, isPresented: $confirmAbandonFlight,
-                                            titleVisibility: .visible) {
-                            Button(L10n.Alert.abandonFlightButton, role: .destructive) { onAbandonFlight?() }
+                        .alert(L10n.Alert.abandonFlightTitle, isPresented: $confirmAbandonFlight) {   // (review UX11-33)
                             Button(L10n.Button.cancel, role: .cancel) { }
+                            Button(L10n.Alert.abandonFlightButton, role: .destructive) { onAbandonFlight?() }
                         } message: {
                             Text(L10n.Alert.abandonFlightMessage)
                         }

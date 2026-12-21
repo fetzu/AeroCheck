@@ -51,6 +51,24 @@ enum ActSlotRole: Equatable {
     case more(withDivert: Bool)
 }
 
+/// A slot that has just become MARK or Divert takes no tap for a moment. The last CHECK (or DEFER) of the climb,
+/// cruise or descent check turns the page to MAP in the same frame, S2 from CHECK to MARK and S3 from DEFER to
+/// Divert, under the thumb: a second tap (a bounce in turbulence, or one repeated because the first seemed lost)
+/// marked the waypoint passed. Pure. (review UX11-10)
+enum ActSlotTapGuard {
+    /// How long the new role takes no tap.
+    static let seconds: TimeInterval = 1.0
+
+    /// Whether a slot going from `old` to `new` holds taps: it becomes MARK or Divert from another kind.
+    static func holds(from old: ActSlotRole, to new: ActSlotRole) -> Bool {
+        switch (old, new) {
+        case (.mark, .mark), (.divert, .divert): return false
+        case (_, .mark), (_, .divert): return true
+        default: return false
+        }
+    }
+}
+
 /// The four roles for the page and the flight. Pure, so every combination is tested without a view.
 enum ActBandRoles {
     /// `routeFlown`: every waypoint passed. `landingShown`: the landing check shown from circuit height
@@ -874,10 +892,21 @@ struct ActSlotView: View {
     @Environment(AppState.self) private var appState
     @Environment(CockpitNavState.self) private var navState
     @Environment(\.cockpitTheme) private var theme
+    /// Taps held a moment after the slot became MARK or Divert (`ActSlotTapGuard`). (review UX11-10)
+    @State private var holdsTaps = false
 
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .allowsHitTesting(!holdsTaps)
+            .onChange(of: role) { old, new in
+                guard ActSlotTapGuard.holds(from: old, to: new) else { return }
+                holdsTaps = true
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: UInt64(ActSlotTapGuard.seconds * 1_000_000_000))
+                    holdsTaps = false
+                }
+            }
             .modifier(ActSlotCoachTarget(role: role))
     }
 

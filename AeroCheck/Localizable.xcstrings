@@ -581,6 +581,52 @@
         }
       }
     },
+    "deferred.checkedA11y": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, abgehakt. Tippen, um es wieder zu öffnen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, checked. Tap to reopen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, coché. Touchez pour le rouvrir."
+          }
+        }
+      }
+    },
+    "deferred.checked": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgehakt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coché"
+          }
+        }
+      }
+    },
     "Enter night and IFR time yourself: the app does not compute twilight": {
       "localizations": {
         "de": {

@@ -122,12 +122,16 @@ struct DeferredItemsSheet: View {
 
     @Environment(AppState.self) private var appState
     @State private var running: ChecklistPhase?
+    /// The items checked in this list, by id, to take back with a second tap. (review UX11-69)
+    @State private var checked: [String: AppState.DeferredItemCheck] = [:]
 
     var body: some View {
         content
-            // The last check run to its end, or the last item checked: nothing left to show.
+            // The last check run to its end: nothing left to show. The last item checked in the list leaves the
+            // list up, its rows ticked, until the pilot closes it: closing under the thumb, a second touch landed
+            // on the Cockpit. (review UX11-69)
             .onChange(of: appState.hasDeferredWork) { _, owed in
-                if !owed { onClose() }
+                if !owed, running != nil || checked.isEmpty { onClose() }
             }
     }
 
@@ -159,7 +163,13 @@ struct DeferredItemsSheet: View {
                     if let phase = ChecklistPhase(rawValue: raw) { appState.confirmMemoryCheck(phase) }
                 },
                 onCheck: { id, phaseRawValue in
-                    if let phase = ChecklistPhase(rawValue: phaseRawValue) { appState.checkDeferredItem(id, in: phase) }
+                    if let phase = ChecklistPhase(rawValue: phaseRawValue),
+                       let check = appState.checkDeferredItem(id, in: phase) {
+                        checked[id] = check
+                    }
+                },
+                onReopen: { id, _ in
+                    if let check = checked.removeValue(forKey: id) { appState.reopenDeferredItem(check) }
                 },
                 onClose: onClose)
         }
@@ -199,11 +209,42 @@ struct DeferredItemsList: View {
     /// DONE on a memory check deferred whole: confirmed from memory. (6.1)
     var onConfirmFromMemory: (_ phaseRawValue: Int) -> Void = { _ in }
     let onCheck: (_ id: String, _ phaseRawValue: Int) -> Void
+    /// A second tap on a row checked in this list: back on the list. Nil (the Companion's, whose iPad owns the
+    /// list): the row stays ticked. (review UX11-69)
+    var onReopen: ((_ id: String, _ phaseRawValue: Int) -> Void)? = nil
     let onClose: () -> Void
 
     @Environment(\.cockpitTheme) private var theme
+    /// Every row this list has shown, in its place: a row checked here stays, ticked, until the list closes, so
+    /// the next row's CHECK never slides under the thumb. (review UX11-69)
+    @State private var seen: [Group] = []
 
     private var count: Int { checks.count + groups.reduce(0) { $0 + $1.items.count } }
+
+    /// The rows drawn: those seen, in their place, and any new ones after them.
+    private var drawn: [Group] {
+        DeferredItemsList.merge(seen: seen, live: groups)
+    }
+
+    /// The rows seen so far with the live ones: each group's rows in the order first seen, new rows at its end, new
+    /// groups in their phase order. Pure. (review UX11-69)
+    static func merge(seen: [Group], live: [Group]) -> [Group] {
+        var merged = seen
+        for group in live {
+            if let i = merged.firstIndex(where: { $0.phaseRawValue == group.phaseRawValue }) {
+                let known = Set(merged[i].items.map(\.id))
+                merged[i] = Group(phaseRawValue: group.phaseRawValue, title: group.title,
+                                  items: merged[i].items + group.items.filter { !known.contains($0.id) })
+            } else {
+                merged.append(group)
+            }
+        }
+        return merged.sorted { $0.phaseRawValue < $1.phaseRawValue }
+    }
+
+    private func isChecked(_ row: Row, in group: Group) -> Bool {
+        !(groups.first { $0.phaseRawValue == group.phaseRawValue }?.items.contains { $0.id == row.id } ?? false)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -272,7 +313,7 @@ struct DeferredItemsList: View {
                             }
                         }
                     }
-                    ForEach(groups) { group in
+                    ForEach(drawn) { group in
                         VStack(alignment: .leading, spacing: 0) {
                             Text(group.title.uppercased())
                                 .font(.aero(size: 17, weight: .semibold))
@@ -281,21 +322,38 @@ struct DeferredItemsList: View {
                                 .padding(.bottom, 6)
                                 .accessibilityAddTraits(.isHeader)
                             ForEach(group.items) { row in
+                                let done = isChecked(row, in: group)
                                 HStack(spacing: 16) {
                                     DeferredItemText(item: row.item)
+                                        .opacity(done ? 0.6 : 1)
                                     Spacer(minLength: 8)
                                     Button {
-                                        withAnimation(.easeOut(duration: 0.2)) {
+                                        if done {
+                                            onReopen?(row.id, group.phaseRawValue)
+                                        } else {
                                             onCheck(row.id, group.phaseRawValue)
                                         }
                                     } label: {
-                                        Text(L10n.Deferred.check.uppercased())
-                                            .font(.aero(size: 20, weight: .heavy))
-                                            .foregroundColor(theme.actionText)
-                                            .frame(minWidth: 128, minHeight: 76)
-                                            .background(RoundedRectangle(cornerRadius: 14).fill(theme.action))
+                                        // The same frame either way: nothing moves.
+                                        ZStack {
+                                            Text(L10n.Deferred.check.uppercased())
+                                                .foregroundColor(theme.actionText)
+                                                .opacity(done ? 0 : 1)
+                                            Label(L10n.Deferred.checked.uppercased(), systemImage: "checkmark")
+                                                .foregroundColor(theme.onTarget)
+                                                .opacity(done ? 1 : 0)
+                                        }
+                                        .font(.aero(size: 20, weight: .heavy))
+                                        .frame(minWidth: 128, minHeight: 76)
+                                        .background(RoundedRectangle(cornerRadius: 14)
+                                            .fill(done ? Color.clear : theme.action))
+                                        .overlay(RoundedRectangle(cornerRadius: 14)
+                                            .strokeBorder(done ? theme.onTarget : Color.clear, lineWidth: 2))
                                     }
-                                    .accessibilityLabel("\(L10n.Deferred.check) \(row.item.challenge)")
+                                    .disabled(done && onReopen == nil)
+                                    .accessibilityLabel(!done ? "\(L10n.Deferred.check) \(row.item.challenge)"
+                                        : onReopen == nil ? "\(row.item.challenge), \(L10n.Deferred.checked)"
+                                        : L10n.Deferred.checkedA11y(row.item.challenge))
                                 }
                                 .padding(.vertical, 10)
                                 .overlay(alignment: .top) { Rectangle().fill(theme.panelStroke).frame(height: 1) }
@@ -307,9 +365,12 @@ struct DeferredItemsList: View {
         }
         .padding(28)
         .background(theme.panel.ignoresSafeArea())
-        // The last one checked: nothing left to show.
+        .onAppear { seen = DeferredItemsList.merge(seen: seen, live: groups) }
+        .onChange(of: groups.map { $0.items.map(\.id) }) { _, _ in seen = DeferredItemsList.merge(seen: seen, live: groups) }
+        // Nothing left to show, none checked here (the other device checked the last): closed. One checked here
+        // stays up, ticked, until the pilot closes the list. (review UX11-69)
         .onChange(of: count) { _, count in
-            if count == 0 { onClose() }
+            if count == 0, drawn.allSatisfy({ $0.items.isEmpty }) { onClose() }
         }
     }
 }

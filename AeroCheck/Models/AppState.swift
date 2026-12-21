@@ -1957,14 +1957,41 @@ class AppState {
 
     /// Check a deferred item. Once a skipped phase has nothing deferred left, it was worked through
     /// after all and turns green; a phase missing its ENGINE START / LINE UP / SHUTDOWN press stays red.
-    func checkDeferredItem(_ id: String, in phase: ChecklistPhase) {
-        guard var ids = deferredItems[phase] else { return }
+    /// What a deferred item's CHECK changed, so a second tap in the list takes it back (`reopenDeferredItem`).
+    /// (review UX11-69)
+    struct DeferredItemCheck: Equatable {
+        let id: String
+        let phase: ChecklistPhase
+        let idsBefore: [String]
+        let statusBefore: PhaseCompletionStatus?
+        let recordsBefore: Int
+    }
+
+    @discardableResult
+    func checkDeferredItem(_ id: String, in phase: ChecklistPhase) -> DeferredItemCheck? {
+        guard var ids = deferredItems[phase], ids.contains(id) else { return nil }
+        let undo = DeferredItemCheck(id: id, phase: phase, idsBefore: ids, statusBefore: phaseCompletionStatus[phase],
+                                     recordsBefore: currentFlight?.checkRecords?.count ?? 0)
+        defer { checkpointActiveFlight(force: true) }
         ids.removeAll { $0 == id }
         deferredItems[phase] = ids.isEmpty ? nil : ids
         // A check still deferred whole has items left to run: it stays orange until it is run.
         if ids.isEmpty, phaseCompletionStatus[phase] == .skipped, !deferredChecks.contains(phase) {
             phaseCompletionStatus[phase] = .completed
             settleOwedCheck(phase, done: true)
+        }
+        return undo
+    }
+
+    /// A deferred item checked by mistake, back on the list where it was, its check's colour and records as before
+    /// the CHECK. Only while nothing else changed that check since: otherwise nothing. (review UX11-69)
+    func reopenDeferredItem(_ check: DeferredItemCheck) {
+        let ids = deferredItems[check.phase] ?? []
+        guard !ids.contains(check.id), ids == check.idsBefore.filter({ $0 != check.id }) else { return }
+        deferredItems[check.phase] = check.idsBefore
+        phaseCompletionStatus[check.phase] = check.statusBefore
+        if let records = currentFlight?.checkRecords, records.count > check.recordsBefore {
+            currentFlight?.checkRecords = Array(records.prefix(check.recordsBefore))
         }
         checkpointActiveFlight(force: true)
     }

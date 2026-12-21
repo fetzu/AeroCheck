@@ -484,7 +484,7 @@ struct CompanionFlightView: View {
                     .contentShape(Rectangle())
                     .onTapGesture {
                         if !phaseComplete && !awaitsMemoryConfirmation(cl) {
-                            companionConnectivityManager.sendCommand(.advanceChecklistItem)
+                            companionConnectivityManager.sendCommand(Self.checkCommand(for: cl))
                         }
                     }
                     .overlay(alignment: .bottom) {
@@ -684,13 +684,13 @@ struct CompanionFlightView: View {
                 if cl.supportsDefer {
                     CockpitThumbButton(title: L10n.Cockpit.deferItem, subtitle: L10n.Cockpit.deferHint,
                                        style: .outlined(tint: theme.warning)) {
-                        companionConnectivityManager.sendCommand(.deferChecklistItem)
+                        companionConnectivityManager.sendCommand(Self.deferCommand(for: cl))
                     }
                     .frame(maxWidth: 112)
                 }
                 CockpitThumbButton(title: L10n.Cockpit.check, subtitle: currentChallenge(cl), icon: "checkmark",
                                    style: .filled(fill: theme.action, text: theme.actionText)) {
-                    companionConnectivityManager.sendCommand(.advanceChecklistItem)
+                    companionConnectivityManager.sendCommand(Self.checkCommand(for: cl))
                 }
             } else if cl.offersNewCircuit {
                 // The end of a circuits flight's after landing check, as on the iPad: on to the parking
@@ -871,3 +871,20 @@ enum CompanionSlotFollow {
     }
 }
 
+
+extension CompanionFlightView {
+    /// CHECK as the phone sends it: bound to the item its snapshot showed, where the iPad takes that (6.11.1), else
+    /// the bare command an older iPad knows. (review ST11-02)
+    static func checkCommand(for checklist: CompanionChecklistSnapshot) -> CompanionCommand {
+        checklist.supportsItemBoundCheck
+            ? .checkChecklistItem(phaseRawValue: checklist.phaseRawValue, index: checklist.highlightedIndex)
+            : .advanceChecklistItem
+    }
+
+    /// DEFER, the same way. (review ST11-02)
+    static func deferCommand(for checklist: CompanionChecklistSnapshot) -> CompanionCommand {
+        checklist.supportsItemBoundCheck
+            ? .deferChecklistItemAt(phaseRawValue: checklist.phaseRawValue, index: checklist.highlightedIndex)
+            : .deferChecklistItem
+    }
+}

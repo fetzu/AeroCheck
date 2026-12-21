@@ -213,8 +213,6 @@ final class LocalizationCatalogTests: XCTestCase {
             "Leg %lld of %lld": "Étape %1$lld sur %2$lld",
             "%lld/%lld layers": "%1$lld/%2$lld couches",
             "Page %lld of %lld": "Page %1$lld sur %2$lld",
-            "%@ still has %lld item(s) open in Plan and Prepare.":
-                "Il reste %2$lld élément(s) ouvert(s) dans Planifier et Préparer pour %1$@.",
         ]
         for (key, value) in expected {
             let found = french.localizedString(forKey: key, value: missing, table: nil)
@@ -222,6 +220,26 @@ final class LocalizationCatalogTests: XCTestCase {
             XCTAssertEqual(found, value, key)
         }
         XCTAssertEqual(String(format: expected["Leg %lld of %lld"]!, 3, 3), "Étape 3 sur 3")
+    }
+
+    /// START's question names what is open and counts the rest as a plural, in every language: it said
+    /// "7 item(s) open". (review UX11-53)
+    @MainActor
+    func testStartsQuestionNamesWhatIsOpenAndCountsTheRestAsAPlural() throws {
+        for (language, one, four) in [("en", "1 more", "4 more"), ("fr", "1 autre", "4 autres"), ("de", "1 weitere", "4 weitere")] {
+            let format = try languageBundle(language).localizedString(forKey: "home.outstanding.more %lld", value: nil, table: nil)
+            XCTAssertEqual(String.localizedStringWithFormat(format, 1), one, language)
+            XCTAssertEqual(String.localizedStringWithFormat(format, 4), four, language)
+        }
+        let items = ["mass and balance", "the weather", "the NOTAMs", "the nav log", "PPR LSGC", "the fuel", "the route"]
+        let message = FlightPageSummary.outstandingMessage(route: "LSZQ → LFSB", items: items, language: "en")
+        XCTAssertTrue(message.contains("mass and balance"), message)
+        XCTAssertTrue(message.contains("the NOTAMs"), message)
+        XCTAssertFalse(message.contains("the nav log"), "three names, then a count: \(message)")
+        XCTAssertFalse(message.contains("item(s)"), message)
+        XCTAssertTrue(message.contains("LSZQ → LFSB"), message)
+        let two = FlightPageSummary.outstandingMessage(route: "LSZQ → LFSB", items: Array(items.prefix(2)), language: "en")
+        XCTAssertTrue(two.contains("mass and balance") && two.contains("the weather"), two)
     }
 
     // MARK: - The French the 6.1 captures found missing

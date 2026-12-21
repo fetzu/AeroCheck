@@ -43,6 +43,9 @@ enum FlightPageWords {
             default: title = L10n.FlightPage.landed
             }
             return (title, left.isEmpty ? L10n.FlightPage.nothingLeft : L10n.FlightPage.left(left.count, list(left, among: left, c)))
+        case let .ended(at, left):
+            let title = at.map { L10n.FlightPage.endedAt(time($0, c)) } ?? L10n.FlightPage.ended
+            return (title, left.isEmpty ? L10n.FlightPage.nothingLeft : L10n.FlightPage.left(left.count, list(left, among: left, c)))
         case let .closed(takeoff, landing):
             guard let takeoff, let landing else { return (L10n.FlightPage.closed, L10n.FlightPage.nothingLeft) }
             let day = takeoff.formatted(.dateTime.day().month(.abbreviated).locale(c.locale))
@@ -168,10 +171,19 @@ enum FlightPageSummary {
         var left: Int {
             switch status {
             case let .before(_, now, day): return now.count + day.count
-            case let .landed(_, _, left): return left.count
+            case let .landed(_, _, left), let .ended(_, left): return left.count
             default: return 0
             }
         }
+    }
+
+    /// START's question when blocks are left: which ones, the first three by name, then how many more. It said
+    /// "7 item(s) open" and the names were on the card behind it. (review UX11-53)
+    static func outstandingMessage(route: String, items: [String], language: String = AppLanguage.current) -> String {
+        var named = Array(items.prefix(3))
+        if items.count > 3 { named.append(L10n.Home.outstandingMore(items.count - 3)) }
+        let list = named.formatted(.list(type: .and).locale(Locale(identifier: language)))
+        return L10n.Home.outstandingNamed(route, list)
     }
 
     static func make(_ thread: FlightThread, trips: [Trip], plans: [FlightPlan], flights: [Flight],
@@ -195,13 +207,14 @@ enum FlightPageSummary {
         } else if let id = thread.flightId, let flight = flights.first(where: { $0.id == id }) {
             flown.takeoff = flight.lineUpTime ?? flight.startTime
             flown.landing = flight.landingTime ?? flight.stopTime
+            flown.landingMeasured = flight.landingTime != nil
         }
         let status = page.status(flown: flown, departure: departure)
         let words = FlightPageWords.status(status, context)
         let kinds: [FlightBlockKind] = {
             switch status {
             case let .before(_, now, day): return now + day
-            case let .landed(_, _, left): return left
+            case let .landed(_, _, left), let .ended(_, left): return left
             default: return []
             }
         }()

@@ -137,7 +137,6 @@ struct ContentView: View {
                             routeLabel: notice.routeLabel,
                             closeOut: threadManager.thread(withId: notice.threadId).map { threadManager.closeOut(for: $0) }
                                 ?? CloseOut(),
-                            onMarkClosed: { threadManager.markFlightPlanClosed(threadId: notice.threadId) },
                             onOpen: { appState.pendingThreadToOpen = notice.threadId },
                             onDismiss: { threadManager.openFlightPlanNotice = nil }
                         )
@@ -614,26 +613,31 @@ struct OpenFlightPlanBanner: View {
     let routeLabel: String
     /// The rule and the numbers of the country landed in. (6.5.0)
     let closeOut: CloseOut
-    let onMarkClosed: () -> Void
     let onOpen: () -> Void
     let onDismiss: () -> Void
 
     @Environment(\.openURL) private var openURL
 
+    // Its buttons are the flight's page's size and scale with the text: they were 34 pt, 12 pt fixed,
+    // and a green MARK CLOSED sat 8 pt from Close, so a slip removed the red card and the reminder for a
+    // plan still open. The banner keeps the calls and the way to the page; MARK CLOSED is on the page's
+    // red card, with the plan's rules beside it, and Close is the corner's cross, away from the calls.
+    // (review UX11-58)
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.aero(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold, relativeTo: .subheadline)
                 .foregroundColor(.aviationRed)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(L10n.Thread.closeFlightPlanTitle)
-                    .font(.aero(size: 14, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold, relativeTo: .subheadline)
                     .foregroundColor(.primaryText)
                 Text(L10n.Thread.closeFlightPlanBody(routeLabel, rule: closeOut.rule))
-                    .font(.aero(size: 12))
+                    .scaledFont(size: 13, relativeTo: .footnote)
                     .foregroundColor(.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
-                FlowLayout(spacing: 8) {
+                FlowLayout(spacing: 10) {
                     // The numbers of the country landed in, two at most as on the flight's page: Sweden's two ACCs
                     // are for the north and the south, so the first alone was half the answer (the author's v65-12,
                     // 23 Oct 2026). Wrapped onto a second line where they don't fit. (6.5.0)
@@ -642,41 +646,34 @@ struct OpenFlightPlanBanner: View {
                             Button {
                                 openURL(url)
                             } label: {
-                                Text(L10n.CloseOut.call(phone.name))
-                                    .font(.aero(size: 12, weight: .semibold))
-                                    .foregroundColor(.aviationRed)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.7)
-                                    .padding(.horizontal, 12).frame(minHeight: 34)
-                                    .background(RoundedRectangle(cornerRadius: 8).fill(Color.aviationRed.opacity(0.16))
-                                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.aviationRed.opacity(0.5), lineWidth: 1)))
-                                    .contentShape(Rectangle())
+                                bannerButton(L10n.CloseOut.call(phone.name), tint: .aviationRedText,
+                                             fill: Color.aviationRed.opacity(0.16), stroke: Color.aviationRed.opacity(0.5))
                             }
                             .accessibilityValue(phone.number)
                         }
                     }
-                    Button(action: onMarkClosed) {
-                        Text(L10n.Thread.markFlightPlanClosed)
-                            .font(.aero(size: 12, weight: .semibold))
-                            .foregroundColor(.aviationGreen)
-                            .padding(.horizontal, 12).frame(minHeight: 34)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Color.aviationGreen.opacity(0.16))
-                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.aviationGreen.opacity(0.45), lineWidth: 1)))
-                            .contentShape(Rectangle())
+                    Button(action: onOpen) {
+                        bannerButton(L10n.FlightsPage.openFlight, tint: .primaryText,
+                                     fill: Color.white.opacity(0.08), stroke: Color.white.opacity(0.18))
                     }
-                    Button(action: onDismiss) {
-                        Text(L10n.Button.close)
-                            .font(.aero(size: 12, weight: .semibold))
-                            .foregroundColor(.secondaryText)
-                            .padding(.horizontal, 12).frame(minHeight: 34)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.06)))
-                            .contentShape(Rectangle())
-                    }
+                    .accessibilityIdentifier("banner.openFlightPlan.open")
                 }
-                .padding(.top, 3)
+                .padding(.top, 4)
             }
             .buttonStyle(.plain)
             Spacer(minLength: 0)
+            Button(action: onDismiss) {
+                Image(systemName: "xmark")
+                    .scaledFont(size: 14, weight: .semibold, relativeTo: .subheadline)
+                    .foregroundColor(.secondaryText)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, -10)
+            .padding(.trailing, -8)
+            .accessibilityLabel(L10n.Button.close)
+            .accessibilityIdentifier("banner.openFlightPlan.close")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
@@ -692,6 +689,18 @@ struct OpenFlightPlanBanner: View {
         .shadow(color: .black.opacity(0.3), radius: 6, y: 3)
         .contentShape(Rectangle())
         .onTapGesture { onOpen() }
+    }
+
+    private func bannerButton(_ title: String, tint: Color, fill: Color, stroke: Color) -> some View {
+        Text(title)
+            .scaledFont(size: 15, weight: .semibold, relativeTo: .subheadline)
+            .foregroundColor(tint)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(RoundedRectangle(cornerRadius: 10).fill(fill)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(stroke, lineWidth: 1)))
+            .contentShape(Rectangle())
     }
 }
 

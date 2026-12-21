@@ -177,6 +177,31 @@ final class FlightPageBlocksTests: XCTestCase {
         XCTAssertTrue(FlightPage.make(thread: thread, departure: nil).status(departure: nil).isReady)
     }
 
+    /// A flight with no landing measured (ended in Preflight, location off, the track lost) never reads "Landed at"
+    /// the planned destination: it says when it ended. (review UX11-57)
+    func testAFlightWithNoLandingMeasuredSaysItEndedNotThatItLanded() {
+        var thread = FlightThread(routeLabel: "LSZQ → LFSB")
+        thread.state = .closeOut
+        let page = FlightPage.make(thread: thread, departure: nil)
+        let ended = local(22, 19, 24)
+        let status = page.status(flown: .init(takeoff: local(22, 19, 22), landing: ended, landedIdent: "LFSB",
+                                              landingMeasured: false), departure: nil)
+        guard case .ended(let at, _) = status else { return XCTFail("\(status)") }
+        XCTAssertEqual(at, ended)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Zurich")!
+        let words = FlightPageWords.status(status, FlightPageWords.Context(now: ended, calendar: calendar,
+                                                                           locale: Locale(identifier: "en_GB")))
+        XCTAssertEqual(words.title, "Flight ended at 19:24")
+        XCTAssertFalse(words.title.contains("LFSB"), words.title)
+        XCTAssertFalse(words.title.lowercased().contains("landed"), words.title)
+        thread.state = .done
+        XCTAssertEqual(FlightPage.make(thread: thread, departure: nil)
+                        .status(flown: .init(takeoff: local(22, 19, 22), landing: ended, landedIdent: "LFSB", landingMeasured: false),
+                                departure: nil),
+                       .closed(takeoff: nil, landing: nil), "closed, never 'Flown on'")
+    }
+
     func testAfterTheLandingTheStatusSaysWhereAndWhatIsOwed() {
         var thread = routeA(state: .closeOut)
         thread.tasks += [task(.flightPlanClosed, kind: .reminder), task(.feesPaid, "EDTF"), task(.logbookEntry)]

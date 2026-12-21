@@ -275,73 +275,6 @@ struct HomeView: View {
                     .dryRunCoachScreen(.flightPage)
             }
         }
-        .confirmationDialog(
-            startPromptTitle,
-            isPresented: Binding(
-                get: { startPrompt != nil },
-                set: { if !$0 { startPrompt = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            switch startPrompt {
-            case .outstanding(let thread, _):
-                // "Start anyway" is not a warning to be dismissed — an outstanding item may be a
-                // briefing nobody did, so the pilot gets a way to go and look before departing.
-                Button(L10n.Home.reviewFlightFirst) {
-                    let id = thread.id
-                    startPrompt = nil
-                    threadToOpen = id
-                }
-                Button(L10n.Home.startAnyway) {
-                    startPrompt = nil
-                    launch(thread)
-                }
-                Button(L10n.Button.cancel, role: .cancel) { startPrompt = nil }
-
-            case .prohibited(let thread, _):
-                Button(L10n.Home.reviewFlightFirst) {
-                    let id = thread.id
-                    startPrompt = nil
-                    threadToOpen = id
-                }
-                Button(L10n.Home.startAnyway, role: .destructive) {
-                    startPrompt = nil
-                    launch(thread)
-                }
-                Button(L10n.Button.cancel, role: .cancel) { startPrompt = nil }
-
-            case .otherDayFlight(let thread):
-                Button(L10n.Home.flyItNow) {
-                    startPrompt = nil
-                    launch(thread)
-                }
-                Button(L10n.Home.startSeparateFlight) {
-                    startPrompt = nil
-                    startUnplannedFlight()
-                }
-                Button(L10n.Button.cancel, role: .cancel) { startPrompt = nil }
-
-            case nil:
-                EmptyView()
-            }
-        } message: {
-            switch startPrompt {
-            case .outstanding(let thread, let remaining):
-                Text(L10n.Home.outstandingBeforeFlight(thread.displayName, remaining))
-            case .prohibited:
-                Text(L10n.Thread.prohibitedHint)
-            case .otherDayFlight(let thread):
-                if let departure = thread.scheduledDeparture {
-                    Text(L10n.Home.otherDayMessage(
-                        thread.displayName,
-                        departure.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute())))
-                } else {
-                    Text(L10n.Home.undatedMessage(thread.displayName))
-                }
-            case nil:
-                EmptyView()
-            }
-        }
         .sheet(isPresented: $sendingAircraftRequest) { AircraftRequestSheet() }
         // A check of the aircraft alone: no flight's load is read or written. (6.11.0, the author's m11)
         .sheet(isPresented: Binding(get: { massBalanceRegistration != nil },
@@ -685,6 +618,80 @@ struct HomeView: View {
         .accessibilityIdentifier("home.startFlight")
         .accessibilityLabel([label.title, label.leg].compactMap { $0 }.joined(separator: ", "))
         .accessibilityHint(heroFlight?.displayName ?? "")
+        // On the button, so the iPad's popover points at START, not at the flight card 250 pt above it.
+        // (review UX11-53)
+        .confirmationDialog(
+            startPromptTitle,
+            isPresented: Binding(
+                get: { startPrompt != nil },
+                set: { if !$0 { startPrompt = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            switch startPrompt {
+            case .outstanding(let thread, _):
+                // "Start anyway" is not a warning to be dismissed — an outstanding item may be a
+                // briefing nobody did, so the pilot gets a way to go and look before departing.
+                Button(L10n.Home.reviewFlightFirst) {
+                    let id = thread.id
+                    startPrompt = nil
+                    threadToOpen = id
+                }
+                Button(L10n.Home.startAnyway) {
+                    startPrompt = nil
+                    launch(thread)
+                }
+                Button(L10n.Button.cancel, role: .cancel) { startPrompt = nil }
+
+            case .prohibited(let thread, _):
+                Button(L10n.Home.reviewFlightFirst) {
+                    let id = thread.id
+                    startPrompt = nil
+                    threadToOpen = id
+                }
+                Button(L10n.Home.startAnyway, role: .destructive) {
+                    startPrompt = nil
+                    launch(thread)
+                }
+                Button(L10n.Button.cancel, role: .cancel) { startPrompt = nil }
+
+            case .otherDayFlight(let thread):
+                Button(L10n.Home.flyItNow) {
+                    startPrompt = nil
+                    launch(thread)
+                }
+                Button(L10n.Home.startSeparateFlight) {
+                    startPrompt = nil
+                    startUnplannedFlight()
+                }
+                Button(L10n.Button.cancel, role: .cancel) { startPrompt = nil }
+
+            case nil:
+                EmptyView()
+            }
+        } message: {
+            switch startPrompt {
+            case .outstanding(let thread, _):
+                Text(outstandingMessage(thread))
+            case .prohibited:
+                Text(L10n.Thread.prohibitedHint)
+            case .otherDayFlight(let thread):
+                if let departure = thread.scheduledDeparture {
+                    Text(L10n.Home.otherDayMessage(
+                        thread.displayName,
+                        departure.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute())))
+                } else {
+                    Text(L10n.Home.undatedMessage(thread.displayName))
+                }
+            case nil:
+                EmptyView()
+            }
+        }
+    }
+
+    /// What is still open on a flight, by name, for START's question. (review UX11-53)
+    private func outstandingMessage(_ thread: FlightThread) -> String {
+        FlightPageSummary.outstandingMessage(route: thread.displayName, items: summary(thread).items.map(\.words))
     }
 
     // MARK: - A trip on Today (6.1 · M3)

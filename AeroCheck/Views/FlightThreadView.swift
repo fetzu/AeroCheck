@@ -979,7 +979,7 @@ struct FlightThreadView: View {
         Button(role: .destructive, action: action) {
             Text(title)
                 .scaledFont(size: 13, relativeTo: .footnote)
-                .foregroundColor(.aviationRed.opacity(0.9))
+                .foregroundColor(.aviationRedText)   // 13 pt: the text red (review UX11-31)
                 .multilineTextAlignment(.center)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -2317,7 +2317,7 @@ private struct ProhibitedCountryRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(L10n.Thread.prohibitedTitle(OpenAIPConfig.countryName(for: country)))
                     .scaledFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-                    .foregroundColor(.aviationRed)
+                    .foregroundColor(.aviationRedText)   // (review UX11-31)
                 Text(L10n.Thread.prohibitedHint)
                     .scaledFont(size: 12, relativeTo: .caption)
                     .foregroundColor(.dimText)

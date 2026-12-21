@@ -597,4 +597,19 @@ final class CockpitRoutePageTests: XCTestCase {
         XCTAssertTrue(ahead.text.hasPrefix("▲"))
         XCTAssertNil(RouteLegRow.delta(planned: nil, actual: 540, isCurrent: false))
     }
+
+    /// A leg row says itself in one sentence, the state in words: VoiceOver heard "2, LSGC, 17:02, 1:40, triangle
+    /// 15:22". (review UX11-29)
+    func testALegRowSpeaksOneSentence() {
+        let current = RouteLegRow.spoken(name: "LSGC", index: 1, count: 4, isPast: false, isCurrent: true,
+                                         planned: 17 * 60 + 2, actual: 100)
+        XCTAssertTrue(current.hasPrefix(L10n.Accessibility.legOf(2, 4) + ", LSGC, " + L10n.Accessibility.legNext), current)
+        XCTAssertTrue(current.contains(L10n.Accessibility.legPlanned(RouteLegRow.spokenDuration(1022))), current)
+        XCTAssertFalse(current.contains("▲"), "no triangle, no Δ on the leg being flown (UX11-01)")
+        let flown = RouteLegRow.spoken(name: "E", index: 2, count: 4, isPast: true, isCurrent: false, planned: 600, actual: 660)
+        XCTAssertTrue(flown.contains(L10n.Accessibility.legPassed))
+        XCTAssertTrue(flown.hasSuffix(L10n.Accessibility.legOver(RouteLegRow.spokenDuration(60))), flown)
+        let ahead = RouteLegRow.spoken(name: "LSZQ", index: 3, count: 4, isPast: false, isCurrent: false, planned: 600, actual: nil)
+        XCTAssertTrue(ahead.contains(L10n.Accessibility.legAhead))
+    }
 }

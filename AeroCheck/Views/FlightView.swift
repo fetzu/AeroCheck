@@ -880,7 +880,7 @@ struct FlightView: View {
         guard locationManager.isTracking else { return theme.textDim }
         switch locationManager.gpsSignalStatus {
         case .good: return theme.onTarget
-        case .degraded: return .orange
+        case .degraded: return theme.warning   // the theme's caution, not system orange (review UX11-35)
         case .lost: return theme.danger
         }
     }
@@ -1963,7 +1963,7 @@ struct PhaseProgressBar: View {
         case .confirmedAfterLanding: return theme.onTarget
         // "Not sure" on the landed card: amber, with owed, for the debrief. (6.1)
         case .notSure: return theme.warning
-        case .skipped: return .orange
+        case .skipped: return theme.warning   // (review UX11-35)
         case .missingAction: return theme.danger
         // SEC-C36: a phase with nothing to display is NOT "done" — render it as neutral/inactive
         // so a pilot never reads green for a phase they were never shown.
@@ -2059,7 +2059,7 @@ struct PhaseSelectorView: View {
         case .notSure:
             return theme.warning
         case .skipped:
-            return .orange
+            return theme.warning   // (review UX11-35)
         case .missingAction:
             return theme.danger
         case .empty: // SEC-C36 — nothing to show, so not "completed"
@@ -2237,7 +2237,7 @@ struct FlightInfoSheet: View {
         guard locationManager.isTracking else { return theme.textDim }
         switch locationManager.gpsSignalStatus {
         case .good: return theme.onTarget
-        case .degraded: return .orange
+        case .degraded: return theme.warning   // the theme's caution, not system orange (review UX11-35)
         case .lost: return theme.danger
         }
     }
@@ -2736,7 +2736,7 @@ struct HUDReferencePanel: View {
                 landscape: landscape
             )
         case .gps:
-            GPSStatusContent(locationManager: locationManager)
+            GPSStatusContent(locationManager: locationManager, kneeboard: kneeboard)
         case .departureBriefing:
             if let context = briefingContext {
                 DepartureBriefingContent(context: context)
@@ -2785,6 +2785,10 @@ struct GPSStatusContent: View {
     @Environment(AppState.self) private var appState
     @Environment(\.openURL) private var openURL
     @ObservedObject var locationManager: LocationManager
+    /// The Cockpit's drawer: the status, its reason and the fix tiles at the in-flight sizes (`CockpitType`), Open
+    /// Settings at an in-flight target. They were 11 to 16 pt, the smallest text in the Cockpit at the moment the
+    /// GPS went amber or red. The guide to the three colours stays small under them. (review UX11-68)
+    var kneeboard = false
     // Tap the value to switch units: Vertical defaults to metres, Altitude to feet. (round 6)
     @State private var verticalInFeet = false
     @State private var altitudeInMeters = false
@@ -2846,7 +2850,7 @@ struct GPSStatusContent: View {
         guard locationManager.isTracking else { return theme.textDim }
         switch locationManager.gpsSignalStatus {
         case .good: return theme.onTarget
-        case .degraded: return .orange
+        case .degraded: return theme.warning   // the theme's caution, not system orange (review UX11-35)
         case .lost: return theme.danger
         }
     }
@@ -2876,15 +2880,16 @@ struct GPSStatusContent: View {
             VStack(spacing: 10) {
                 HStack(spacing: 12) {
                     Image(systemName: "location.fill")
-                        .font(.aero(size: 24))
+                        .font(.aero(size: kneeboard ? CockpitType.size(kneeboard: 30, phone: 26) : 24))
                         .foregroundColor(statusColor)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(statusText)
-                            .font(.aero(size: 16, weight: .semibold))
+                            .font(.aero(size: kneeboard ? CockpitType.row : 16, weight: .semibold))
                             .foregroundColor(statusColor)
                         Text(statusReason ?? L10n.GPS.signal)
-                            .font(.aero(size: 12))
+                            .font(.aero(size: kneeboard ? CockpitType.label : 12))
                             .foregroundColor(statusReason == nil ? theme.textSecondary : statusColor)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                 }
@@ -2894,9 +2899,10 @@ struct GPSStatusContent: View {
                             .foregroundColor(theme.warning)
                         Text(L10n.GPS.backgroundLimited)
                             .foregroundColor(theme.warning)
+                            .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
-                    .font(.aero(size: 13))
+                    .font(.aero(size: kneeboard ? CockpitType.label : 13))
                 }
                 // Where the pilot changes either (location off, or While Using only): the app's page in
                 // Settings. Said and linked, never asked for: the choice stays theirs. (6.3.2)
@@ -2904,9 +2910,9 @@ struct GPSStatusContent: View {
                     Button(L10n.Button.openSettings) {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
-                    .font(.aero(size: 14, weight: .semibold))
+                    .font(.aero(size: kneeboard ? CockpitType.label : 14, weight: .semibold))
                     .foregroundColor(theme.action)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: kneeboard ? CockpitTarget.transient : 44, alignment: .leading)
                     .contentShape(Rectangle())
                 }
             }
@@ -2940,7 +2946,7 @@ struct GPSStatusContent: View {
                     .tracking(0.6)
                     .foregroundColor(theme.textSecondary)
                 guideRow(theme.onTarget, L10n.GPS.signalGood, L10n.GPS.statusGoodDesc)
-                guideRow(.orange, L10n.GPS.signalDegraded, L10n.GPS.statusDegradedDesc)
+                guideRow(theme.warning, L10n.GPS.signalDegraded, L10n.GPS.statusDegradedDesc)
                 guideRow(theme.danger, L10n.GPS.signalLost, L10n.GPS.statusLostDesc)
             }
             .cardSection()
@@ -2950,14 +2956,16 @@ struct GPSStatusContent: View {
     private func verticalAccuracyText(_ loc: CLLocation) -> String {
         guard loc.verticalAccuracy >= 0 else { return "—" }
         return verticalInFeet
-            ? "± \(Int((loc.verticalAccuracy * 3.28084).rounded())) ft"
-            : "± \(Int(loc.verticalAccuracy.rounded())) m"
+            ? "± \((loc.verticalAccuracy * 3.28084).safeRoundedInt(or: 0)) ft"
+            : "± \(loc.verticalAccuracy.safeRoundedInt(or: 0)) m"
     }
 
+    /// "—" for a fix with no height (review ST11-32), never "0 ft".
     private func altitudeText(_ loc: CLLocation) -> String {
-        altitudeInMeters
-            ? "\(Int(loc.altitude.rounded())) m"
-            : "\(Int((loc.altitude * 3.28084).rounded())) ft"
+        guard loc.verticalAccuracy >= 0 else { return "—" }
+        return altitudeInMeters
+            ? "\(loc.altitude.safeRoundedInt(or: 0)) m"
+            : "\((loc.altitude * 3.28084).safeRoundedInt(or: 0)) ft"
     }
 
     private func positionText(_ loc: CLLocation) -> String {
@@ -2974,20 +2982,22 @@ struct GPSStatusContent: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
                 Text(label)
-                    .font(.aero(size: 11))
+                    .font(.aero(size: kneeboard ? CockpitType.label : 11))
                     .foregroundColor(theme.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 if let trailing {
                     Image(systemName: trailing)
-                        .font(.aero(size: 9))
+                        .font(.aero(size: kneeboard ? 14 : 9))
                         .foregroundColor(theme.textDim)
                 }
                 Spacer(minLength: 0)
             }
             Text(value)
-                .font(.aero(size: 14, weight: .medium, design: .monospaced))
+                .font(.aero(size: kneeboard ? CockpitType.label : 14, weight: .medium, design: .monospaced))
                 .foregroundColor(theme.textPrimary)
                 .lineLimit(1)
+                .minimumScaleFactor(kneeboard ? 0.7 : 1)
                 .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

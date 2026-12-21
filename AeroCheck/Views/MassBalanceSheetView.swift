@@ -465,11 +465,11 @@ private struct MassBalancePointCard: View {
 
     var body: some View {
         let isOutside = judged && point?.isInside == false
-        let tint: Color = point == nil ? .dimText : isOutside ? .aviationRed : judged ? .primaryText : .secondaryText
+        let tint: Color = point == nil ? .dimText : isOutside ? .aviationRedText : judged ? .primaryText : .secondaryText
         VStack(alignment: .leading, spacing: 3) {
             Label(title.uppercased(), systemImage: symbol)
                 .scaledFont(size: small ? 11 : 13, weight: .semibold, relativeTo: .caption)
-                .foregroundColor(isOutside ? .aviationRed : .dimText)
+                .foregroundColor(isOutside ? .aviationRedText : .dimText)   // small red text (review UX11-31)
             Text(point.map { MassBalanceWords.mass($0.mass, data.units, withKilograms: false) } ?? "—")
                 .scaledFont(size: small ? 16 : 22, design: .monospaced, relativeTo: .title3)
                 .foregroundColor(tint)

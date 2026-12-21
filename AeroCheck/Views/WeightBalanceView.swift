@@ -410,6 +410,7 @@ private struct WeightBalanceSetupSheet: View {
                             .foregroundColor(.aviationRed.opacity(0.8))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.MassBalance.ownRemove)   // (review UX11-29)
                 }
             }
 
@@ -461,6 +462,7 @@ private struct WeightBalanceSetupSheet: View {
                         Image(systemName: "minus.circle").foregroundColor(.aviationRed.opacity(0.8))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.MassBalance.ownRemove)   // (review UX11-29)
                 }
             }
 

@@ -30,9 +30,13 @@ struct FlightLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
-                        Text(context.state.phaseName)
-                            .font(.subheadline.weight(.bold))
-                            .lineLimit(1)
+                        if context.isStale {
+                            notRecording.font(.subheadline.weight(.bold))
+                        } else {
+                            Text(context.state.phaseName)
+                                .font(.subheadline.weight(.bold))
+                                .lineLimit(1)
+                        }
                         Spacer()
                         if let waypoint = context.state.nextWaypointName {
                             nextWaypoint(waypoint)
@@ -45,7 +49,8 @@ struct FlightLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                Image(systemName: "airplane.departure")
+                Image(systemName: context.isStale ? "exclamationmark.triangle.fill" : "airplane.departure")
+                    .foregroundStyle(context.isStale ? Self.caution : .white)
             } compactTrailing: {
                 elapsedClock(context, font: .caption2.monospacedDigit())
                     .frame(maxWidth: 44)
@@ -60,9 +65,9 @@ struct FlightLiveActivity: Widget {
     private func lockScreenView(_ context: ActivityViewContext<FlightActivityAttributes>) -> some View {
         HStack(spacing: 12) {
             // `airplane.departure`, not `airplane` — the plain glyph reads as Airplane Mode. (UX-26)
-            Image(systemName: "airplane.departure")
+            Image(systemName: context.isStale ? "exclamationmark.triangle.fill" : "airplane.departure")
                 .font(.title2)
-                .foregroundStyle(.white)
+                .foregroundStyle(context.isStale ? Self.caution : .white)
             VStack(alignment: .leading, spacing: 2) {
                 Text(context.attributes.registration)
                     .font(.caption.weight(.semibold))
@@ -70,9 +75,11 @@ struct FlightLiveActivity: Widget {
                     .lineLimit(1)
                 Text(context.state.phaseName)
                     .font(.headline.weight(.bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.white.opacity(context.isStale ? 0.5 : 1))
                     .lineLimit(1)
-                if let waypoint = context.state.nextWaypointName {
+                if context.isStale {
+                    notRecording.font(.caption.weight(.semibold))
+                } else if let waypoint = context.state.nextWaypointName {
                     nextWaypoint(waypoint)
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.7))
@@ -96,6 +103,17 @@ struct FlightLiveActivity: Widget {
         .padding(14)
     }
 
+    /// The app stopped updating (iOS ended it, or it crashed): nothing says the flight is recorded any more.
+    /// (review ST11-42)
+    private var notRecording: some View {
+        Text("Not recording · open AéroCheck")
+            .foregroundStyle(Self.caution)
+            .lineLimit(2)
+    }
+
+    /// The app's caution amber. (review ST11-42)
+    private static let caution = Color(red: 1.0, green: 0.75, blue: 0.0)
+
     /// "→ WPT" next-waypoint chip.
     @ViewBuilder
     private func nextWaypoint(_ name: String) -> some View {
@@ -106,7 +124,12 @@ struct FlightLiveActivity: Widget {
     /// Self-ticking elapsed clock from the engine/session start; a placeholder before any start.
     @ViewBuilder
     private func elapsedClock(_ context: ActivityViewContext<FlightActivityAttributes>, font: Font) -> some View {
-        if let start = context.state.startTime {
+        // Stale, no running clock: a clock the system ticks by itself read as a flight being recorded. (review ST11-42)
+        if context.isStale {
+            Text("--:--")
+                .font(font)
+                .foregroundStyle(Self.caution)
+        } else if let start = context.state.startTime {
             Text(timerInterval: start...Date(timeIntervalSinceNow: 24 * 60 * 60), countsDown: false)
                 .font(font)
                 .multilineTextAlignment(.trailing)

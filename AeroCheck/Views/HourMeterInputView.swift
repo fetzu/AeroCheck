@@ -212,6 +212,7 @@ struct HourMeterInputView: View {
                         .background(Color.panelBackground)
                         .cornerRadius(10)
                 }
+                .accessibilityLabel(L10n.Accessibility.deleteLastDigit)   // (review UX11-29)
 
                 // Clear
                 Button(action: { inputValue = "" }) {

@@ -258,6 +258,9 @@ struct AboutSettingsView: View {
                         .onTapGesture {
                             openURL(URL(string: "https://aerocheck.app/changelog")!)
                         }
+                        // A tap target with no button trait and no name. (review UX11-29)
+                        .accessibilityLabel(L10n.Accessibility.changelog)
+                        .accessibilityAddTraits(.isButton)
                 }
             }
         }

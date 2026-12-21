@@ -570,6 +570,13 @@ struct RouteLegRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // One sentence per leg, the state in words: VoiceOver joined bare numbers and a triangle. (review UX11-29)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Self.spoken(name: waypoint.name.isEmpty ? "WPT \(index + 1)" : waypoint.name, index: index,
+                                         count: plan.waypoints.count, isPast: isPast, isCurrent: isCurrent,
+                                         planned: hasFigures ? leg?.totalLegEET : nil,
+                                         actual: showsFlown ? actual : nil))
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
         // Its place and whether it has a time over, for a UI test: "legRow.1.passed.ato".
         .accessibilityIdentifier("legRow.\(index).\(isPast ? "passed" : isCurrent ? "next" : "ahead")\(waypoint.actualTimeOver == nil ? "" : ".ato")")
     }
@@ -599,6 +606,30 @@ struct RouteLegRow: View {
         let difference = planned - actual
         if isCurrent, difference >= 0 { return nil }
         return ((difference >= 0 ? "▲" : "▼") + ActLegTimer.columnClock(abs(difference)), difference < 0)
+    }
+
+    /// The row in words: "Leg 2 of 4, LSGC, next, planned 17 minutes, 2 seconds, flown 1 minute, 40 seconds" and,
+    /// where Δ shows (`delta`), "15 seconds over the plan". Pure, for the tests. (review UX11-29)
+    static func spoken(name: String, index: Int, count: Int, isPast: Bool, isCurrent: Bool, planned: TimeInterval?,
+                       actual: TimeInterval?) -> String {
+        var parts = [L10n.Accessibility.legOf(index + 1, count), name,
+                     isPast ? L10n.Accessibility.legPassed : isCurrent ? L10n.Accessibility.legNext : L10n.Accessibility.legAhead]
+        if let planned { parts.append(L10n.Accessibility.legPlanned(spokenDuration(planned))) }
+        if let actual { parts.append(L10n.Accessibility.legFlown(spokenDuration(actual))) }
+        if let delta = delta(planned: planned, actual: actual, isCurrent: isCurrent), let planned, let actual {
+            let gap = spokenDuration(abs(planned - actual))
+            parts.append(delta.over ? L10n.Accessibility.legOver(gap) : L10n.Accessibility.legUnder(gap))
+        }
+        return parts.joined(separator: ", ")
+    }
+
+    /// "17 minutes, 2 seconds", in the app's language.
+    static func spokenDuration(_ seconds: TimeInterval) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .full
+        formatter.allowedUnits = seconds >= 3600 ? [.hour, .minute] : [.minute, .second]
+        formatter.calendar = { var c = Calendar.current; c.locale = Locale(identifier: AppLanguage.current); return c }()
+        return formatter.string(from: seconds.rounded()) ?? ""
     }
 
     /// The space the layout tests read a row's parts in.

@@ -129,7 +129,8 @@ struct MassBalanceChart: View {
             context.stroke(rest, with: .color(Color.altimeterBlue), style: StrokeStyle(lineWidth: 2, dash: [5, 5]))
         }
 
-        func colour(_ point: MassBalancePoint) -> Color { point.isInside ? Color.primaryText : Color.aviationRed }
+        // The points' labels are small text: the text red. (review UX11-31)
+        func colour(_ point: MassBalancePoint) -> Color { point.isInside ? Color.primaryText : Color.aviationRedText }
         func label(_ text: String, _ point: MassBalancePoint, dy: CGFloat) {
             let at = CGPoint(x: x(point.arm), y: y(point.mass))
             let onRight = at.x < plot.maxX - (compact ? 80 : 110)

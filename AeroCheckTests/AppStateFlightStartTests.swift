@@ -83,6 +83,24 @@ final class AppStateFlightStartTests: XCTestCase {
         XCTAssertEqual(decision.end, [0, 1], "a quit flight's activity doesn't outlive a launch without it")
     }
 
+    /// A running app pushes its content again every three minutes even when nothing changed, so the ten-minute stale
+    /// date moves on: in a steady cruise a living app went stale too, and the stale state meant nothing. A dead app
+    /// pushes nothing, so the widget shows "Not recording". (review ST11-42)
+    func testARunningFlightKeepsItsLiveActivityFresh() {
+        let state = FlightActivityAttributes.ContentState(phaseName: "CRUISE", startTime: Date(), nextWaypointName: "E",
+                                                          touchAndGoCount: 0, fullStopCount: 0, isCircuitMode: false)
+        var changed = state
+        changed.phaseName = "DESCENT"
+        let now = Date()
+        XCTAssertTrue(FlightActivityController.needsPush(state, last: nil, lastPushAt: nil, now: now), "the first")
+        XCTAssertTrue(FlightActivityController.needsPush(changed, last: state, lastPushAt: now, now: now), "a change")
+        XCTAssertFalse(FlightActivityController.needsPush(state, last: state, lastPushAt: now.addingTimeInterval(-60), now: now),
+                       "the same a minute on: nothing")
+        XCTAssertTrue(FlightActivityController.needsPush(state, last: state, lastPushAt: now.addingTimeInterval(-180), now: now),
+                      "the same three minutes on: again, so it never goes stale")
+        XCTAssertLessThan(FlightActivityController.refreshAfter, 10 * 60)
+    }
+
     func testTheFlightKeepsItsOwnActivityAndNothingElse() {
         let flight = UUID()
         let items: [LiveActivityTriage.Item] = [

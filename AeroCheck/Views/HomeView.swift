@@ -1503,7 +1503,7 @@ struct HomeView: View {
         case .authorizedWhenInUse, .authorizedAlways:
             return .aviationGreen
         case .denied, .restricted:
-            return .aviationRed
+            return .aviationRedText   // the chip's 12 pt text (review UX11-31)
         default:
             return .dimText
         }

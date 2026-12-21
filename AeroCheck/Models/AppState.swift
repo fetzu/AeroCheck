@@ -1721,6 +1721,9 @@ class AppState {
             return
         }
         flightStartError = nil
+        // A flight whose save failed at END FLIGHT has the checkpoint below as its only copy: it is
+        // saved again before the clear. The clear used to delete it, with no question. (review ST11-03)
+        retryUnsavedFlight()
         // A fresh flight must start from a clean checkpoint: the track delta file is append-only
         // (PERF-29), so a stale delta from an unrestored previous session would otherwise leak
         // that session's points into this flight's recovery data.
@@ -1854,10 +1857,24 @@ class AppState {
         if saved {
             // Flight ended normally AND was persisted — safe to clear the checkpoint.
             clearActiveFlightState()
+            unsavedFlightId = nil
         } else {
             // The write failed (disk full / iCloud container error). Keep the checkpoint so the
             // flight is not lost; it is restored and re-saved on next launch. Alert the pilot. (PR-14)
             flightSaveError = L10n.Alert.flightSaveFailed
+            unsavedFlightId = flight.id
+        }
+    }
+
+    /// The flight END FLIGHT could not write, kept in the checkpoint until it is: START tries it again first.
+    @ObservationIgnored private(set) var unsavedFlightId: UUID?
+
+    private func retryUnsavedFlight() {
+        guard let id = unsavedFlightId, let flight = flights.first(where: { $0.id == id }) else { return }
+        if saveFlight(flight) {
+            unsavedFlightId = nil
+            flightSaveError = nil
+            AppLog.general.publicLine("The flight END FLIGHT could not write is saved at the next START")
         }
     }
 

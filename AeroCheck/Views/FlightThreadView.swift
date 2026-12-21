@@ -427,14 +427,16 @@ struct FlightThreadView: View {
                         VStack(spacing: 12) {
                             // The red card leads: while the plan is open it is the flight plan's block, so CLOSE
                             // doesn't list it a second time.
+                            // Each large part on its own view: inline, the page took more than half of a device's
+                            // 1 MB main-thread stack once it had a kept sheet and a fee (review ST11-43).
                             if thread.hasOpenFlightPlanAfterFlight {
-                                openFlightPlanCard(thread)
+                                SeparateView { openFlightPlanCard(thread) }
                             }
                             continuationCard(thread)
                             prohibitedCard(thread)
                             airspaceDataCard(thread)
-                            chapters(thread)
-                            footer(thread)
+                            SeparateView { chapters(thread) }
+                            SeparateView { footer(thread) }
                                 .id(Self.footerId)
                             // A dry run's: room under Finish, so the page can bring it above the coach's card.
                             if dryRunSession != nil {

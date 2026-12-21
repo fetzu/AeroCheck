@@ -1,5 +1,6 @@
 import CoreLocation
 import SwiftUI
+import UIKit
 import XCTest
 @testable import AeroCheck
 
@@ -326,6 +327,92 @@ final class ViewStackBudgetTests: XCTestCase {
         XCTAssertLessThan(used, Self.budget, "the flight's page with its checks used \(used / 1_024) KB of stack")
     }
 
+    // MARK: - The ground screens 6.11.0 added or grew (review ST11-43)
+
+    /// An invented two-seater for the sheets: no real aircraft's figures.
+    private static func inventedAircraft() -> AircraftMassBalance {
+        try! JSONDecoder().decode(AircraftMassBalance.self, from: Data("""
+        { "schema": 1, "aircraftId": "test-own", "registration": "T-EST1", "revision": 0, "updated": "2026-11-01",
+          "units": { "mass": "kg", "arm": "m", "fuel": "l" },
+          "limits": { "maxTakeoff": 600 },
+          "categories": [ { "id": "normal", "maxTakeoff": 600, "envelope": [[2.70, 400], [2.70, 600], [2.85, 600], [2.85, 400]] } ],
+          "stations": [ { "id": "row1", "kind": "seats", "arm": 3.10, "layout": "side-by-side",
+                          "seats": [ { "id": "pilot", "role": "pilot" }, { "id": "passenger", "role": "passenger" } ] },
+                        { "id": "baggage", "kind": "baggage", "arm": 3.80, "max": 40 },
+                        { "id": "fuel", "kind": "fuel", "arm": 2.50, "usable": 90, "density": 0.72 } ],
+          "empty": { "mass": 330, "moment": 867.9, "date": "2025-03-10" },
+          "sources": [] }
+        """.utf8))
+    }
+
+    /// An invented load past the MTOM: OUTSIDE LIMITS, the verdict's tallest state with its failure lines.
+    private static let heavyLoad = MassBalanceLoad(seats: ["pilot": .person(kg: 110), "passenger": .person(kg: 120)],
+                                                   baggageKg: ["baggage": 40], fuelLitres: 90, tripLitres: 30, isTodays: true)
+
+    private func ownFiguresSetUp(_ appState: AppState) -> MassBalanceBasis {
+        var setup = MassBalanceSetup(ownData: Self.inventedAircraft(), ownConfirmedAt: Date(),
+                                     lastLoad: Self.heavyLoad, lastLoadDay: Date())
+        appState.settings.massBalance["T-EST1"] = setup
+        setup = appState.settings.massBalance["T-EST1"]
+        return setup.basis(shipped: nil, now: Date())!
+    }
+
+    /// The mass and balance sheet on an iPad at full height: the verdict, the chart, the seat plan and the
+    /// handbook's table, OUTSIDE LIMITS, with the pilot's own figures.
+    func testTheMassAndBalanceSheetRendersWithinHalfTheDeviceStack() {
+        let services = makeServices()
+        let basis = ownFiguresSetUp(services.appState)
+        let used = StackProbe.bytesUsed {
+            renderHosted(MassBalanceSheetView(registration: "T-EST1", basis: basis, shipped: nil),
+                         services: services, size: CGSize(width: 820, height: 1_180))
+        }
+        XCTAssertLessThan(used, Self.budget, "the mass and balance sheet used \(used / 1_024) KB of stack")
+        XCTAssertGreaterThan(used, 64 * 1_024, "the sheet's body ran in the measure: \(used / 1_024) KB")
+    }
+
+    /// The pilot's own figures, the form.
+    func testTheOwnFiguresFormRendersWithinHalfTheDeviceStack() {
+        let services = makeServices()
+        _ = ownFiguresSetUp(services.appState)
+        let used = StackProbe.bytesUsed {
+            renderHosted(MassBalanceOwnFiguresView(registration: "T-EST1", onDone: {}),
+                         services: services, size: CGSize(width: 820, height: 1_180))
+        }
+        XCTAssertLessThan(used, Self.budget, "the own figures form used \(used / 1_024) KB of stack")
+        XCTAssertGreaterThan(used, 64 * 1_024, "the form's body ran in the measure: \(used / 1_024) KB")
+    }
+
+    /// The flight's page after the flight, with the sheet kept at START and a fee to answer: the close-out, FLY's
+    /// line and PLAN AND PREPARE.
+    func testTheFlightsPageWithAKeptSheetAndAFeeRendersWithinHalfTheDeviceStack() {
+        let services = makeServices()
+        let basis = ownFiguresSetUp(services.appState)
+        let start = Date().addingTimeInterval(-7_200)
+        var flight = Flight(airplane: "T-EST1", aircraftRegistration: "T-EST1", aircraftType: "TEST",
+                            startTime: start, stopTime: start.addingTimeInterval(3_600))
+        flight.landingTime = start.addingTimeInterval(3_500)
+        let result = MassBalanceCalculator.compute(data: basis.data, empty: basis.empty, load: Self.heavyLoad, isConfirmed: true)
+        flight.massBalance = FlightMassBalance(registration: "T-EST1", load: Self.heavyLoad, data: basis.data, empty: basis.empty,
+                                               isPilots: true, isConfirmed: true, result: result, sheetAt: start, keptAt: start)
+        services.appState.flights = [flight]
+        var thread = services.threadManager.createThread(from: nil, routeLabel: "LSZQ → LFSB", aircraftRegistration: "T-EST1")
+        thread.state = .closeOut
+        thread.flightId = flight.id
+        thread.tasks = [ThreadTask(key: .massAndBalance, kind: .check, state: .done, completedAt: start),
+                        ThreadTask(key: .feesPaid, subject: "LFSB", kind: .check, state: .pending),
+                        ThreadTask(key: .logbookEntry, kind: .check, state: .pending)]
+        if let index = services.threadManager.threads.firstIndex(where: { $0.id == thread.id }) {
+            services.threadManager.threads[index] = thread
+        } else {
+            services.threadManager.threads.append(thread)
+        }
+        let used = StackProbe.bytesUsed {
+            render(FlightThreadView(threadId: thread.id).environment(\.horizontalSizeClass, .regular),
+                   services: services, size: CGSize(width: 820, height: 1_180))
+        }
+        XCTAssertLessThan(used, Self.budget, "the flight's page used \(used / 1_024) KB of stack")
+    }
+
     private static func debriefedFlight(start: Date) -> Flight {
         var flight = Flight(airplane: "F-HVXA", aircraftRegistration: "F-HVXA", aircraftType: "WT9",
                             startTime: start, stopTime: start.addingTimeInterval(3_600))
@@ -410,6 +497,47 @@ final class ViewStackBudgetTests: XCTestCase {
         appState.settings.stepByStepHighlighting = stepByStep
         appState.startFlight(withAircraft: "F-HVXA", aircraftRegistration: "F-HVXA", aircraftType: "WT9")
         addTeardownBlock { @MainActor in appState.cancelFlight() }
+    }
+
+    /// A sheet's first layout in a window of the host app: `ImageRenderer` can't host a `NavigationStack` with its
+    /// toolbar (it traps, "no current update to enqueue action to"). The window is taken down afterwards.
+    private func renderHosted<V: View>(_ view: V, services: Services, size: CGSize) {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+            return XCTFail("the test host has no window scene")
+        }
+        let controller = UIHostingController(rootView: AnyView(environment(view, services: services)
+            .environment(\.horizontalSizeClass, .regular)))
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(origin: .zero, size: size)
+        window.rootViewController = controller
+        window.isHidden = false
+        controller.view.frame = window.bounds
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+
+    private func environment<V: View>(_ view: V, services: Services,
+                                      companion: CompanionConnectivityManager = .shared) -> some View {
+        view
+            .environment(services.appState)
+            .environment(\.cockpitTheme, CockpitTheme.resolve(.day))
+            .environmentObject(services.locationManager)
+            .environmentObject(services.offlineMapManager)
+            .environmentObject(services.flightPlanManager)
+            .environmentObject(services.airportDataService)
+            .environmentObject(services.aircraftDataService)
+            .environmentObject(services.openAIPCacheManager)
+            .environmentObject(services.openAIPDataService)
+            .environmentObject(services.dataStatusManager)
+            .environmentObject(services.flightEventDetector)
+            .environmentObject(services.aviationWeatherService)
+            .environmentObject(services.threadManager)
+            .environmentObject(services.windDataService)
+            .environmentObject(services.windsAloftService)
+            .environmentObject(services.subscriptionManager)
+            .environmentObject(companion)
     }
 
     /// One render of `view` at `size`, body and layout, as the app's first frame does. `ImageRenderer`

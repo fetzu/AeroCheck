@@ -2141,6 +2141,9 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
 
         Self.apply(command, appState: appState, flightPlanManager: flightPlanManager,
                    airports: airportDataService, radio: cockpitRadio)
+        // The phone sees what its tap did at link speed, not at the next 1 s tick: until then its CHECK still
+        // named the item just ticked, and a second tap ticked the next one unread. (review ST11-02)
+        sendChecklistSnapshot()
     }
 
     /// What a command does on the master once it is allowed: the iPad's own action, as a tap there
@@ -2209,6 +2212,17 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         // The phone's DEFER and its deferred list do exactly what the iPad's do. (v6.0 review, decision 2)
         case .deferChecklistItem:
             appState?.deferHighlightedItem()
+
+        // The same two, bound to the item the phone showed: nothing if the iPad has moved on. (review ST11-02)
+        case .checkChecklistItem(let phaseRawValue, let index):
+            guard let appState, appState.currentPhase.rawValue == phaseRawValue,
+                  appState.getHighlightedItem(for: appState.currentPhase) == index else { return }
+            apply(.advanceChecklistItem, appState: appState, flightPlanManager: flightPlanManager)
+
+        case .deferChecklistItemAt(let phaseRawValue, let index):
+            guard let appState, appState.currentPhase.rawValue == phaseRawValue,
+                  appState.getHighlightedItem(for: appState.currentPhase) == index else { return }
+            appState.deferHighlightedItem()
 
         case .checkDeferredItem(let phaseRawValue, let itemId):
             if let phase = ChecklistPhase(rawValue: phaseRawValue) {
@@ -2454,7 +2468,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
                                     landingCheckSettled: appState.landingCheckSettled)
             },
             supportsFlightCues: true,
-            offersNewCircuit: appState.offersNewCircuit
+            offersNewCircuit: appState.offersNewCircuit,
+            supportsItemBoundCheck: true
         )
     }
 

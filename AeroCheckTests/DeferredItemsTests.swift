@@ -495,4 +495,82 @@ final class DeferredItemsTests: XCTestCase {
         XCTAssertTrue(restoredOld.deferredChecks.isEmpty)
         restoredOld.isFlightActive = false
     }
+
+    // MARK: - The phone's CHECK and DEFER (review ST11-02)
+
+    /// The phone's CHECK names the item its snapshot showed: a second tap before the next snapshot, or one crossing
+    /// a tap on the iPad, ticks nothing. The bare command ticked whatever the iPad had highlighted when it came: an
+    /// item nobody read, shown done on both devices.
+    func testThePhonesCheckTicksTheItemItShowedOrNothing() throws {
+        let appState = flight()
+        let plans = makeTestPlanManager()
+        let shown = CompanionConnectivityManager.checklistSnapshot(of: appState, mayStreamItemText: true)
+        XCTAssertTrue(shown.supportsItemBoundCheck)
+        XCTAssertGreaterThan(shown.visibleCount, 3)
+        let tap = CompanionFlightView.checkCommand(for: shown)
+        CompanionConnectivityManager.apply(tap, appState: appState, flightPlanManager: plans)
+        XCTAssertEqual(appState.getHighlightedItem(for: appState.currentPhase), shown.highlightedIndex + 1, "the item shown")
+        CompanionConnectivityManager.apply(tap, appState: appState, flightPlanManager: plans)
+        XCTAssertEqual(appState.getHighlightedItem(for: appState.currentPhase), shown.highlightedIndex + 1,
+                       "the same tap again, before the next snapshot: nothing")
+
+        let defer_ = CompanionFlightView.deferCommand(for: shown)
+        CompanionConnectivityManager.apply(defer_, appState: appState, flightPlanManager: plans)
+        XCTAssertEqual(appState.deferredItems[appState.currentPhase] ?? [], [], "DEFER of the item already passed: nothing")
+        let next = CompanionConnectivityManager.checklistSnapshot(of: appState, mayStreamItemText: true)
+        CompanionConnectivityManager.apply(CompanionFlightView.deferCommand(for: next), appState: appState, flightPlanManager: plans)
+        XCTAssertEqual(appState.deferredItems[appState.currentPhase]?.count, 1, "DEFER of the item shown")
+
+        let wrongPhase = CompanionCommand.checkChecklistItem(phaseRawValue: ChecklistPhase.cruise.rawValue,
+                                                             index: appState.getHighlightedItem(for: appState.currentPhase))
+        let before = appState.getHighlightedItem(for: appState.currentPhase)
+        CompanionConnectivityManager.apply(wrongPhase, appState: appState, flightPlanManager: plans)
+        XCTAssertEqual(appState.getHighlightedItem(for: appState.currentPhase), before, "another phase: nothing")
+        appState.isFlightActive = false
+    }
+
+    /// An iPad before 6.11.1 sends no `supportsItemBoundCheck`: the phone sends it the bare commands it knows.
+    func testAnOlderIPadGetsTheBareCommands() throws {
+        let appState = flight()
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(
+            CompanionConnectivityManager.checklistSnapshot(of: appState, mayStreamItemText: true))) as? [String: Any])
+        json.removeValue(forKey: "supportsItemBoundCheck")
+        let old = try JSONDecoder().decode(CompanionChecklistSnapshot.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertFalse(old.supportsItemBoundCheck)
+        guard case .advanceChecklistItem = CompanionFlightView.checkCommand(for: old) else { return XCTFail("bare CHECK") }
+        guard case .deferChecklistItem = CompanionFlightView.deferCommand(for: old) else { return XCTFail("bare DEFER") }
+        appState.isFlightActive = false
+    }
+
+    // MARK: - The deferred list under the thumb (review UX11-69)
+
+    /// A CHECK in the deferred list taken back with a second tap: the item back on the list where it was, the phase's
+    /// colour as before. A double touch in turbulence checked the next row unread, with no way back.
+    func testADeferredItemCheckedByMistakeCanBeReopened() throws {
+        let appState = flight()
+        let phase = appState.currentPhase
+        let ids = items(appState, phase).prefix(3).map(\.id)
+        for _ in 0..<3 { appState.deferHighlightedItem() }
+        XCTAssertEqual(appState.deferredItems[phase], Array(ids))
+        let check = try XCTUnwrap(appState.checkDeferredItem(ids[1], in: phase))
+        XCTAssertEqual(appState.deferredItems[phase], [ids[0], ids[2]])
+        appState.reopenDeferredItem(check)
+        XCTAssertEqual(appState.deferredItems[phase], Array(ids), "back where it was")
+        XCTAssertNil(appState.checkDeferredItem("not deferred", in: phase), "nothing to take back")
+    }
+
+    /// The list keeps every row it has shown in its place: one checked stays (ticked) where it was, so the next
+    /// row's CHECK never slides under the thumb; new rows come after.
+    func testTheDeferredListKeepsACheckedRowInItsPlace() {
+        func row(_ id: String) -> DeferredItemsList.Row {
+            .init(id: id, item: ChecklistItem(number: nil, challenge: id, response: "", isHeader: false))
+        }
+        let open = [DeferredItemsList.Group(phaseRawValue: 3, title: "TAXI", items: [row("a"), row("b"), row("c")])]
+        let afterA = [DeferredItemsList.Group(phaseRawValue: 3, title: "TAXI", items: [row("b"), row("c")])]
+        let merged = DeferredItemsList.merge(seen: open, live: afterA)
+        XCTAssertEqual(merged.flatMap { $0.items.map(\.id) }, ["a", "b", "c"], "a stays first")
+        let more = DeferredItemsList.merge(seen: merged, live: afterA + [.init(phaseRawValue: 1, title: "PRE", items: [row("p")])])
+        XCTAssertEqual(more.map(\.phaseRawValue), [1, 3], "a new group in its phase's place")
+        XCTAssertEqual(more.flatMap { $0.items.map(\.id) }, ["p", "a", "b", "c"])
+    }
 }

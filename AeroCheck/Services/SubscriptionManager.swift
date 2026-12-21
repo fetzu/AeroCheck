@@ -1115,18 +1115,22 @@ enum SubscriptionStatus: Equatable {
         return false
     }
 
-    var displayText: String {
+    /// In the app's language, the date too: these four were bare English on the French and German
+    /// pages, the paywall's included. (review UX11-32)
+    var displayText: String { displayText() }
+
+    func displayText(language: String = AppLanguage.current) -> String {
         switch self {
         case .unknown:
-            return "Checking subscription..."
+            return L10n.Subscription.statusChecking
         case .notSubscribed:
-            return "Not subscribed"
+            return L10n.Subscription.statusNotSubscribed
         case .subscribed(let expiresAt, _):
-            let formatter = DateFormatter()
-            formatter.dateStyle = .medium
-            return "Subscribed until \(formatter.string(from: expiresAt))"
+            let day = expiresAt.formatted(Date.FormatStyle(date: .long, time: .omitted)
+                .locale(Locale(identifier: language)))
+            return L10n.Subscription.statusSubscribedUntil(day)
         case .lifetime:
-            return "Lifetime access"
+            return L10n.Subscription.statusLifetime
         }
     }
 

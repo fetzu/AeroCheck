@@ -101,7 +101,7 @@ struct WaypointEditorSheet: View {
                     }
 
                     // Mini map preview
-                    if let lat = Double(latitudeString), let lon = Double(longitudeString) {
+                    if let lat = CoordinateEntry.degrees(latitudeString), let lon = CoordinateEntry.degrees(longitudeString) {
                         MiniMapPreview(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon))
                             .frame(height: 150)
                             .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -315,8 +315,8 @@ struct WaypointEditorSheet: View {
             .sheet(isPresented: $showingMapPicker) {
                 CoordinatePickerView(
                     initialCoordinate: CLLocationCoordinate2D(
-                        latitude: Double(latitudeString) ?? 47.0,
-                        longitude: Double(longitudeString) ?? 7.0
+                        latitude: CoordinateEntry.degrees(latitudeString) ?? 47.0,
+                        longitude: CoordinateEntry.degrees(longitudeString) ?? 7.0
                     )
                 ) { coordinate in
                     latitudeString = String(format: "%.6f", coordinate.latitude)
@@ -373,8 +373,8 @@ struct WaypointEditorSheet: View {
     }
 
     private func fetchGroundElevation() async {
-        guard let lat = Double(latitudeString),
-              let lon = Double(longitudeString) else {
+        guard let lat = CoordinateEntry.degrees(latitudeString),
+              let lon = CoordinateEntry.degrees(longitudeString) else {
             groundElevationMeters = nil
             return
         }
@@ -409,8 +409,8 @@ struct WaypointEditorSheet: View {
         // value silently produced a waypoint that persisted, synced to iCloud, and exported as the
         // literal string `nan` into the GPX/XLSX/PDF handed to a Dynon/Garmin. Both file-import
         // paths validated these exact fields; the editor — the far likelier source — did not.
-        guard let lat = Double(latitudeString),
-              let lon = Double(longitudeString),
+        guard let lat = CoordinateEntry.degrees(latitudeString),
+              let lon = CoordinateEntry.degrees(longitudeString),
               GeoValidation.isValidLatLon(lat, lon) else {
             invalidFieldMessage = L10n.Nav.invalidCoordinatesMessage
             showingInvalidValue = true
@@ -702,5 +702,16 @@ private struct InvalidValueAlert: ViewModifier {
         } message: {
             Text(message)
         }
+    }
+}
+
+/// A latitude or a longitude as typed: "46.5" or "46,5". A French-region keyboard's decimal pad has a comma and no
+/// dot, so "46,5" read as nothing: Done refused "invalid coordinates", and the map picker opened at 47, 7. The
+/// fuel, fee, cost, mass and plan boxes already took the comma. (review ST11-40)
+enum CoordinateEntry {
+    static func degrees(_ text: String) -> Double? {
+        let cleaned = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        guard !cleaned.isEmpty, let value = Double(cleaned), value.isFinite else { return nil }
+        return value
     }
 }

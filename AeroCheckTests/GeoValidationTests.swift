@@ -43,4 +43,16 @@ final class GeoValidationTests: XCTestCase {
         XCTAssertNil(GeoValidation.finite(.infinity))
         XCTAssertNil(GeoValidation.finite(nil))
     }
+
+    /// The waypoint editor reads a decimal comma, the only separator a French-region decimal pad has: "46,5" read as
+    /// nothing and Done refused "invalid coordinates". (review ST11-40)
+    func testTheWaypointEditorReadsADecimalComma() {
+        XCTAssertEqual(CoordinateEntry.degrees("46,5"), 46.5)
+        XCTAssertEqual(CoordinateEntry.degrees(" 7.0283 "), 7.0283)
+        XCTAssertEqual(CoordinateEntry.degrees("-0,25"), -0.25)
+        XCTAssertNil(CoordinateEntry.degrees(""))
+        XCTAssertNil(CoordinateEntry.degrees("46,5,1"))
+        XCTAssertNil(CoordinateEntry.degrees("inf"))
+        XCTAssertNil(CoordinateEntry.degrees("nan"))
+    }
 }

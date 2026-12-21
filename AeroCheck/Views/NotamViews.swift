@@ -16,13 +16,20 @@ struct NotamListSection: View {
 
     private var now: Date { FlightClock.now }
     private var listed: [String] { countries.filter(service.hasList) }
-    private var withoutList: [String] { service.index == nil ? [] : countries.filter { !service.hasList($0) } }
+    /// Listed by the server, file not here: "not downloaded yet", with the refresh above. (review ST11-31)
+    private var missing: [String] { countries.filter(service.isListedButMissing) }
+    /// The countries the server has no list for.
+    private var withoutList: [String] {
+        service.index == nil ? [] : countries.filter { !service.hasList($0) && !service.isListedButMissing($0) }
+    }
 
     var body: some View {
         let sorted = service.sorted(for: flight, countries: countries)
         let copy = service.copyState(countries: countries)
         VStack(alignment: .leading, spacing: 8) {
-            if service.index == nil || !listed.isEmpty {
+            // The head, with its refresh and "Couldn't refresh", whenever there is something to refresh: a country
+            // whose file didn't come down included. With every country of the route in that state, it was not drawn.
+            if service.index == nil || !listed.isEmpty || !missing.isEmpty {
                 head(copy)
                 if service.index == nil {
                     plainLine(L10n.Notams.notLoaded)
@@ -54,6 +61,9 @@ struct NotamListSection: View {
             ForEach(listed.filter { service.note(for: $0) != nil }, id: \.self) { country in
                 hint(service.note(for: country) ?? "")
                     .accessibilityIdentifier("notams.note.\(country)")
+            }
+            ForEach(missing, id: \.self) { country in
+                missingRow(country)
             }
             ForEach(withoutList, id: \.self) { country in
                 noListRow(country)
@@ -144,6 +154,18 @@ struct NotamListSection: View {
     }
 
     /// "Austria. No list here. Too many of its NOTAMs don't reach us.", dashed around.
+    private func missingRow(_ country: String) -> some View {
+        (Text(OpenAIPConfig.countryName(for: country) + ". ").bold() + Text(L10n.Notams.notDownloaded))
+            .scaledFont(size: 13, relativeTo: .footnote)
+            .foregroundColor(.aviationAmber)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 7)
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.aviationAmber.opacity(0.7), lineWidth: 1))
+            .accessibilityIdentifier("notams.missing.\(country)")
+    }
+
     private func noListRow(_ country: String) -> some View {
         (Text(OpenAIPConfig.countryName(for: country) + ". ").bold() + Text(L10n.Notams.noListHere))
             .scaledFont(size: 13, relativeTo: .footnote)

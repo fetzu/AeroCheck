@@ -71,6 +71,19 @@ final class NotamServiceTests: XCTestCase {
         XCTAssertFalse(s.hasList("CH"), "the country is left out of the index")
     }
 
+    /// A country the index lists whose file didn't come down is "not downloaded yet", never "No list here", and the
+    /// block keeps its refresh. It read as a country with no NOTAM list. (review ST11-31)
+    func testAListedCountryWhoseFileDidNotComeDownIsMissingNotWithoutAList() async {
+        publish(ch: [notam("1")])
+        server["ch.json"] = nil
+        let s = service()
+        await s.refreshIfNeeded(countries: ["CH"], onGround: true)
+        XCTAssertNotNil(s.index)
+        XCTAssertFalse(s.hasList("CH"))
+        XCTAssertTrue(s.isListedButMissing("CH"))
+        XCTAssertFalse(s.isListedButMissing("AT"), "the server has no list for Austria")
+    }
+
     func testAFileNameIsOnePlainNameAsTheServerWritesThem() {
         for good in ["ch.json", "gb.json", "x-1.json"] { XCTAssertTrue(NotamIndex.Country.isFileName(good), good) }
         for bad in ["../settings.json", "a/b.json", ".json", "ch.txt", "ch", "../../x.json", "%2e%2e.json",

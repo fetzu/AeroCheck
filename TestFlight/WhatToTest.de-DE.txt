@@ -9,5 +9,6 @@ Zum Ausprobieren:
 - Die App während eines Flugs mit abgehakten Punkten wegwischen und wieder öffnen: dieselbe Liste, dieselben Haken, die GPS-Aufzeichnung nach wenigen Sekunden wieder da.
 - Ein Flug, der länger als einen Tag offen blieb, wird jetzt beim nächsten Öffnen der App im Flugbuch gespeichert, und die App sagt es.
 - Im Cockpit oben auf GPS tippen: das Fenster ist vom Kniebrett aus lesbar.
+- Masse und Schwerpunkt des WT9 kommen jetzt mit der App: Das Ladeblatt von F-HVXA funktioniert ohne Verbindung, auch beim ersten Start.
 
 Senden Sie, was Ihnen auffällt, aus der TestFlight-App: ein Bildschirmfoto mit einer Zeile Text geht am schnellsten.

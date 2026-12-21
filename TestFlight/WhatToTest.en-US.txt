@@ -9,5 +9,6 @@ What to try:
 - Swipe the app away in a flight with items ticked, then open it: the same list, the same ticks, GPS recording again within seconds.
 - A flight left open for more than a day is now saved to the Logbook when you next open the app, and the app says so.
 - Tap GPS in the Cockpit's header: the drawer is readable from the kneeboard.
+- The WT9's mass and balance now comes with the app: F-HVXA's sheet works with no connection, even on a first launch.
 
 Send what you notice from the TestFlight app: a screenshot with a line of text is the quickest way.

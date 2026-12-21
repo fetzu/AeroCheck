@@ -9,5 +9,6 @@
 - Fermez l'app en balayant pendant un vol avec des éléments cochés, puis rouvrez-la : la même liste, les mêmes coches, l'enregistrement GPS repris en quelques secondes.
 - Un vol resté ouvert plus d'un jour est maintenant enregistré dans le carnet de vol à la réouverture de l'app, qui le dit.
 - Touchez GPS dans l'en-tête du Cockpit : le panneau se lit depuis la planchette.
+- Les données de masse et centrage du WT9 viennent maintenant avec l'app : le devis de F-HVXA fonctionne sans connexion, même au premier lancement.
 
 Envoyez ce que vous remarquez depuis l'app TestFlight : une capture d'écran avec une ligne de texte, c'est le plus rapide.

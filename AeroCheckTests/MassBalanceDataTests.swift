@@ -52,7 +52,7 @@ final class MassBalanceDataTests: XCTestCase {
 
     /// A service whose server answers the list and each registration's file from `files` (path?reg → body).
     private func service(list: @escaping () -> String, files: @escaping (String) -> (Int, String),
-                         gating: Gating? = nil) -> (AircraftDataService, Routed) {
+                         gating: Gating? = nil, bundled: AircraftMassBalance? = nil) -> (AircraftDataService, Routed) {
         let http = Routed { request in
             let url = request.url!
             if url.path.hasSuffix("/aircraft/available") { return (200, list()) }
@@ -63,7 +63,8 @@ final class MassBalanceDataTests: XCTestCase {
             }
             return (404, "{}")
         }
-        return (makeTestAircraftDataService(subscriptionManager: gating ?? Gating(), httpClient: http), http)
+        return (makeTestAircraftDataService(subscriptionManager: gating ?? Gating(), httpClient: http,
+                                            bundledMassBalance: bundled), http)
     }
 
     private func massBalanceRequests(_ http: Routed) -> [String] {
@@ -129,6 +130,56 @@ final class MassBalanceDataTests: XCTestCase {
             let (service, _) = service(list: { self.list(free: 2, premium: nil) }, files: { _ in (200, wrong) })
             await service.fetchAvailableAircraft()
             XCTAssertNil(service.massBalance(forRegistration: "F-HVXA"), "not this registration's: not kept, not used")
+        }
+    }
+
+    // MARK: - The WT9's file in the app (6.11.1)
+
+    func testTheAppShipsTheWT9sFileAndUsesItByDefault() {
+        let shipped = AircraftDataService.loadBundledMassBalance()
+        XCTAssertEqual(shipped?.aircraftId, "wt9-dynamic")
+        XCTAssertEqual(shipped?.registration, "F-HVXA")
+        XCTAssertEqual(shipped?.isUsable, true, "a file this build can compute with")
+        let service = AircraftDataService(subscriptionManager: Gating(),
+                                          cacheDirectory: makeTestDirectory().appendingPathComponent("Checklists", isDirectory: true),
+                                          publishToWidget: { _ in })
+        XCTAssertEqual(service.massBalance(forRegistration: "f-hvxa"), shipped, "a first launch offline has the WT9's figures")
+    }
+
+    func testTheBundledFileServesItsOwnRegistrationOnlyAndBeforeAnyList() {
+        let (service, _) = service(list: { self.list(free: 2, premium: 5) }, files: { _ in (404, "{}") },
+                                   bundled: data(file("wt9-dynamic", "F-HVXA", revision: 2)))
+        XCTAssertEqual(service.massBalance(forRegistration: "F-HVXA")?.revision, 2, "no list yet, no download")
+        XCTAssertNil(service.massBalance(forRegistration: "HB-KFI"), "the WT9's file is no one else's")
+    }
+
+    func testTheAPIsCopyReplacesTheBundledOneAtTheSameOrAHigherRevision() async {
+        for (shipped, served, expected) in [(2, 3, 3), (2, 2, 2), (4, 3, 4)] {
+            let (service, _) = service(list: { self.list(free: served, premium: nil) },
+                                       files: { _ in (200, self.file("wt9-dynamic", "F-HVXA", revision: served, emptyDate: "2026-06-01")) },
+                                       bundled: data(file("wt9-dynamic", "F-HVXA", revision: shipped)))
+            await service.fetchAvailableAircraft()
+            XCTAssertEqual(service.massBalance(forRegistration: "F-HVXA")?.revision, expected,
+                           "bundled r\(shipped), served r\(served)")
+            if shipped <= served {
+                XCTAssertEqual(service.massBalance(forRegistration: "F-HVXA")?.empty?.date, "2026-06-01", "the API's copy, not the bundle's")
+            }
+        }
+    }
+
+    func testAFileWithdrawnFromTheListWithdrawsTheBundledOneToo() async {
+        let (service, _) = service(list: { self.list(free: nil, premium: nil) }, files: { _ in (404, "{}") },
+                                   bundled: data(file("wt9-dynamic", "F-HVXA")))
+        await service.fetchAvailableAircraft()
+        XCTAssertNil(service.massBalance(forRegistration: "F-HVXA"), "the list names F-HVXA with no revision: no data")
+    }
+
+    func testABundledFileOfAnotherAircraftOrUnusableIsNeverUsed() {
+        let newerSchema = file("wt9-dynamic", "F-HVXA").replacingOccurrences(of: #""schema":1"#, with: #""schema":2"#)
+        for wrong in [file("wt9-dynamic", "F-OTHER"), newerSchema] {
+            let (service, _) = service(list: { self.list(free: 2, premium: nil) }, files: { _ in (404, "{}") },
+                                       bundled: data(wrong))
+            XCTAssertNil(service.massBalance(forRegistration: "F-HVXA"))
         }
     }
 

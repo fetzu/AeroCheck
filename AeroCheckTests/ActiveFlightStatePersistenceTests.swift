@@ -277,6 +277,66 @@ final class ActiveFlightStatePersistenceTests: XCTestCase {
         source.isFlightActive = false
     }
 
+    /// Rewrites the checkpoint on this device as if it were written `age` ago.
+    private func ageCheckpoint(by age: TimeInterval) throws {
+        let url = datastore.activeFlightStateURL
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        object["savedAt"] = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-age))
+        try DataPersistenceManager.writeActiveFlightStateData(
+            try JSONSerialization.data(withJSONObject: object), to: url)
+    }
+
+    /// A checkpoint more than a day old at launch: its flight goes to the logbook, ended at its last recorded point,
+    /// and the pilot is told once. It was deleted with its whole track, and nothing said so (the author's decision
+    /// d8). The selection is left alone. (review ST11-07)
+    func testADayOldCheckpointIsSavedToTheLogbookNotDeleted() throws {
+        let source = launch()
+        startWT9Flight(on: source)
+        let start = Date().addingTimeInterval(-50 * 3600)
+        source.currentFlight?.startTime = start
+        let last = start.addingTimeInterval(40 * 60)
+        for i in 0..<30 {
+            let time = start.addingTimeInterval(Double(i) * 80)
+            source.addGPSPoint(GPSPoint(latitude: 47.0 + Double(i) * 0.001, longitude: 8.0, altitude: 1500,
+                                        timestamp: i == 29 ? last : time, speed: 50, course: 90))
+        }
+        source.saveActiveFlightState()
+        let flightId = try XCTUnwrap(source.currentFlight?.id)
+        source.isFlightActive = false
+        try ageCheckpoint(by: 49 * 3600)
+
+        let relaunched = launch()
+        XCTAssertFalse(relaunched.isFlightActive, "A day-old flight is not resumed")
+        XCTAssertFalse(hasCheckpoint, "The checkpoint goes once the flight is written")
+        let saved = try XCTUnwrap(datastore.loadFlights().first { $0.id == flightId }, "The flight is in the logbook")
+        XCTAssertEqual(saved.gpsTrack.count, 30, "with its whole track")
+        XCTAssertEqual(try XCTUnwrap(saved.stopTime).timeIntervalSince1970, last.timeIntervalSince1970, accuracy: 1,
+                       "ended at its last recorded point, not at the launch")
+        XCTAssertNotNil(relaunched.dayOldFlightSavedNotice, "and the pilot is told")
+        XCTAssertNil(relaunched.flightSaveError)
+
+        // Said once: the next launch finds nothing.
+        let again = launch()
+        XCTAssertNil(again.dayOldFlightSavedNotice)
+        XCTAssertEqual(datastore.loadFlights().filter { $0.id == flightId }.count, 1, "and saves it once")
+    }
+
+    /// A checkpoint under a day old still resumes. (review ST11-07)
+    func testACheckpointUnderADayOldStillResumes() throws {
+        let source = launch()
+        startWT9Flight(on: source)
+        source.addGPSPoint(makePoint(47.0, 8.0))
+        source.saveActiveFlightState()
+        source.isFlightActive = false
+        try ageCheckpoint(by: 23 * 3600)
+
+        let relaunched = launch()
+        XCTAssertTrue(relaunched.isFlightActive)
+        XCTAssertNil(relaunched.dayOldFlightSavedNotice)
+        relaunched.clearActiveFlightState()
+        relaunched.isFlightActive = false
+    }
+
     /// An unreadable / wrong-schema snapshot is discarded, not crashed on. (ARCH-08)
     func testCorruptSnapshotIsDiscardedSafely() throws {
         let url = datastore.activeFlightStateURL

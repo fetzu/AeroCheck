@@ -432,6 +432,52 @@
         }
       }
     },
+    "alert.dayOldFlightSaved.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Flug vom %@ wurde nie beendet. Er ist jetzt im Flugbuch, mit seinem Flugweg bis zum letzten aufgezeichneten Punkt. Prüfen Sie dort seine Zeiten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flight of %@ was never ended. It is now in the Logbook, with its track up to the last point recorded. Check its times there."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le vol du %@ n'a jamais été terminé. Il est maintenant dans le carnet de vol, avec sa trace jusqu'au dernier point enregistré. Vérifiez-y ses heures."
+          }
+        }
+      }
+    },
+    "alert.dayOldFlightSaved.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flug im Flugbuch gespeichert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flight Saved to the Logbook"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vol enregistré dans le carnet de vol"
+          }
+        }
+      }
+    },
     "Border crossing: %@": {
       "localizations": {
         "de": {

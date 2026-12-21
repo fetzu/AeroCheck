@@ -811,11 +811,23 @@ class AircraftDataService: ObservableObject {
 
     /// Clears all premium (non-free) cached checklists
     /// Called when subscription expires and grace period ends
+    ///
+    /// Every file of every premium aircraft, all languages: checklists are cached as
+    /// `"<id>_<language>.json"`, and the bare id cleared only `"<id>.json"` (rarely there) and the
+    /// mass and balance file, so every language shown stayed on disk after Pro ended. (review SEC11-14)
     func clearPremiumCaches() {
         AppLog.aircraftData.debugLine("Clearing premium cached checklists")
+        let files = (try? fileManager.contentsOfDirectory(atPath: cacheDirectory.path)) ?? []
+        var removed = 0
         for aircraft in availableAircraft where !aircraft.isFree {
             clearCache(for: aircraft.id)
+            guard AircraftRegistrationToken.isWellFormed(aircraft.id) else { continue }
+            let prefix = "\(aircraft.id)_"
+            for name in files where name.hasPrefix(prefix) && name.hasSuffix(".json") {
+                if (try? fileManager.removeItem(at: cacheDirectory.appendingPathComponent(name))) != nil { removed += 1 }
+            }
         }
+        AppLog.aircraftData.debugLine("Cleared \(removed) premium language file(s)")
     }
 
     /// Checks and clears premium caches if subscription is no longer valid

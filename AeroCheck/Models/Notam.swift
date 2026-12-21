@@ -60,6 +60,11 @@ struct NotamIndex: Decodable, Equatable {
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             file = try c.decode(String.self, forKey: .file)
+            // One plain file name, or the country is left out of the index: the name becomes a path on
+            // the device, and "../settings.json" wrote over the pilot's settings. (review SEC11-07)
+            guard Self.isFileName(file) else {
+                throw DecodingError.dataCorruptedError(forKey: .file, in: c, debugDescription: "not a plain file name")
+            }
             count = try? c.decodeIfPresent(Int.self, forKey: .count)
             updatedUtc = (try? c.decodeIfPresent(String.self, forKey: .updatedUtc)).flatMap { $0 }.flatMap(NotamTime.date)
             note = (try? c.decodeIfPresent(Note.self, forKey: .note)).flatMap { $0 }
@@ -67,6 +72,14 @@ struct NotamIndex: Decodable, Equatable {
         }
 
         private enum CodingKeys: String, CodingKey { case file, count, updatedUtc, note, source }
+
+        /// A country file's name as the server writes them ("ch.json"): ASCII letters, digits and hyphens,
+        /// then ".json", 64 characters at most. As the Atlas's regions (`PilotMapRegion.isFileName`).
+        static func isFileName(_ name: String) -> Bool {
+            let stem = name.dropLast(5)
+            return name.hasSuffix(".json") && name.count <= 64 && !stem.isEmpty
+                && stem.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
+        }
     }
 
     let v: Int

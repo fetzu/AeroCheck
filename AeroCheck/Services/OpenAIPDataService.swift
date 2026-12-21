@@ -84,8 +84,6 @@ class OpenAIPDataService: ObservableObject {
     private var streamingCache: StreamingCTRCache?
     private var lastStreamingFetchAttempt: Date?
     private var consecutiveStreamingErrors: Int = 0
-    /// OpenAIP refused the position search (403) this session: the country lists answer from then on.
-    private var positionSearchRefused = false
     /// Each country's CTRs, fetched once a session: a CTR doesn't move during a flight.
     private var countryCTRs: [String: [Airspace]] = [:]
 
@@ -679,24 +677,6 @@ class OpenAIPDataService: ObservableObject {
         await performStreamingFetch(from: coordinate)
     }
 
-    /// The CTRs-near-me request.
-    ///
-    /// The position is rounded to 2 decimals (about 1 km). It is the aircraft's live position, sent
-    /// to a third party once a minute at most while no airspace data is downloaded, and it went at
-    /// full precision. The query covers 20 NM around it and distances are worked out on the device
-    /// from the precise fix, so a kilometre changes nothing the pilot sees.
-    nonisolated static func streamingCTRRequest(near coordinate: CLLocationCoordinate2D) -> URLRequest? {
-        let position = String(format: "%.2f,%.2f", coordinate.latitude, coordinate.longitude)
-        let urlString = "\(OpenAIPConfig.coreAPIBaseURL)/airspaces?pos=\(position)&dist=\(OpenAIPConfig.streamingFetchRadiusMeters)&type=4&limit=\(OpenAIPConfig.streamingFetchLimit)"
-        guard let url = URL(string: urlString) else { return nil }
-
-        var request = URLRequest(url: url)
-        request.setValue(OpenAIPConfig.apiKey, forHTTPHeaderField: OpenAIPConfig.apiKeyHeader)
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.timeoutInterval = OpenAIPConfig.streamingRequestTimeout
-        return request
-    }
-
     /// A country's CTRs, one page: since 31 Oct 2026 OpenAIP's firewall refuses position searches (403) and answers
     /// country ones. France, the largest near home, is 92 CTRs in 540 KB.
     nonisolated static func streamingCTRRequest(country: String) -> URLRequest? {
@@ -728,11 +708,19 @@ class OpenAIPDataService: ObservableObject {
             .map(\.0)
     }
 
+    /// The countries whose CTRs the streaming fetch asks for: those within the search radius, found on the
+    /// device. The position never leaves it (privacy policy 3.4, as `NearestAerodrome`): the position search
+    /// OpenAIP has refused since 31 Oct 2026 went first at every launch, with the position to about 1 km and
+    /// the key, for nothing. (review SEC11-29)
+    static func streamingCountries(near coordinate: CLLocationCoordinate2D) -> [String] {
+        let radiusNM = Double(OpenAIPConfig.streamingFetchRadiusMeters) / 1852
+        return CountryBoundaries.shared.countries(near: coordinate, bufferNm: radiusNM).sorted()
+    }
+
     /// The CTRs near `coordinate` from the country lists: the countries within the search radius, each fetched once.
     /// Nil when one of them can't be had.
     private func fetchCTRsByCountry(near coordinate: CLLocationCoordinate2D) async -> [Airspace]? {
-        let radiusNM = Double(OpenAIPConfig.streamingFetchRadiusMeters) / 1852
-        let countries = CountryBoundaries.shared.countries(near: coordinate, bufferNm: radiusNM).sorted()
+        let countries = Self.streamingCountries(near: coordinate)
         for country in countries where countryCTRs[country] == nil {
             guard let request = Self.streamingCTRRequest(country: country) else { return nil }
             do {
@@ -751,73 +739,14 @@ class OpenAIPDataService: ObservableObject {
         return Self.nearbyCTRs(countries.flatMap { countryCTRs[$0] ?? [] }, to: coordinate)
     }
 
-    /// Perform the actual API call to fetch nearby CTRs
+    /// Fetch the CTRs near the aircraft, by country: the position stays on the device. (review SEC11-29)
     private func performStreamingFetch(from coordinate: CLLocationCoordinate2D) async {
-        guard let request = Self.streamingCTRRequest(near: coordinate) else { return }
-
         isStreamingFetchInProgress = true
         lastStreamingFetchAttempt = Date()
-
-        if positionSearchRefused {
-            await performCountryFetch(from: coordinate)
-            return
-        }
-
-        do {
-            // S9-26: through ExternalRequest, like every other request carrying the OpenAIP key, for
-            // the cross-host redirect header stripping (SEC-C33) and the streaming size ceiling
-            // (SEC-C32). This was a bare URLSession.shared call with neither. No retries here: this
-            // fetch backs off on its own (`consecutiveStreamingErrors`).
-            let (data, httpResponse) = try await ExternalRequest.data(
-                for: request, maxRetries: 0, maxResponseBytes: OpenAIPConfig.streamingMaxResponseBytes)
-
-            if httpResponse.statusCode == 429 {
-                // Rate limited — force maximum backoff
-                consecutiveStreamingErrors = max(consecutiveStreamingErrors, 3)
-                AppLog.openAIP.debugLine("Rate limited (429), backing off")
-                isStreamingFetchInProgress = false
-                return
-            }
-
-            if httpResponse.statusCode == 403 {
-                AppLog.openAIP.debugLine("Position search refused (403); asking by country")
-                positionSearchRefused = true
-                await performCountryFetch(from: coordinate)
-                return
-            }
-
-            guard httpResponse.statusCode == 200 else {
-                consecutiveStreamingErrors += 1
-                AppLog.openAIP.debugLine("API error: HTTP \(httpResponse.statusCode)")
-                isStreamingFetchInProgress = false
-                return
-            }
-
-            let decoded = try JSONDecoder().decode(OpenAIPResponse<Airspace>.self, from: data)
-
-            // Cache the raw airspaces
-            streamingCache = StreamingCTRCache(
-                airspaces: decoded.items,
-                fetchCoordinate: coordinate,
-                fetchTime: Date()
-            )
-            consecutiveStreamingErrors = 0
-
-            // Calculate distances and update published property
-            updateStreamingDistances(from: coordinate)
-
-            // Don't log the user's coordinates: debugLine forces .public privacy and persists to the
-            // unified log (captured in sysdiagnose). Count only — no position. (v4.1.0 pre-tag fix)
-            AppLog.openAIP.debugLine("Fetched \(decoded.items.count) CTRs near current position")
-        } catch {
-            consecutiveStreamingErrors += 1
-            AppLog.openAIP.debugLine("Fetch failed: \(error.localizedDescription)")
-        }
-
-        isStreamingFetchInProgress = false
+        await performCountryFetch(from: coordinate)
     }
 
-    /// The streaming fetch through the country lists, cached and backed off as the position search is.
+    /// The streaming fetch through the country lists, cached and backed off.
     private func performCountryFetch(from coordinate: CLLocationCoordinate2D) async {
         if let nearby = await fetchCTRsByCountry(near: coordinate) {
             streamingCache = StreamingCTRCache(airspaces: nearby, fetchCoordinate: coordinate, fetchTime: Date())

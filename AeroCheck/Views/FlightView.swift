@@ -1129,7 +1129,11 @@ extension FlightView {
     /// replaces pushed the list down. They were in the iPad's picker row, which ROUTE's segment filled;
     /// BRIEFING alone fits there again on an iPad. (6.2)
     private func cockpitChecklistChips(narrow: Bool) -> some View {
+        // NEXT first, its room kept when it isn't offered: it moved about 77 pt right whenever the deferred chip,
+        // BRIEFING or the report-departure chip came before it, and a thumb going to NEXT opened the deferred list.
+        // (review UX11-38)
         HStack(spacing: 8) {
+            cockpitNextChip
             if appState.hasDeferredWork { deferredChip.coachTarget(.deferredChip) }
             if narrow || !briefingInBar { cockpitBriefingChip }
             if chartState.reportDeparture != nil {
@@ -1139,7 +1143,6 @@ extension FlightView {
                 }
                 .accessibilityIdentifier("cockpit.reportDepartureChip")
             }
-            cockpitNextChip
             Spacer(minLength: 0)
         }
         .frame(minHeight: CockpitType.size(kneeboard: 52, phone: 46), alignment: .leading)
@@ -1498,15 +1501,18 @@ extension FlightView {
 
     @ViewBuilder
     private var cockpitNextChip: some View {
-        if cockpitCurrentPage == .checklist, !cockpitChecklistDone,
-           let next = appState.currentPhase.nextNavigable(circuitMode: appState.isCircuitMode) {
-            // Leaving with items open goes through the review of what's left. (v6.0 · B2)
-            // Just NEXT: phase titles run to "CHECK BEFORE ENGINE START". The name is on the big
-            // NEXT button once the list is done, and in the VoiceOver label here.
-            CockpitChip(title: L10n.Button.next, icon: "forward.end") { requestNextPhase() }
-                .accessibilityIdentifier("cockpit.nextChip")
-                .accessibilityLabel(L10n.Cockpit.nextPhaseA11y(next.title))
-        }
+        let next = appState.currentPhase.nextNavigable(circuitMode: appState.isCircuitMode)
+        let offered = cockpitCurrentPage == .checklist && !cockpitChecklistDone && next != nil
+        // Leaving with items open goes through the review of what's left. (v6.0 · B2)
+        // Just NEXT: phase titles run to "CHECK BEFORE ENGINE START". The name is on the big
+        // NEXT button once the list is done, and in the VoiceOver label here. Not offered, it keeps its
+        // room, hidden, so the chips after it stay where they are. (review UX11-38)
+        return CockpitChip(title: L10n.Button.next, icon: "forward.end") { if offered { requestNextPhase() } }
+            .opacity(offered ? 1 : 0)
+            .disabled(!offered)
+            .accessibilityHidden(!offered)
+            .accessibilityIdentifier(offered ? "cockpit.nextChip" : "")
+            .accessibilityLabel(L10n.Cockpit.nextPhaseA11y(next?.title ?? ""))
     }
 
     /// What is deferred: checks and items together, in one count; amber, a caution. It opens the list.

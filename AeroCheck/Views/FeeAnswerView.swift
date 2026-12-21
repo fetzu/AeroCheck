@@ -23,6 +23,9 @@ struct FeeAnswerView: View {
     @State private var amountText = ""
     @State private var loadedFor: String?
     @FocusState private var amountFocused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// The amount's box grows with its text size, so it holds as many digits at every size. (review UX11-27)
+    @ScaledMetric(relativeTo: .body) private var amountScale: CGFloat = 1
 
     private var flight: Flight? { appState.flights.first { $0.id == flightId } }
 
@@ -99,40 +102,56 @@ struct FeeAnswerView: View {
         .accessibilityIdentifier("fee.answer.\(lineId.map { "line.\($0.uuidString.prefix(8))" } ?? icao).\(status.rawValue)")
     }
 
+    @ViewBuilder
     private func amountRow(_ status: FeeStatus) -> some View {
-        HStack(spacing: 8) {
-            Text(status == .paid ? L10n.Cost.feeAmountOptional : L10n.Cost.feeAmountLater)
-                .scaledFont(size: 13, relativeTo: .footnote)
-                .foregroundColor(.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 6)
-            Menu {
-                ForEach(currencyChoices, id: \.self) { code in
-                    Button(code) { save(status: status, currency: code) }
-                }
-            } label: {
-                Text(currency)
-                    .scaledFont(size: 14, weight: .semibold, design: .monospaced, relativeTo: .subheadline)
-                    .foregroundColor(.altimeterBlue)
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 44)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color.panelBackground))
+        let label = Text(status == .paid ? L10n.Cost.feeAmountOptional : L10n.Cost.feeAmountLater)
+            .scaledFont(size: 13, relativeTo: .footnote)
+            .foregroundColor(.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
+        // At the largest sizes the words go above the currency and the amount: side by side they no
+        // longer fit, and the amount's front went out of view. (review UX11-27)
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                label
+                HStack(spacing: 8) { Spacer(minLength: 0); amountControls(status) }
             }
-            .accessibilityLabel(L10n.Cost.currency)
-            TextField("—", text: $amountText)
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .scaledFont(size: 16, design: .monospaced, relativeTo: .body)
-                .frame(width: 92)
+        } else {
+            HStack(spacing: 8) {
+                label
+                Spacer(minLength: 6)
+                amountControls(status)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func amountControls(_ status: FeeStatus) -> some View {
+        Menu {
+            ForEach(currencyChoices, id: \.self) { code in
+                Button(code) { save(status: status, currency: code) }
+            }
+        } label: {
+            Text(currency)
+                .scaledFont(size: 14, weight: .semibold, design: .monospaced, relativeTo: .subheadline)
+                .foregroundColor(.altimeterBlue)
                 .padding(.horizontal, 10)
                 .frame(minHeight: 44)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Color.panelBackground))
-                .focused($amountFocused)
-                .selectsFigure(whenFocused: amountFocused)
-                .accessibilityLabel(L10n.Cost.feeAmount)
-                .accessibilityIdentifier("fee.amount.\(lineId.map { "line.\($0.uuidString.prefix(8))" } ?? icao)")
-                .onChange(of: amountText) { _, _ in if amountFocused { save(status: status, currency: currency) } }
         }
+        .accessibilityLabel(L10n.Cost.currency)
+        TextField("—", text: $amountText)
+            .keyboardType(.decimalPad)
+            .multilineTextAlignment(.trailing)
+            .scaledFont(size: 16, design: .monospaced, relativeTo: .body)
+            .frame(width: 92 * amountScale)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 44)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color.panelBackground))
+            .focused($amountFocused)
+            .selectsFigure(whenFocused: amountFocused)
+            .accessibilityLabel(L10n.Cost.feeAmount)
+            .accessibilityIdentifier("fee.amount.\(lineId.map { "line.\($0.uuidString.prefix(8))" } ?? icao)")
+            .onChange(of: amountText) { _, _ in if amountFocused { save(status: status, currency: currency) } }
     }
 
     /// The aerodrome's currency, the flight's, and the two most pilots here pay in.

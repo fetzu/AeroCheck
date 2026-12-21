@@ -127,6 +127,16 @@ struct MassBalanceSheetView: View {
     @State private var opened: MassBalanceLoad?
     @State private var showSteps = false
     @State private var showOwn = false
+    /// The save waiting for a pause in the typing (review PF11-10).
+    @State private var pendingSave: Task<Void, Never>?
+    /// The verdict card's tallest height while the sheet is open: the card keeps it, so the chart, the
+    /// seat plan and Full tanks never move up under the finger when the verdict loses a line. (review UX11-21)
+    @State private var verdictHeight: CGFloat = 0
+    /// The room kept from the first frame: the title and three lines at the current text size.
+    @ScaledMetric(relativeTo: .body) private var verdictMinimum: CGFloat = 150
+
+    /// How long the sheet waits after the last change before it saves.
+    static let saveDelay: Duration = .milliseconds(600)
 
     private var data: AircraftMassBalance { basis.data }
     private var result: MassBalanceResult {
@@ -195,13 +205,19 @@ struct MassBalanceSheetView: View {
             .toolbar {
                 // It saves as it goes: one Close, on the left.
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.Button.close) { if let onClose { onClose() } else { dismiss() } }
+                    Button(L10n.Button.close) {
+                        saveNow()
+                        if let onClose { onClose() } else { dismiss() }
+                    }
                 }
             }
         }
         .environment(\.massBalanceRouteTrip, flight?.routeTripLitres)
         .onAppear(perform: start)
-        .onChange(of: load) { _, new in persist(new) }
+        // Kept as it is typed, saved once the pilot pauses, leaves or closes: each digit wrote the whole
+        // settings file and started an iCloud round. (review PF11-10)
+        .onChange(of: load) { _, _ in scheduleSave() }
+        .onDisappear(perform: saveNow)
         .sheet(isPresented: $showSteps) {
             if let shipped {
                 MassBalanceSetupSteps(registration: registration, shipped: shipped) { showSteps = false }
@@ -233,6 +249,13 @@ struct MassBalanceSheetView: View {
     private func verdict(_ result: MassBalanceResult) -> some View {
         MassBalanceVerdictCard(verdict: result.verdict, lines: lines(result), onTodays: sayTodays,
                                onCheckData: canCheckData ? checkData : nil)
+            .background(GeometryReader { proxy in
+                Color.clear.preference(key: MassBalanceVerdictHeightKey.self, value: proxy.size.height)
+            })
+            .onPreferenceChange(MassBalanceVerdictHeightKey.self) { height in
+                if height > verdictHeight { verdictHeight = height }
+            }
+            .frame(minHeight: max(verdictHeight, verdictMinimum), alignment: .top)
     }
 
     private func sayTodays() {
@@ -262,6 +285,24 @@ struct MassBalanceSheetView: View {
         load = first
     }
 
+    private func scheduleSave() {
+        pendingSave?.cancel()
+        pendingSave = Task { @MainActor in
+            try? await Task.sleep(for: Self.saveDelay)
+            guard !Task.isCancelled else { return }
+            pendingSave = nil
+            persist(load)
+        }
+    }
+
+    /// The save still waiting, now: on Close and when the sheet goes.
+    private func saveNow() {
+        guard let pending = pendingSave else { return }
+        pending.cancel()
+        pendingSave = nil
+        persist(load)
+    }
+
     private func persist(_ new: MassBalanceLoad) {
         guard loaded else { return }
         if let opened {
@@ -284,6 +325,11 @@ struct MassBalanceSheetView: View {
 }
 
 // MARK: - The verdict
+
+private struct MassBalanceVerdictHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
 
 private func verdictColour(_ verdict: MassBalanceVerdict) -> Color {
     switch verdict {

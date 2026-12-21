@@ -228,6 +228,14 @@ struct FlightLauncher {
                setup: appState.settings.massBalance[registration],
                plan: flightPlanId.flatMap { id in flightPlanManager.flightPlans.first { $0.id == id } }) {
             appState.keepMassBalance(record)
+            // That load has flown: for the aircraft's own sheet and the next flight it is last time's
+            // load from now on, whatever the day. (the author's d7, review UX11-07)
+            var setup = appState.settings.massBalance[registration]
+            setup.markLoadFlown(at: FlightClock.now)
+            if setup != appState.settings.massBalance[registration] {
+                appState.settings.massBalance[registration] = setup
+                appState.saveSettings()
+            }
         }
 
         locationManager.startTracking(

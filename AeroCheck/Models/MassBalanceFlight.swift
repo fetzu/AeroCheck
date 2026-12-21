@@ -268,6 +268,15 @@ enum MassBalanceFlight {
                                  result: result, sheetAt: sheetAt, keptAt: now)
     }
 
+    /// Whether a ticked Mass & balance task still has its state to say, in amber, beside the tick: every
+    /// state but INSIDE LIMITS and a sheet never started. (review UX11-06)
+    static func speaksOverTheTick(_ state: MassBalanceFlightState) -> Bool {
+        switch state {
+        case .insideLimits, .notDone: return false
+        case .outsideLimits, .incomplete, .notConfirmed, .lastTimesLoad: return true
+        }
+    }
+
     /// The thread's own load, when it was worked for the aircraft the thread has now.
     static func ownLoad(of thread: FlightThread) -> ThreadMassBalance? {
         guard let kept = thread.massBalance, let registration = thread.aircraftRegistration,

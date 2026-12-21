@@ -259,8 +259,17 @@ enum MassBalanceCalculator {
         // A pilot's seat said "empty" is only an answer when another pilot's seat is taken (a tandem
         // flown from the rear). Otherwise nobody is flying, and the seat is not entered.
         let allSeats = data.seatStations.flatMap { $0.seats ?? [] }
+        // A person in a seat weighs something: 0 kg typed in a pilot's seat (the "8" of 80 deleted) is
+        // not entered, and in another seat it is that seat said empty. It counted as a pilot seated, and
+        // with the pilot's own figures (no seat minimum) the sheet could pass without the pilot's mass.
+        // (review ST11-38)
+        func seatLoad(_ seat: AircraftMassBalance.Seat) -> MassBalanceSeatLoad {
+            let state = load.seats[seat.id] ?? .unset
+            if case .person(let kg) = state, !(kg > 0) { return seat.role == .pilot ? .unset : .empty }
+            return state
+        }
         let aPilotIsSeated = allSeats.contains { seat in
-            if seat.role == .pilot, case .person = load.seats[seat.id] ?? .unset { return true }
+            if seat.role == .pilot, case .person = seatLoad(seat) { return true }
             return false
         }
 
@@ -268,7 +277,7 @@ enum MassBalanceCalculator {
             switch station.kind {
             case .seats:
                 for seat in station.seats ?? [] {
-                    switch load.seats[seat.id] ?? .unset {
+                    switch seatLoad(seat) {
                     case .unset:
                         unset.append(seat.id)
                     case .empty:

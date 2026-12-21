@@ -1256,7 +1256,7 @@ struct FlightThreadView: View {
         } else if !blocks.isEmpty {
             FlightFoldedLine(look: shape == .done ? .done : .waiting, title: chapterName(chapter).uppercased(),
                              detail: chapterLine(chapter, shape: shape, blocks: blocks, thread: thread),
-                             alert: blocks.lazy.compactMap { newNotamWords($0, thread) }.first) {
+                             alert: blocks.lazy.compactMap { doneBlockAlert($0, thread) }.first) {
                 withAnimation(.easeInOut(duration: 0.2)) { _ = unfoldedChapters.insert(chapter) }
             }
             .id(chapter)
@@ -1350,7 +1350,7 @@ struct FlightThreadView: View {
                 FlightFoldedLine(look: block.state == .done ? .done : .notApplicable, title: title,
                                  detail: [FlightPageWords.doneWords(block, wordsContext(for: thread)),
                                           block.kind == .route ? noteCount(thread) : nil]
-                                    .compactMap { $0 }.joined(separator: " · "), alert: newNotamWords(block, thread),
+                                    .compactMap { $0 }.joined(separator: " · "), alert: doneBlockAlert(block, thread),
                                  action: unfold)
                     .accessibilityIdentifier(Self.blockIdentifier(block.kind))
             } else {
@@ -1440,7 +1440,7 @@ struct FlightThreadView: View {
             return nil
         case .done:
             if block.isAuto { return nil }
-            if let new = newNotamWords(block, thread) { return FlightBlockMeta(text: new, tone: .caution) }
+            if let alert = doneBlockAlert(block, thread) { return FlightBlockMeta(text: alert, tone: .caution) }
             return block.completedAt.map { FlightBlockMeta(text: shortTime($0)) }
         case .pending:
             if block.waitsForDay { return FlightBlockMeta(text: L10n.FlightPage.onTheDayShort) }
@@ -1461,7 +1461,8 @@ struct FlightThreadView: View {
         if block.kind == .route, let notes = noteCount(thread) { words.append(notes) }
         if let since = block.recheckSince { words.append(L10n.Flights.recheckForThisLeg(shortTime(since))) }
         if let task = block.task, let warning = fuelWarning(for: task, in: thread) { words.append(warning) }
-        if let task = block.task, let state = massBalanceState(for: task, in: thread) {
+        // Once ticked and not INSIDE LIMITS, the state is the row's amber word on the right instead (UX11-06).
+        if let task = block.task, let state = massBalanceState(for: task, in: thread), massBalanceAlert(block, thread) == nil {
             words.append(MassBalanceWords.stateLine(state, yourFigures: massBalanceIsPilots(in: thread)))
         }
         return words.isEmpty ? nil : words.joined(separator: " · ")
@@ -1679,6 +1680,21 @@ struct FlightThreadView: View {
         guard dryRunSession == nil, thread.state == .planned || thread.state == .ready, let plan = plan(for: thread),
               !plan.waypoints.isEmpty else { return nil }
         return NotamFlight.make(plan: plan, departure: departure(of: thread), label: thread.routeLabel, now: FlightClock.now)
+    }
+
+    /// What a done block still has to say, in amber on its folded line and its row: new NOTAMs since the tick, or a
+    /// ticked mass and balance whose sheet is not INSIDE LIMITS (outside, incomplete, not confirmed, last time's
+    /// load). The tick and "N left" stay the pilot's, as the NOTAMs' "new since your tick". The tick read as done while
+    /// the sheet said otherwise. (review UX11-06, the verifier's fix)
+    private func doneBlockAlert(_ block: FlightBlock, _ thread: FlightThread) -> String? {
+        if let new = newNotamWords(block, thread) { return new }
+        return massBalanceAlert(block, thread)
+    }
+
+    private func massBalanceAlert(_ block: FlightBlock, _ thread: FlightThread) -> String? {
+        guard block.state == .done, let task = block.task, let state = massBalanceState(for: task, in: thread),
+              MassBalanceFlight.speaksOverTheTick(state) else { return nil }
+        return MassBalanceWords.stateLine(state, yourFigures: massBalanceIsPilots(in: thread))
     }
 
     /// "1 new since your tick": on the block, for a NOTAM along the flight this device first saw after the tick. Never a

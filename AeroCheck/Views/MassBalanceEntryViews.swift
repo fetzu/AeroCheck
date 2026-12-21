@@ -39,6 +39,9 @@ struct MassBalanceQuantityField: View {
     @State private var text = ""
     @State private var refused = false
     @FocusState private var focused: Bool
+    /// The box grows with its figure's text size, so it holds as many digits at every size: at the largest
+    /// sizes 84 pt held two, and "190" read "90". (review UX11-27)
+    @ScaledMetric(relativeTo: .title3) private var scale: CGFloat = 1
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
@@ -60,7 +63,7 @@ struct MassBalanceQuantityField: View {
                 .multilineTextAlignment(.trailing)
                 .scaledFont(size: 22, design: .monospaced, relativeTo: .title3)
                 .foregroundColor(flagged ? .aviationRed : .primaryText)
-                .frame(width: width)
+                .frame(width: width * scale)
                 .frame(minHeight: 52)
                 .padding(.horizontal, 10)
                 .background(RoundedRectangle(cornerRadius: 10).fill(Color.panelBackground))
@@ -134,6 +137,7 @@ struct MassBalanceSeatControl: View {
                 set: { load.seats[seat.id] = $0.map { .person(kg: $0) } ?? .unset })
     }
     private var name: String { MassBalanceWords.seatName(seat, in: data) }
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let field = MassBalanceQuantityField(
@@ -162,7 +166,8 @@ struct MassBalanceSeatControl: View {
             Text(name)
                 .scaledFont(size: 15, relativeTo: .subheadline)
                 .foregroundColor(.secondaryText)
-            if vertical {
+            // At the largest sizes the box and Empty stack: side by side they no longer fit. (UX11-27)
+            if vertical || typeSize.isAccessibilitySize {
                 field
                 empty
             } else {
@@ -185,6 +190,7 @@ struct MassBalanceFuelControls: View {
     var vertical: Bool = false
     /// The route's trip, when the flight has one: shown, not typed (ST11-10).
     @Environment(\.massBalanceRouteTrip) private var routeTrip
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var flagged: Bool { result.failures.contains { $0.stationOrSeatId == MassBalanceResult.fuelRowId } }
 
@@ -229,7 +235,11 @@ struct MassBalanceFuelControls: View {
                 .scaledFont(size: 15, relativeTo: .subheadline)
                 .foregroundColor(.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) { fuel; full }
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) { fuel; full }
+            } else {
+                HStack(spacing: 8) { fuel; full }
+            }
         }
     }
 

@@ -368,7 +368,7 @@ final class FlightPageWordsTests: XCTestCase {
         let words = FlightPageWords.status(.before(departure: at(23, 14, 30), now: [.massAndBalance, .flightPlan],
                                                    onTheDay: [.weather, .notamsAndAirspace]), c)
         XCTAssertEqual(words.title, "Tomorrow at 14:30")
-        XCTAssertEqual(words.detail, "Now: mass and balance, the flight plan. 2 more on the day: weather, NOTAMs and airspace.")
+        XCTAssertEqual(words.detail, "Now: mass and balance, the ATC flight plan. 2 more on the day: weather, NOTAMs and airspace.")
     }
 
     func testFurtherAheadItNamesTheDay() {

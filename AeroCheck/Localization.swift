@@ -1045,6 +1045,12 @@ enum L10n {
         static let deleteThread = String(localized: "Cancel flight")
         static let cancelConfirmTitle = String(localized: "thread.cancelConfirm.title")
         static let cancelConfirmMessage = String(localized: "thread.cancelConfirm.message")
+        /// FINISH, or cancel, while the ATC flight plan is still open after the flight. (review UX11-08)
+        static let finishOpenPlanTitle = String(localized: "thread.finishOpenPlan.title")
+        static let finishOpenPlanMessage = String(localized: "thread.finishOpenPlan.message")
+        static let finishOpenPlanMarkClosed = String(localized: "thread.finishOpenPlan.markClosed")
+        static let finishOpenPlanAnyway = String(localized: "thread.finishOpenPlan.anyway")
+        static let cancelOpenPlanWarning = String(localized: "thread.cancelConfirm.openPlan")
         static let keepFlight = String(localized: "thread.cancelConfirm.keep")
 
         // Readiness
@@ -1151,6 +1157,11 @@ enum L10n {
             String(format: String(localized: "flightPage.status.landedIn"), ident)
         }
         static let landed = String(localized: "flightPage.status.landed")
+        /// A flight with no landing measured (review UX11-57).
+        static func endedAt(_ time: String) -> String {
+            String(format: String(localized: "flightPage.status.endedAt"), time)
+        }
+        static let ended = String(localized: "flightPage.status.ended")
         static let nothingLeft = String(localized: "flightPage.status.nothingLeft")
         static func flownFromTo(_ day: String, _ from: String, _ to: String) -> String {
             String(format: String(localized: "flightPage.status.flownFromTo"), day, from, to)
@@ -1206,6 +1217,17 @@ enum L10n {
         static let planAndPrepare = String(localized: "flightPage.planAndPrepare")
         static func flown(_ from: String, _ to: String) -> String {
             String(format: String(localized: "flightPage.flown"), from, to)
+        }
+        /// FLY's line for a flight with no landing measured: the start and the end, the route as planned. (UX11-57)
+        static func recorded(_ from: String, _ to: String) -> String {
+            String(format: String(localized: "flightPage.recorded"), from, to)
+        }
+        static func plannedRoute(_ route: String) -> String {
+            String(format: String(localized: "flightPage.plannedRoute"), route)
+        }
+        /// PLAN AND PREPARE's line once the flight is over, when not everything was done before it. (UX11-57)
+        static func doneOf(_ done: Int, _ total: Int) -> String {
+            String(format: String(localized: "flightPage.doneOf"), done, total)
         }
         static let notApplicable = String(localized: "flightPage.notApplicable")
         static func fileBy(_ time: String) -> String { String(format: String(localized: "flightPage.fileBy"), time) }
@@ -1355,8 +1377,12 @@ enum L10n {
         }
         static let flyItNow = String(localized: "home.flyItNow")
         static let startSeparateFlight = String(localized: "home.startSeparateFlight")
-        static func outstandingBeforeFlight(_ route: String, _ remaining: Int) -> String {
-            String(localized: "\(route) still has \(remaining) item(s) open in Plan and Prepare.")
+        /// "Still to do for LSZQ → LFSB: mass and balance, the weather, the NOTAMs and 4 more." (review UX11-53)
+        static func outstandingNamed(_ route: String, _ list: String) -> String {
+            String(format: String(localized: "home.outstanding.named"), route, list)
+        }
+        static func outstandingMore(_ count: Int) -> String {
+            String(localized: "home.outstanding.more \(count)")
         }
         static let reviewFlightFirst = String(localized: "Review the flight")
         static let startAnyway = String(localized: "Start anyway")

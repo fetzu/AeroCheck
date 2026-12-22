@@ -358,6 +358,10 @@ struct FlightThreadView: View {
     @State private var copiedFPL = false
     /// Cancel flight's question is showing. (v6.0 review, B4)
     @State private var confirmingCancel = false
+    /// START on the page with blocks left (review UX11-19).
+    @State private var confirmingOutstandingStart = false
+    /// FINISH while the ATC flight plan is still open after the flight (review UX11-08).
+    @State private var confirmingFinishWithOpenPlan = false
     /// Cancel trip's question is showing. (6.1)
     @State private var confirmingTripCancel = false
     /// The nav log rendered to a file and shown in Quick Look, where it can be read, printed,
@@ -1127,7 +1131,7 @@ struct FlightThreadView: View {
             return .init(landedIdent: landed)
         }
         return .init(takeoff: flight.lineUpTime ?? flight.startTime, landing: flight.landingTime ?? flight.stopTime,
-                     landedIdent: landed)
+                     landedIdent: landed, landingMeasured: flight.landingTime != nil)
     }
 
     /// The flight's status in one place, as Today and Plan › Flights read it (f9 A).
@@ -1205,8 +1209,13 @@ struct FlightThreadView: View {
                 chapterView(.plan, page: page, thread: thread)
                 chapterView(.prepare, page: page, thread: thread)
             } else {
-                FlightFoldedLine(look: .done, title: L10n.FlightPage.planAndPrepare.uppercased(),
-                                 detail: L10n.FlightPage.doneBeforeFlight) {
+                // What was done before the flight, as it was: "Done before the flight" only when it all was, else
+                // how much, never a green tick over tasks left open at START. (review UX11-57)
+                let counted = (page.blocks(in: .plan) + page.blocks(in: .prepare)).filter { $0.state != .notApplicable }
+                let done = counted.filter { $0.state == .done }.count
+                FlightFoldedLine(look: done == counted.count ? .done : .waiting, title: L10n.FlightPage.planAndPrepare.uppercased(),
+                                 detail: done == counted.count ? L10n.FlightPage.doneBeforeFlight
+                                                               : L10n.FlightPage.doneOf(done, counted.count)) {
                     withAnimation(.easeInOut(duration: 0.2)) { unfoldedChapters.formUnion([.plan, .prepare]) }
                 }
             }
@@ -1759,9 +1768,15 @@ struct FlightThreadView: View {
     private func flyChapter(_ thread: FlightThread) -> some View {
         if thread.state == .closeOut || thread.state == .done {
             let flown = flown(thread)
-            let times = flown.takeoff.flatMap { from in flown.landing.map { L10n.FlightPage.flown(shortTime(from), shortTime($0)) } }
+            // Without a measured landing the times are when the flight was started and ended, and the route is
+            // the one planned: nothing says it was flown. (review UX11-57)
+            let times = flown.takeoff.flatMap { from in flown.landing.map {
+                flown.landingMeasured ? L10n.FlightPage.flown(shortTime(from), shortTime($0))
+                                      : L10n.FlightPage.recorded(shortTime(from), shortTime($0))
+            } }
+            let route = flown.landingMeasured ? thread.routeLabel : L10n.FlightPage.plannedRoute(thread.routeLabel)
             FlightFoldedLine(look: .done, title: L10n.Thread.chapterFly.uppercased(),
-                             detail: [times, thread.routeLabel].compactMap { $0 }.joined(separator: " · "), chevron: false) {}
+                             detail: [times, route].compactMap { $0 }.joined(separator: " · "), chevron: false) {}
                 .allowsHitTesting(false)
         } else {
             flyChapterCard(thread)
@@ -1818,8 +1833,14 @@ struct FlightThreadView: View {
                 }
                 .coachTarget(.startFlight)
             } else if let onStartFlight {
+                // One flight, one rule: the page's START asks what Today's asks when blocks are left, by name. It
+                // started at once, the natural way after "Review the flight". (review UX11-19)
                 Button {
-                    onStartFlight(thread.profile == .local)
+                    if summary(thread).left > 0 {
+                        confirmingOutstandingStart = true
+                    } else {
+                        onStartFlight(thread.profile == .local)
+                    }
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: thread.profile == .local
@@ -1832,6 +1853,15 @@ struct FlightThreadView: View {
                 }
                 .buttonStyle(PrimaryButtonStyle(color: thread.profile == .local ? .aviationAmber : .aviationGreen))
                 .coachTarget(.startFlight)
+                .accessibilityIdentifier("thread.startFlight")
+                .confirmationDialog(L10n.Home.outstandingTitle, isPresented: $confirmingOutstandingStart,
+                                    titleVisibility: .visible) {
+                    Button(L10n.Home.startAnyway) { onStartFlight(thread.profile == .local) }
+                    Button(L10n.Button.cancel, role: .cancel) {}
+                } message: {
+                    Text(FlightPageSummary.outstandingMessage(route: thread.displayName,
+                                                              items: summary(thread).items.map(\.words)))
+                }
             }
         }
         }
@@ -2044,13 +2074,36 @@ struct FlightThreadView: View {
     private func footer(_ thread: FlightThread) -> some View {
         VStack(spacing: 10) {
             if thread.state == .closeOut {
+                // With the ATC flight plan still open, FINISH asks first: it ends the page, the red card and the
+                // close-your-plan reminder, and search and rescue starts on a plan nobody closed. One tap did it.
+                // (review UX11-08)
                 Button(L10n.Thread.finishThread) {
-                    threadManager.finishThread(threadId: thread.id)
-                    close()
+                    if thread.hasOpenFlightPlanAfterFlight {
+                        confirmingFinishWithOpenPlan = true
+                    } else {
+                        threadManager.finishThread(threadId: thread.id)
+                        close()
+                    }
                 }
                 .buttonStyle(PrimaryButtonStyle(color: .aviationGreen))
                 .coachTarget(.finish)
                 .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("thread.finish")
+                .confirmationDialog(L10n.Thread.finishOpenPlanTitle, isPresented: $confirmingFinishWithOpenPlan,
+                                    titleVisibility: .visible) {
+                    Button(L10n.Thread.finishOpenPlanMarkClosed) {
+                        threadManager.markFlightPlanClosed(threadId: thread.id)
+                        threadManager.finishThread(threadId: thread.id)
+                        close()
+                    }
+                    Button(L10n.Thread.finishOpenPlanAnyway, role: .destructive) {
+                        threadManager.finishThread(threadId: thread.id)
+                        close()
+                    }
+                    Button(L10n.Button.cancel, role: .cancel) {}
+                } message: {
+                    Text(L10n.Thread.finishOpenPlanMessage)
+                }
             }
             // Asks first: the page, its tasks and the route copied for it go for good, and one tap
             // did it, the only delete on the ground screens without a question. (v6.0 review, B4)
@@ -2067,7 +2120,10 @@ struct FlightThreadView: View {
                 Button(legTitle, role: .destructive) { cancelFlight(thread) }
                 Button(L10n.Thread.keepFlight, role: .cancel) { }
             } message: {
-                Text(L10n.Thread.cancelConfirmMessage)
+                // Cancelling a flown flight whose ATC flight plan is open drops its reminder too: said first. (UX11-08)
+                Text(thread.hasOpenFlightPlanAfterFlight
+                     ? L10n.Thread.cancelConfirmMessage + "\n\n" + L10n.Thread.cancelOpenPlanWarning
+                     : L10n.Thread.cancelConfirmMessage)
             }
             .background {
                 // On a view of its own: two dialogs on one view, and only one of them presents.

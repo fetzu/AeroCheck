@@ -142,6 +142,8 @@ enum FlightPageStatus: Equatable, Sendable {
     case flying(since: Date?)
     /// After the landing: where and when, and what's owed.
     case landed(at: String?, time: Date?, left: [FlightBlockKind])
+    /// After a flight with no landing measured: when it was ended, and what's owed. (review UX11-57)
+    case ended(at: Date?, left: [FlightBlockKind])
     case closed(takeoff: Date?, landing: Date?)
 
     var isReady: Bool {
@@ -160,6 +162,10 @@ struct FlightPage: Equatable, Sendable {
         var takeoff: Date?
         var landing: Date?
         var landedIdent: String?
+        /// Whether the track measured a landing. Without one (ended in Preflight, location off, the track lost)
+        /// `landing` is the time the flight was ended and `landedIdent` only the plan's destination: the page
+        /// says the flight ended, never "Landed at". (review UX11-57)
+        var landingMeasured = true
     }
 
     /// - Parameters:
@@ -235,8 +241,10 @@ struct FlightPage: Equatable, Sendable {
         case .flying:
             return .flying(since: flown.takeoff)
         case .closeOut:
+            guard flown.landingMeasured else { return .ended(at: flown.landing, left: left.map(\.kind)) }
             return .landed(at: flown.landedIdent, time: flown.landing, left: left.map(\.kind))
         case .done:
+            guard flown.landingMeasured else { return .closed(takeoff: nil, landing: nil) }
             return .closed(takeoff: flown.takeoff, landing: flown.landing)
         }
     }

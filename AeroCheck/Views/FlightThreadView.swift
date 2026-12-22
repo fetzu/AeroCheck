@@ -1215,9 +1215,11 @@ struct FlightThreadView: View {
                 // how much, never a green tick over tasks left open at START. (review UX11-57)
                 let counted = (page.blocks(in: .plan) + page.blocks(in: .prepare)).filter { $0.state != .notApplicable }
                 let done = counted.filter { $0.state == .done }.count
+                let alert = FlightBlockAlert.first(of: counted.compactMap { doneBlockAlert($0, thread) })
                 FlightFoldedLine(look: done == counted.count ? .done : .waiting, title: L10n.FlightPage.planAndPrepare.uppercased(),
                                  detail: done == counted.count ? L10n.FlightPage.doneBeforeFlight
-                                                               : L10n.FlightPage.doneOf(done, counted.count)) {
+                                                               : L10n.FlightPage.doneOf(done, counted.count),
+                                 alert: alert) {
                     withAnimation(.easeInOut(duration: 0.2)) { unfoldedChapters.formUnion([.plan, .prepare]) }
                 }
             }
@@ -1267,7 +1269,7 @@ struct FlightThreadView: View {
         } else if !blocks.isEmpty {
             FlightFoldedLine(look: shape == .done ? .done : .waiting, title: chapterName(chapter).uppercased(),
                              detail: chapterLine(chapter, shape: shape, blocks: blocks, thread: thread),
-                             alert: blocks.lazy.compactMap { doneBlockAlert($0, thread) }.first) {
+                             alert: FlightBlockAlert.first(of: blocks.compactMap { doneBlockAlert($0, thread) })) {
                 withAnimation(.easeInOut(duration: 0.2)) { _ = unfoldedChapters.insert(chapter) }
             }
             .id(chapter)
@@ -1382,7 +1384,7 @@ struct FlightThreadView: View {
     /// A block's card: on the iPad where it stands, on the iPhone in its sheet (`foldable` false: Done closes it).
     private func blockCard(_ block: FlightBlock, _ thread: FlightThread, foldable: Bool) -> some View {
         FlightBlockCard(block: block, title: FlightPageWords.title(block.kind), meta: meta(block, thread),
-                        notes: notes(block, thread),
+                        notes: notes(block, thread), alert: doneBlockAlert(block, thread),
                         onTick: { tick(block, thread) },
                         onFold: foldable && (block.state != .pending || block.waitsForDay)
                             ? { withAnimation(.easeInOut(duration: 0.2)) { _ = unfoldedBlocks.remove(block.kind) } } : nil,
@@ -1416,7 +1418,7 @@ struct FlightThreadView: View {
 
     private func blockRow(_ block: FlightBlock, _ thread: FlightThread) -> some View {
         FlightBlockRow(block: block, title: FlightPageWords.title(block.kind), subtitle: rowSubtitle(block, thread),
-                       meta: rowMeta(block, thread),
+                       meta: rowMeta(block, thread), alert: doneBlockAlert(block, thread),
                        onTick: block.isAuto ? nil : { tick(block, thread) },
                        onOpen: { openRow(block, thread) },
                        tickTarget: Self.tickTarget(block.kind),
@@ -1451,7 +1453,7 @@ struct FlightThreadView: View {
             return nil
         case .done:
             if block.isAuto { return nil }
-            if let alert = doneBlockAlert(block, thread) { return FlightBlockMeta(text: alert, tone: .caution) }
+            if let alert = doneBlockAlert(block, thread) { return FlightBlockMeta(text: alert.text, tone: .alert(alert.color)) }
             return block.completedAt.map { FlightBlockMeta(text: shortTime($0)) }
         case .pending:
             if block.waitsForDay { return FlightBlockMeta(text: L10n.FlightPage.onTheDayShort) }
@@ -1472,7 +1474,7 @@ struct FlightThreadView: View {
         if block.kind == .route, let notes = noteCount(thread) { words.append(notes) }
         if let since = block.recheckSince { words.append(L10n.Flights.recheckForThisLeg(shortTime(since))) }
         if let task = block.task, let warning = fuelWarning(for: task, in: thread) { words.append(warning) }
-        // Once ticked and not INSIDE LIMITS, the state is the row's amber word on the right instead (UX11-06).
+        // Once ticked and not INSIDE LIMITS, the state is the row's coloured word on the right instead (UX11-06).
         if let task = block.task, let state = massBalanceState(for: task, in: thread), massBalanceAlert(block, thread) == nil {
             words.append(MassBalanceWords.stateLine(state, yourFigures: massBalanceIsPilots(in: thread)))
         }
@@ -1693,19 +1695,20 @@ struct FlightThreadView: View {
         return NotamFlight.make(plan: plan, departure: departure(of: thread), label: thread.routeLabel, now: FlightClock.now)
     }
 
-    /// What a done block still has to say, in amber on its folded line and its row: new NOTAMs since the tick, or a
-    /// ticked mass and balance whose sheet is not INSIDE LIMITS (outside, incomplete, not confirmed, last time's
-    /// load). The tick and "N left" stay the pilot's, as the NOTAMs' "new since your tick". The tick read as done while
-    /// the sheet said otherwise. (review UX11-06, the verifier's fix)
-    private func doneBlockAlert(_ block: FlightBlock, _ thread: FlightThread) -> String? {
-        if let new = newNotamWords(block, thread) { return new }
+    /// What a done block still has to say on its folded line and its row: new NOTAMs since the tick, in amber, or a
+    /// ticked mass and balance whose sheet is not INSIDE LIMITS (outside in red; incomplete, not confirmed, last time's
+    /// load in amber), whose mark is then a warning, not the green tick. The task stays ticked and "N left" doesn't
+    /// change: the tick is the pilot's. (review UX11-06; the mark, the author's device check of 6.11.2)
+    private func doneBlockAlert(_ block: FlightBlock, _ thread: FlightThread) -> FlightBlockAlert? {
+        if let new = newNotamWords(block, thread) { return FlightBlockAlert(text: new) }
         return massBalanceAlert(block, thread)
     }
 
-    private func massBalanceAlert(_ block: FlightBlock, _ thread: FlightThread) -> String? {
+    private func massBalanceAlert(_ block: FlightBlock, _ thread: FlightThread) -> FlightBlockAlert? {
         guard block.state == .done, let task = block.task, let state = massBalanceState(for: task, in: thread),
               MassBalanceFlight.speaksOverTheTick(state) else { return nil }
-        return MassBalanceWords.stateLine(state, yourFigures: massBalanceIsPilots(in: thread))
+        return FlightBlockAlert(text: MassBalanceWords.stateLine(state, yourFigures: massBalanceIsPilots(in: thread)),
+                                warning: state.tint)
     }
 
     /// "1 new since your tick": on the block, for a NOTAM along the flight this device first saw after the tick. Never a

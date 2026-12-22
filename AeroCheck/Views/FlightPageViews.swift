@@ -77,16 +77,18 @@ struct FlightChapterHead: View {
 }
 
 /// A block's tick: a circle to tick, filled green when done, a dash when set aside, dashed for what ticks itself,
-/// dotted for what waits for the day.
+/// dotted for what waits for the day. A done block that isn't fine as it stands (a mass and balance outside limits)
+/// shows an exclamation mark in `warning`'s colour instead of the green tick; tapping it still unticks the block.
 struct FlightBlockTick: View {
     let state: FlightBlockState
     var isAuto = false
     var waits = false
     var isUrgent = false
+    var warning: Color?
 
     private var color: Color {
         switch state {
-        case .done: return .aviationGreen
+        case .done: return warning ?? .aviationGreen
         case .notApplicable: return .dimText.opacity(0.5)
         case .pending: return isUrgent ? .aviationRed : .dimText
         }
@@ -99,8 +101,8 @@ struct FlightBlockTick: View {
                 .frame(width: 22, height: 22)
             if state == .done {
                 Circle().fill(color).frame(width: 22, height: 22)
-                Image(systemName: "checkmark")
-                    .scaledFont(size: 11, weight: .bold, relativeTo: .caption2)
+                Image(systemName: warning == nil ? "checkmark" : "exclamationmark")
+                    .scaledFont(size: warning == nil ? 11 : 13, weight: warning == nil ? .bold : .heavy, relativeTo: .caption2)
                     .foregroundColor(.cockpitBackground)
             } else if state == .notApplicable {
                 Image(systemName: "minus")
@@ -113,9 +115,27 @@ struct FlightBlockTick: View {
     }
 }
 
-/// What a block's head says on the right: a deadline in amber, a count or a time in grey, a verdict in green.
+/// What a done block still has to say. New NOTAMs since the tick are said in amber and leave the tick green (q4 A); a
+/// mass and balance that isn't inside limits also takes the tick's place, in the state's colour (`warning`): the
+/// author's device check of 6.11.2.
+struct FlightBlockAlert: Equatable {
+    var text: String
+    var warning: Color?
+
+    var color: Color { warning ?? .aviationAmber }
+    /// What VoiceOver reads for the mark when it isn't the green tick.
+    var warningWords: String? { warning == nil ? nil : text }
+
+    /// The one a chapter's line carries for its blocks: a warning before a word in amber, red before amber.
+    static func first(of alerts: [FlightBlockAlert]) -> FlightBlockAlert? {
+        alerts.first { $0.warning == .aviationRed } ?? alerts.first { $0.warning != nil } ?? alerts.first
+    }
+}
+
+/// What a block's head says on the right: a deadline in amber, a count or a time in grey, a verdict in green, a mass
+/// and balance outside limits in red.
 struct FlightBlockMeta: Equatable {
-    enum Tone { case plain, deadline, good, caution }
+    enum Tone: Equatable { case plain, deadline, good, caution, alert(Color) }
     var text: String
     var tone: Tone = .plain
 
@@ -124,6 +144,7 @@ struct FlightBlockMeta: Equatable {
         case .plain: return .secondaryText
         case .deadline, .caution: return .aviationAmber
         case .good: return .aviationGreen
+        case .alert(let color): return color
         }
     }
 }
@@ -136,6 +157,8 @@ struct FlightBlockCard<Content: View, Accessory: View>: View {
     var meta: FlightBlockMeta?
     /// "for the whole trip", the re-check line, and anything else under the title.
     var notes: [(String, Color)] = []
+    /// The done block's warning, in the tick's place.
+    var alert: FlightBlockAlert?
     let onTick: (() -> Void)?
     var onFold: (() -> Void)?
     var tickTarget: DryRunCoachStep.Target?
@@ -146,12 +169,12 @@ struct FlightBlockCard<Content: View, Accessory: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 Button { onTick?() } label: {
-                    FlightBlockTick(state: block.state, isAuto: block.isAuto, isUrgent: block.isUrgent)
+                    FlightBlockTick(state: block.state, isAuto: block.isAuto, isUrgent: block.isUrgent, warning: alert?.warning)
                 }
                 .buttonStyle(.plain)
                 .disabled(onTick == nil || block.isAuto)
                 .accessibilityLabel(title)
-                .accessibilityValue(block.state == .done ? L10n.Thread.markDone : "")
+                .accessibilityValue(block.state == .done ? alert?.warningWords ?? L10n.Thread.markDone : "")
                 .coachTarget(ifAny: tickTarget)
                 Text(title)
                     .scaledFont(size: 16, weight: .semibold, relativeTo: .headline)
@@ -207,8 +230,8 @@ struct FlightFoldedLine: View {
     let look: Look
     let title: String
     var detail: String = ""
-    /// What wants a look though the line is done: "1 new since your tick", in amber.
-    var alert: String?
+    /// What wants a look though the line is done: "1 new since your tick" in amber, "Outside limits" in red.
+    var alert: FlightBlockAlert?
     var chevron = true
     let action: () -> Void
 
@@ -216,7 +239,7 @@ struct FlightFoldedLine: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 FlightBlockTick(state: look == .done ? .done : look == .notApplicable ? .notApplicable : .pending,
-                                waits: look == .waiting)
+                                waits: look == .waiting, warning: alert?.warning)
                     .allowsHitTesting(false)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
@@ -230,9 +253,9 @@ struct FlightFoldedLine: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let alert {
-                        Text(alert)
+                        Text(alert.text)
                             .scaledFont(size: 12, weight: .semibold, relativeTo: .caption)
-                            .foregroundColor(.aviationAmber)
+                            .foregroundColor(alert.color)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -245,7 +268,7 @@ struct FlightFoldedLine: View {
                 }
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 2)
+            .padding(.vertical, alert == nil ? 2 : 8)
             .frame(minHeight: 52)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(look == .waiting ? Color.clear : Color.cardBackground)
@@ -268,6 +291,8 @@ struct FlightBlockRow: View {
     let title: String
     var subtitle: String?
     var meta: FlightBlockMeta?
+    /// The done block's warning, in the tick's place.
+    var alert: FlightBlockAlert?
     let onTick: (() -> Void)?
     let onOpen: () -> Void
     var tickTarget: DryRunCoachStep.Target?
@@ -278,12 +303,12 @@ struct FlightBlockRow: View {
         HStack(spacing: 8) {
             Button { onTick?() } label: {
                 FlightBlockTick(state: block.state, isAuto: block.isAuto, waits: block.waitsForDay && block.state == .pending,
-                                isUrgent: block.isUrgent)
+                                isUrgent: block.isUrgent, warning: alert?.warning)
             }
             .buttonStyle(.plain)
             .disabled(onTick == nil || block.isAuto)
             .accessibilityLabel(title)
-            .accessibilityValue(block.state == .done ? L10n.Thread.markDone : "")
+            .accessibilityValue(block.state == .done ? alert?.warningWords ?? L10n.Thread.markDone : "")
             .coachTarget(ifAny: tickTarget)
             Button(action: onOpen) {
                 HStack(spacing: 8) {

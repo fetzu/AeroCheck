@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import AeroCheck
 
@@ -20,6 +21,26 @@ final class FlightPageBlocksTests: XCTestCase {
     private func task(_ key: ThreadTaskKey, _ subject: String? = nil, _ state: ThreadTaskState = .pending,
                       kind: ThreadTaskKind = .check, at: Date? = nil) -> ThreadTask {
         ThreadTask(key: key, subject: subject, kind: kind, state: state, completedAt: state == .done ? at ?? local(22, 9) : nil)
+    }
+
+    /// A ticked mass and balance outside limits shows a red mark, not the green tick; a sheet with something missing an
+    /// amber one; new NOTAMs keep the tick. A chapter's line carries the worst of its blocks. (device check of 6.11.2,
+    /// w1-1)
+    func testAWarningTakesTheTicksPlaceAndTheWorstLeadsAChapter() {
+        XCTAssertEqual(MassBalanceFlightState.outsideLimits(at: local(22, 9)).tint, .aviationRed)
+        for state in [MassBalanceFlightState.incomplete, .notConfirmed, .lastTimesLoad] {
+            XCTAssertEqual(state.tint, .aviationAmber, "\(state)")
+        }
+        let notams = FlightBlockAlert(text: "1 new")
+        let incomplete = FlightBlockAlert(text: "Incomplete", warning: .aviationAmber)
+        let outside = FlightBlockAlert(text: "Outside limits", warning: .aviationRed)
+        XCTAssertNil(notams.warning)
+        XCTAssertNil(notams.warningWords, "the tick stays, and is read as done")
+        XCTAssertEqual(outside.warningWords, "Outside limits")
+        XCTAssertEqual(FlightBlockAlert.first(of: [notams, incomplete, outside]), outside)
+        XCTAssertEqual(FlightBlockAlert.first(of: [notams, incomplete]), incomplete)
+        XCTAssertEqual(FlightBlockAlert.first(of: [notams]), notams)
+        XCTAssertNil(FlightBlockAlert.first(of: []))
     }
 
     /// Route A before the flight: PLAN done, PREPARE open but the nav log.

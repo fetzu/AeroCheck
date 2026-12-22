@@ -73,25 +73,11 @@ struct WaypointEditorSheet: View {
                     WaypointReportingPointRows(waypoint: waypoint, tint: tint)
 
                     HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(L10n.Nav.latitude)
-                                .scaledFont(size: 11, relativeTo: .caption2)
-                                .foregroundColor(.secondaryText)
-                            TextField("46.0000", text: $latitudeString)
-                                .keyboardType(.decimalPad)
-                                .scaledFont(size: 14, design: .monospaced, relativeTo: .subheadline)
-                                .foregroundColor(.primaryText)
-                        }
+                        CoordinateField(label: L10n.Nav.latitude, placeholder: "46.0000", text: $latitudeString,
+                                        identifier: "waypoint.latitude")
 
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(L10n.Nav.longitude)
-                                .scaledFont(size: 11, relativeTo: .caption2)
-                                .foregroundColor(.secondaryText)
-                            TextField("7.0000", text: $longitudeString)
-                                .keyboardType(.decimalPad)
-                                .scaledFont(size: 14, design: .monospaced, relativeTo: .subheadline)
-                                .foregroundColor(.primaryText)
-                        }
+                        CoordinateField(label: L10n.Nav.longitude, placeholder: "7.0000", text: $longitudeString,
+                                        identifier: "waypoint.longitude")
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
@@ -705,10 +691,42 @@ private struct InvalidValueAlert: ViewModifier {
     }
 }
 
+/// The latitude or the longitude of a waypoint. A tap selects the figure, so what is typed replaces it, as in the mass
+/// and balance boxes; a second tap places the cursor. (device check of 6.11.2, w2-2)
+private struct CoordinateField: View {
+    let label: String
+    let placeholder: String
+    @Binding var text: String
+    let identifier: String
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .scaledFont(size: 11, relativeTo: .caption2)
+                .foregroundColor(.secondaryText)
+            TextField(placeholder, text: $text)
+                .keyboardType(.decimalPad)
+                .scaledFont(size: 14, design: .monospaced, relativeTo: .subheadline)
+                .foregroundColor(.primaryText)
+                .focused($focused)
+                .selectsFigure(whenFocused: focused, keepingSign: true)
+                .onChange(of: text) { _, new in text = CoordinateEntry.withOneSign(new) }
+                .accessibilityLabel(label)
+                .accessibilityIdentifier(identifier)
+        }
+    }
+}
+
 /// A latitude or a longitude as typed: "46.5" or "46,5". A French-region keyboard's decimal pad has a comma and no
 /// dot, so "46,5" read as nothing: Done refused "invalid coordinates", and the map picker opened at 47, 7. The
 /// fuel, fee, cost, mass and plan boxes already took the comma. (review ST11-40)
 enum CoordinateEntry {
+    /// "--1.55" as "-1.55": a coordinate typed or pasted with its own minus after the one the box kept.
+    static func withOneSign(_ text: String) -> String {
+        text.hasPrefix("--") ? String(text.dropFirst()) : text
+    }
+
     static func degrees(_ text: String) -> Double? {
         let cleaned = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
         guard !cleaned.isEmpty, let value = Double(cleaned), value.isFinite else { return nil }

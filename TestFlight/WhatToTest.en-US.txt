@@ -1,14 +1,14 @@
-6.11.1 makes the flight path sturdier: what comes back after the app is ended in flight, what the GPS shows, and taps that landed on the wrong thing.
+6.11.2 is about the ground: preparing a flight, closing it out, and the mass and balance sheet.
 
 What to try:
-- On CHECKLIST, DEFER two items: NEXT stays first in its row, the deferred chip comes after it. In the deferred list, CHECK an item: its row stays in place, ticked, and a second tap reopens it.
-- Menu, END FLIGHT and Abandon Flight: both ask in the middle of the screen, with Cancel, as the band's END FLIGHT does.
-- GS is white in every phase, with no bar: it is ground speed, never compared with an airspeed.
-- ROUTE names its columns (PLAN, ACT, Δ); on the leg being flown Δ stays empty until its planned time has passed.
-- With the iPad and the iPhone paired, tap CHECK twice quickly on the phone: one item is ticked, the one the phone showed.
-- Swipe the app away in a flight with items ticked, then open it: the same list, the same ticks, GPS recording again within seconds.
-- A flight left open for more than a day is now saved to the Logbook when you next open the app, and the app says so.
-- Tap GPS in the Cockpit's header: the drawer is readable from the kneeboard.
-- The WT9's mass and balance now comes with the app: F-HVXA's sheet works with no connection, even on a first launch.
+- Tick Mass & balance on a flight's page, then load the aircraft outside its limits: a red "!" takes the tick's place, with the words "Outside limits". With something missing it is amber. Back inside the limits, the green tick returns.
+- Fly with a load, then open the aircraft's sheet again the same day: it says LAST TIME'S LOAD and asks you to confirm it before it counts as today's.
+- Open the sheet at a large text size: the number boxes grow with the text, and the chart stays in place when the result changes.
+- START FLIGHT from the flight's page with tasks left: it asks as Today does, and names what is still to do.
+- File an ATC flight plan, fly, then finish the flight's page without marking the plan closed: the app asks first.
+- End a flight that never took off: its page says "Flight ended", not "Landed at".
+- Logbook line, Night and IFR: type 1:30 or 90, both work.
+- A route's waypoint: tap Latitude or Longitude and type. The whole figure is replaced, a comma works as the decimal sign, and a minus stays.
+- With a weak connection, refresh the weather and the NOTAMs: what could not be fetched says so, and the earlier reports stay, with their time.
 
 Send what you notice from the TestFlight app: a screenshot with a line of text is the quickest way.

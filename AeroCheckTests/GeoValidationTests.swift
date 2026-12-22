@@ -55,4 +55,19 @@ final class GeoValidationTests: XCTestCase {
         XCTAssertNil(CoordinateEntry.degrees("inf"))
         XCTAssertNil(CoordinateEntry.degrees("nan"))
     }
+
+    /// A tap in a coordinate's box selects its figure, not the minus in front of it: the number pad has none, and a
+    /// longitude west of Greenwich typed over would jump east. (device check of 6.11.2, w2-2)
+    @MainActor
+    func testTappingACoordinateSelectsItsFigureAndKeepsItsSign() throws {
+        for (text, figure) in [("46.5000", "46.5000"), ("-1.5521", "1.5521"), ("", "")] {
+            let box = UITextField()
+            box.text = text
+            box.selectFigureAfterSign()
+            XCTAssertEqual(box.text(in: try XCTUnwrap(box.selectedTextRange)) ?? "", figure, text)
+        }
+        XCTAssertEqual(CoordinateEntry.withOneSign("--1.55"), "-1.55")
+        XCTAssertEqual(CoordinateEntry.withOneSign("-1.55"), "-1.55")
+        XCTAssertEqual(CoordinateEntry.withOneSign("46,5"), "46,5")
+    }
 }

@@ -108,24 +108,25 @@ struct FeeAnswerView: View {
             .scaledFont(size: 13, relativeTo: .footnote)
             .foregroundColor(.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
-        // At the largest sizes the words go above the currency and the amount: side by side they no
-        // longer fit, and the amount's front went out of view. (review UX11-27)
+        // At the largest sizes the words, the currency and the amount each take a row: side by side they no
+        // longer fit, the amount's front went out of view and "CHF" broke over three lines. (review UX11-27)
         if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 8) {
                 label
-                HStack(spacing: 8) { Spacer(minLength: 0); amountControls(status) }
+                currencyMenu(status)
+                HStack(spacing: 0) { Spacer(minLength: 0); amountField(status) }
             }
         } else {
             HStack(spacing: 8) {
                 label
                 Spacer(minLength: 6)
-                amountControls(status)
+                currencyMenu(status)
+                amountField(status)
             }
         }
     }
 
-    @ViewBuilder
-    private func amountControls(_ status: FeeStatus) -> some View {
+    private func currencyMenu(_ status: FeeStatus) -> some View {
         Menu {
             ForEach(currencyChoices, id: \.self) { code in
                 Button(code) { save(status: status, currency: code) }
@@ -134,11 +135,16 @@ struct FeeAnswerView: View {
             Text(currency)
                 .scaledFont(size: 14, weight: .semibold, design: .monospaced, relativeTo: .subheadline)
                 .foregroundColor(.altimeterBlue)
+                .lineLimit(1)
+                .fixedSize()
                 .padding(.horizontal, 10)
                 .frame(minHeight: 44)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Color.panelBackground))
         }
         .accessibilityLabel(L10n.Cost.currency)
+    }
+
+    private func amountField(_ status: FeeStatus) -> some View {
         TextField("—", text: $amountText)
             .keyboardType(.decimalPad)
             .multilineTextAlignment(.trailing)

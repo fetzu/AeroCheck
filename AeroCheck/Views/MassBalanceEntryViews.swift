@@ -9,14 +9,28 @@ extension View {
     /// Selects a number box's figure when the box is tapped, so what is typed replaces it. A tap left of a
     /// right-aligned figure put the cursor in front of it, and an 8 typed there turned a 5 into 85. A second tap
     /// places the cursor as usual. (device check of 6.11.0, mb-7)
-    func selectsFigure(whenFocused focused: Bool) -> some View {
+    ///
+    /// `keepingSign` leaves a minus in front of the figure unselected, for a coordinate.
+    func selectsFigure(whenFocused focused: Bool, keepingSign: Bool = false) -> some View {
         onChange(of: focused) { _, isFocused in
             guard isFocused else { return }
             // After the tap has placed its cursor.
             DispatchQueue.main.async {
-                _ = UIApplication.shared.sendAction(#selector(UIResponderStandardEditActions.selectAll(_:)), to: nil, from: nil, for: nil)
+                let select = keepingSign ? #selector(UITextField.selectFigureAfterSign)
+                                         : #selector(UIResponderStandardEditActions.selectAll(_:))
+                _ = UIApplication.shared.sendAction(select, to: nil, from: nil, for: nil)
             }
         }
+    }
+}
+
+extension UITextField {
+    /// Selects the figure, not the minus in front of it: a number pad has no minus, so typing over a western longitude
+    /// keeps its side of Greenwich.
+    @objc func selectFigureAfterSign() {
+        let signed = (text ?? "").hasPrefix("-")
+        guard let start = position(from: beginningOfDocument, offset: signed ? 1 : 0) else { return }
+        selectedTextRange = textRange(from: start, to: endOfDocument)
     }
 }
 

@@ -15,6 +15,9 @@ struct FlightNumbersView: View {
     @EnvironmentObject private var airportDataService: AirportDataService
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// The new fee's amount box grows with its text size, so it holds as many digits at every size. (review UX11-27)
+    @ScaledMetric(relativeTo: .footnote) private var feeAmountScale: CGFloat = 1
 
     @State private var showRateEditor = false
     @State private var rateText = ""
@@ -174,43 +177,77 @@ struct FlightNumbersView: View {
         }
     }
 
+    /// What for, the currency, the amount and +. At the largest text sizes each takes a row, as the answered fee's do:
+    /// in one row "1250" read ".250" and the words "Pa…". (review UX11-27)
+    @ViewBuilder
     private func addFeeRow(_ flight: Flight) -> some View {
-        HStack(spacing: 8) {
-            TextField(L10n.Cost.feeLabel, text: $newFeeLabel)
-                .textFieldStyle(.plain)
-                .scaledFont(size: 13, relativeTo: .footnote)
-                .padding(8)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.panelBackground))
-            Menu {
-                ForEach(feeCurrencyChoices(flight), id: \.self) { code in
-                    Button(code) { newFeeCurrency = code }
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                newFeeLabelField
+                newFeeCurrencyMenu(flight)
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    newFeeAmountField
+                    addFeeButton(flight)
                 }
-            } label: {
-                Text(newFeeCurrency ?? flightCurrency(flight))
-                    .scaledFont(size: 13, weight: .semibold, design: .monospaced, relativeTo: .footnote)
-                    .foregroundColor(.altimeterBlue)
-                    .padding(8)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color.panelBackground))
             }
-            .accessibilityLabel(L10n.Cost.currency)
-            TextField(L10n.Cost.feeAmount, text: $newFeeAmount)
-                .textFieldStyle(.plain)
-                .keyboardType(.decimalPad)
-                .scaledFont(size: 13, design: .monospaced, relativeTo: .footnote)
-                .frame(width: 80)
+        } else {
+            HStack(spacing: 8) {
+                newFeeLabelField
+                newFeeCurrencyMenu(flight)
+                newFeeAmountField
+                addFeeButton(flight)
+            }
+        }
+    }
+
+    private var newFeeLabelField: some View {
+        TextField(L10n.Cost.feeLabel, text: $newFeeLabel)
+            .textFieldStyle(.plain)
+            .scaledFont(size: 13, relativeTo: .footnote)
+            .padding(8)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color.panelBackground))
+    }
+
+    private func newFeeCurrencyMenu(_ flight: Flight) -> some View {
+        Menu {
+            ForEach(feeCurrencyChoices(flight), id: \.self) { code in
+                Button(code) { newFeeCurrency = code }
+            }
+        } label: {
+            Text(newFeeCurrency ?? flightCurrency(flight))
+                .scaledFont(size: 13, weight: .semibold, design: .monospaced, relativeTo: .footnote)
+                .foregroundColor(.altimeterBlue)
+                .lineLimit(1)
+                .fixedSize()
                 .padding(8)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Color.panelBackground))
-            Button {
-                addFee(to: flight)
-            } label: {
-                Image(systemName: "plus.circle.fill")
-                    .scaledFont(size: 20, relativeTo: .title3)
-                    .foregroundColor(canAddFee ? .aviationGreen : .dimText.opacity(0.4))
-            }
-            .buttonStyle(.plain)
-            .disabled(!canAddFee)
-            .accessibilityLabel(L10n.Cost.addFee)
         }
+        .accessibilityLabel(L10n.Cost.currency)
+    }
+
+    private var newFeeAmountField: some View {
+        TextField(L10n.Cost.feeAmount, text: $newFeeAmount)
+            .textFieldStyle(.plain)
+            .keyboardType(.decimalPad)
+            .scaledFont(size: 13, design: .monospaced, relativeTo: .footnote)
+            // As wide as its text size asks; at the largest, no wider than the row leaves beside +.
+            .frame(minWidth: typeSize.isAccessibilitySize ? 0 : 80 * feeAmountScale, maxWidth: 80 * feeAmountScale)
+            .padding(8)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color.panelBackground))
+    }
+
+    private func addFeeButton(_ flight: Flight) -> some View {
+        Button {
+            addFee(to: flight)
+        } label: {
+            Image(systemName: "plus.circle.fill")
+                .scaledFont(size: 20, relativeTo: .title3)
+                .foregroundColor(canAddFee ? .aviationGreen : .dimText.opacity(0.4))
+        }
+        .buttonStyle(.plain)
+        .disabled(!canAddFee)
+        .accessibilityLabel(L10n.Cost.addFee)
     }
 
     /// The flight's own currency, as its entry has it.

@@ -840,6 +840,14 @@ struct CockpitActBand: View {
     }
 }
 
+/// A sheet as tall as the page on an iPad, where the system can (iOS 18): at the in-flight sizes the default one
+/// showed four fields to divert to.
+private struct TallSheet: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) { content.presentationSizing(.page) } else { content }
+    }
+}
+
 /// The Divert sheet and the routes' cover, on the band rather than on `FlightView.body`, which is as long
 /// as the compiler of the CodeQL job allows.
 private struct ActBandPresentations: ViewModifier {
@@ -867,6 +875,7 @@ private struct ActBandPresentations: ViewModifier {
             .environmentObject(airportDataService)
             .environmentObject(locationManager)
             .presentationDetents([.large])
+            .modifier(TallSheet())
     }
 
     private var routes: some View {

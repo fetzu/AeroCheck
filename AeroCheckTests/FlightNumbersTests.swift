@@ -984,4 +984,19 @@ final class SchemaMigrationTests: XCTestCase {
         appState.isCircuitMode = true
         return ActiveFlightState(flight: Flight(airplane: "wt9-dynamic"), from: appState)
     }
+
+    /// The logbook line's editor takes night and IFR as the card prints them, h:mm, or whole minutes; it took minutes
+    /// only, on a number pad, under a card printing 1:30. (review UX11-64)
+    func testTheLogbookLineEditorReadsHoursAndMinutes() {
+        XCTAssertEqual(LogbookLineBuilder.minutes(fromTyped: "1:30"), 90)
+        XCTAssertEqual(LogbookLineBuilder.minutes(fromTyped: "0:05"), 5)
+        XCTAssertEqual(LogbookLineBuilder.minutes(fromTyped: "90"), 90)
+        XCTAssertEqual(LogbookLineBuilder.minutes(fromTyped: " 2:00 "), 120)
+        XCTAssertNil(LogbookLineBuilder.minutes(fromTyped: ""))
+        XCTAssertNil(LogbookLineBuilder.minutes(fromTyped: "1:75"))
+        XCTAssertNil(LogbookLineBuilder.minutes(fromTyped: "1:5"), "minutes in two digits, as printed")
+        XCTAssertNil(LogbookLineBuilder.minutes(fromTyped: "1:30:00"))
+        XCTAssertNil(LogbookLineBuilder.minutes(fromTyped: "-10"))
+        XCTAssertEqual(LogbookLineBuilder.formatMinutes(LogbookLineBuilder.minutes(fromTyped: "1:30")!), "1:30")
+    }
 }

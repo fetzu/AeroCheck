@@ -599,6 +599,10 @@ enum L10n {
         static let notALogbook = String(localized: "A draft for your logbook: AeroCheck is not a logbook of record")
         static let timesAreUTC = String(localized: "Times are UTC, from off-block and on-block times")
         static let nightLandings = String(localized: "Night landings")
+        /// A time box's label with its unit, "Night (h:mm)". (review UX11-64)
+        static func durationLabel(_ label: String) -> String {
+            String(format: String(localized: "logbook.durationLabel"), label)
+        }
         /// The PIC-column fallback when no pilot name is set.
         static let picSelf = String(localized: "logbook.pic.self")
         static let nightNotComputed = String(localized: "Enter night and IFR time yourself: the app does not compute twilight")

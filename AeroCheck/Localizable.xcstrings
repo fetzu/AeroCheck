@@ -1,6 +1,29 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "logbook.durationLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (h:mm)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (h:mm)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (h:mm)"
+          }
+        }
+      }
+    },
     "subscription.status.lifetime": {
       "extractionState": "manual",
       "localizations": {
@@ -6733,19 +6756,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Flugplatz mit ATS, der Ihre Landung beobachtet hat, schliesst ihn: nichts zu tun."
+            "value": "Hat ein Flugplatz mit ATS Ihre Landung gesehen, schliesst er den ATC-Flugplan: nichts zu tun."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An aerodrome with ATS that saw you land closes it: nothing to do."
+            "value": "If an aerodrome with ATS saw you land, it closes the ATC flight plan: nothing to do."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un aérodrome doté d'un organisme ATS qui vous a vu atterrir le clôture : rien à faire."
+            "value": "Si un aérodrome avec ATS vous a vu atterrir, il clôture le plan de vol ATC : rien à faire."
           }
         }
       }
@@ -10271,13 +10294,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Close a filed flight plan first; the rest can wait until the evening."
+            "value": "Close a filed ATC flight plan first; the rest can wait until the evening."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clôturez d'abord un plan de vol déposé ; le reste peut attendre le soir."
+            "value": "Clôturez d'abord un plan de vol ATC déposé ; le reste peut attendre le soir."
           }
         }
       }
@@ -16041,19 +16064,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "den Flugplan schliessen"
+            "value": "den ATC-Flugplan schliessen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "close the flight plan"
+            "value": "close the ATC flight plan"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "clôturer le plan de vol"
+            "value": "clôturer le plan de vol ATC"
           }
         }
       }
@@ -16087,19 +16110,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "der Flugplan"
+            "value": "der ATC-Flugplan"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "the flight plan"
+            "value": "the ATC flight plan"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "le plan de vol"
+            "value": "le plan de vol ATC"
           }
         }
       }
@@ -16110,19 +16133,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "der Flugplan bis %@"
+            "value": "der ATC-Flugplan bis %@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "the flight plan by %@"
+            "value": "the ATC flight plan by %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "le plan de vol avant %@"
+            "value": "le plan de vol ATC avant %@"
           }
         }
       }
@@ -26351,19 +26374,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um einen Flug vorzubereiten und Ihren Flugplan zu schliessen."
+            "value": "Um einen Flug vorzubereiten und Ihren ATC-Flugplan zu schliessen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To prepare a flight, and to close your flight plan."
+            "value": "To prepare a flight, and to close your ATC flight plan."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pour préparer un vol et clôturer votre plan de vol."
+            "value": "Pour préparer un vol et clôturer votre plan de vol ATC."
           }
         }
       }
@@ -28387,7 +28410,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce qui s'est bien passé, ce qu'il faut changer. Cela devient les notes du vol dans le carnet."
+            "value": "Ce qui s'est bien passé, ce qu'il faut changer. Devient les notes du carnet."
           }
         }
       }
@@ -29134,19 +29157,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Flugplan für %@ ist ebenfalls aufgegeben: Stornieren Sie ihn dort, wo Sie ihn aufgegeben haben, sobald Sie am Boden sind."
+            "value": "Der ATC-Flugplan für %@ ist ebenfalls aufgegeben: Stornieren Sie ihn dort, wo Sie ihn aufgegeben haben, sobald Sie am Boden sind."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The flight plan for %@ is filed too: cancel it where you filed it, once on the ground."
+            "value": "The ATC flight plan for %@ is filed too: cancel it where you filed it, once on the ground."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le plan de vol pour %@ est aussi déposé : annulez-le là où vous l’avez déposé, une fois au sol."
+            "value": "Le plan de vol ATC pour %@ est aussi déposé : annulez-le là où vous l’avez déposé, une fois au sol."
           }
         }
       }
@@ -29203,19 +29226,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stornieren Sie den Flugplan für %@"
+            "value": "Stornieren Sie den ATC-Flugplan für %@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cancel the flight plan for %@"
+            "value": "Cancel the ATC flight plan for %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Annulez le plan de vol pour %@"
+            "value": "Annulez le plan de vol ATC pour %@"
           }
         }
       }
@@ -61504,16 +61527,16 @@
             "value": "iCloud-Synchronisierung, GPS-Aufzeichnung & Flugbuch"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud sync, GPS recording & logbook"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud sync, GPS recording & logbook"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Synchronisation iCloud, enregistrement GPS et carnet de vol"
+            "value": "iCloud, enregistrement GPS, carnet"
           }
         }
       }
@@ -70139,7 +70162,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Éléments mémoire, langue, journal, affichage"
+            "value": "Éléments mémoire, langue, affichage"
           }
         }
       }
@@ -70185,7 +70208,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jumelage iPhone-iPad compagnon"
+            "value": "Jumeler l'iPhone et l'iPad"
           }
         }
       }
@@ -70207,7 +70230,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pilote, aérodrome de base, coût du vol, planification de route"
+            "value": "Pilote, base, coût du vol, routes"
           }
         }
       }

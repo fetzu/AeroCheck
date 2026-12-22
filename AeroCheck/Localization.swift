@@ -1548,6 +1548,10 @@ enum L10n {
         static func dayOldFlightSaved(_ day: String) -> String {
             String(format: String(localized: "alert.dayOldFlightSaved.message"), day)
         }
+        /// A flight END FLIGHT could not save, set aside at the next START, saved at a launch. (review ST11-03)
+        static func asideFlightSaved(_ day: String) -> String {
+            String(format: String(localized: "alert.asideFlightSaved.message"), day)
+        }
     }
 
     // MARK: - Phase Titles

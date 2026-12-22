@@ -1,4 +1,4 @@
-# OurAirports (public domain), built 2026-12-21: code, name, latitude, longitude
+# OurAirports (public domain), built 2026-12-22: code, name, latitude, longitude
 AAXX	Aeródromo de Punto Rothera	-67.567	-68.127
 AGAF	Afutara Aerodrome	-9.191	160.949
 AGAR	Ulawa Airport	-9.861	161.980
@@ -1239,7 +1239,7 @@ DTTD	Remada Air Base	32.306	10.382
 DTTF	Gafsa Ksar International Airport	34.422	8.822
 DTTG	Gabès Matmata International Airport	33.734	9.919
 DTTI	Borj El Amri Airport	36.721	9.943
-DTTJ	Djerba Zarzis International Airport	33.874	10.777
+DTTJ	Djerba Zarzis International Airport	33.875	10.777
 DTTR	El Borma Airport	31.704	9.255
 DTTX	Sfax Thyna International Airport	34.718	10.691
 DTTZ	Tozeur Nefta International Airport	33.940	8.111
@@ -3469,7 +3469,7 @@ FVAB	Aberdeen Airport	-18.195	32.675
 FVAE	Braebourne Airport	-16.667	31.233
 FVBB	Beitbridge Airport	-22.198	30.013
 FVBI	Binga Airport	-17.648	27.317
-FVBL	Mabalauta Airport	-21.917	31.467
+FVBL	Mabalauta Airport	-21.918	31.457
 FVBM	Bumi Hills Airport	-16.816	28.345
 FVBO	Bosbury Airport	-18.217	30.133
 FVCC	C.C. Strip	-17.433	30.300
@@ -3479,26 +3479,26 @@ FVCH	Chipinge Airport	-20.207	32.628
 FVCM	Cam+Motor Airport	-18.300	29.979
 FVCN	Centenary Airport	-16.734	31.122
 FVCP	Charles Prince Airport	-17.752	30.925
-FVCR	Chizarira Airport	-17.683	27.900
+FVCR	Chizarira Airport	-17.683	27.865
 FVCV	Chivu Airport	-19.033	30.900
 FVCZ	Buffalo Range Airport	-21.008	31.579
 FVDA	Dawsons Airport	-17.005	30.896
 FVDE	Deka Airport	-18.093	26.714
 FVDU	Dudley Airport	-18.283	31.483
-FVED	Eduan Airport	-18.767	29.783
+FVEF	Wakefield Airstrip	-18.440	31.932
 FVFA	Victoria Falls International Airport	-18.097	25.837
 FVFG	Fothergill Airport	-16.705	28.660
-FVFI	Filabusi Airport	-20.536	29.256
 FVGB	Gombera Airport	-16.958	30.359
-FVGD	Gwanda Airport	-20.900	29.000
+FVGD	Gwanda Airport	-20.899	29.001
 FVGG	Gachegache Airport	-16.748	28.930
 FVGM	Mhangura Airport	-16.910	30.242
 FVGO	Gokwe Airport	-18.239	28.966
 FVGR	Grand Reef Airport	-18.977	32.451
-FVGT	Gaths Mine Airport	-19.983	30.500
+FVGT	Gaths Mine Airport	-19.995	30.502
 FVGW	Gweru Airport	-19.549	29.735
-FVHP	Home Park Airport	-18.200	31.733
-FVHY	Hippo Valley Airport	-21.050	31.667
+FVHP	Home Park Airport	-18.193	31.736
+FVHY	Hippo Valley Airport	-21.049	31.658
+FVIO	Inkomo Airport	-17.674	30.742
 FVIP	Impinge Airport	-16.907	30.800
 FVIT	Itafa Airport	-18.300	29.883
 FVJN	Joshua Mqabuko Nkomo International Airport	-20.016	28.623

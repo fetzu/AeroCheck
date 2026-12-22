@@ -1,14 +1,14 @@
-6.11.1 macht den Flug robuster: was nach einem Beenden der App im Flug zurückkommt, was das GPS zeigt, und Eingaben, die am falschen Ort landeten.
+Bei 6.11.2 geht es um den Boden: einen Flug vorbereiten, ihn abschliessen, und das Ladeblatt für Masse und Schwerpunkt.
 
 Zum Ausprobieren:
-- Auf CHECKLIST zwei Punkte AUFSCHIEBEN: WEITER bleibt der erste in seiner Reihe, die Anzeige der aufgeschobenen Punkte kommt danach. In der Liste der aufgeschobenen Punkte einen Punkt ABHAKEN: seine Zeile bleibt an ihrem Platz, abgehakt, und ein zweites Tippen öffnet ihn wieder.
-- Menü, FLUG BEENDEN und Flug abbrechen: beide fragen in der Mitte des Bildschirms, mit Abbrechen, wie FLUG BEENDEN im Band.
-- GS ist in jeder Phase weiss, ohne Balken: es ist die Geschwindigkeit über Grund, nie mit einer Fluggeschwindigkeit verglichen.
-- ROUTE benennt ihre Spalten (PLAN, IST, Δ); auf der laufenden Teilstrecke bleibt Δ leer, bis ihre geplante Zeit vorbei ist.
-- iPad und iPhone gekoppelt: zweimal schnell ABHAKEN auf dem iPhone tippen: ein einziger Punkt wird abgehakt, der, den das iPhone zeigte.
-- Die App während eines Flugs mit abgehakten Punkten wegwischen und wieder öffnen: dieselbe Liste, dieselben Haken, die GPS-Aufzeichnung nach wenigen Sekunden wieder da.
-- Ein Flug, der länger als einen Tag offen blieb, wird jetzt beim nächsten Öffnen der App im Flugbuch gespeichert, und die App sagt es.
-- Im Cockpit oben auf GPS tippen: das Fenster ist vom Kniebrett aus lesbar.
-- Masse und Schwerpunkt des WT9 kommen jetzt mit der App: Das Ladeblatt von F-HVXA funktioniert ohne Verbindung, auch beim ersten Start.
+- Haken Sie auf der Seite eines Flugs Masse und Schwerpunkt ab und beladen Sie dann das Flugzeug ausserhalb seiner Grenzen: Ein rotes «!» ersetzt den Haken, mit den Worten «Ausserhalb der Grenzen». Fehlt etwas, ist es gelb. Wieder innerhalb der Grenzen kommt der grüne Haken zurück.
+- Fliegen Sie mit einer Beladung und öffnen Sie das Ladeblatt des Flugzeugs am selben Tag noch einmal: Es zeigt LETZTE BELADUNG und fragt nach, bevor es als heutige Beladung gilt.
+- Öffnen Sie das Ladeblatt mit grosser Schrift: Die Zahlenfelder wachsen mit der Schrift, und das Diagramm bleibt an seinem Platz, wenn das Ergebnis wechselt.
+- FLUG BEGINNEN auf der Seite des Flugs mit offenen Aufgaben: Die App fragt wie auf Heute und nennt, was noch offen ist.
+- Geben Sie einen ATC-Flugplan auf, fliegen Sie und beenden Sie die Seite des Flugs, ohne den Plan als geschlossen zu markieren: Die App fragt zuerst.
+- Beenden Sie einen Flug, der nie gestartet ist: Seine Seite zeigt «Flug beendet», nicht «Gelandet in».
+- Flugbuchzeile, Nacht und IFR: Geben Sie 1:30 oder 90 ein, beides funktioniert.
+- Ein Wegpunkt einer Route: Tippen Sie auf Breitengrad oder Längengrad und geben Sie eine Zahl ein. Die ganze Zahl wird ersetzt, das Komma funktioniert als Dezimalzeichen und das Minus bleibt.
+- Aktualisieren Sie bei schwacher Verbindung das Wetter und die NOTAM: Was nicht geladen werden konnte, wird genannt, und die früheren Berichte bleiben mit ihrer Zeit stehen.
 
 Senden Sie, was Ihnen auffällt, aus der TestFlight-App: ein Bildschirmfoto mit einer Zeile Text geht am schnellsten.

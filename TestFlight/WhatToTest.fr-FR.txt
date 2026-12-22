@@ -1,14 +1,14 @@
-6.11.1 rend le vol plus solide : ce qui revient après un arrêt de l'app en vol, ce que montre le GPS, et des touchers qui tombaient au mauvais endroit.
+6.11.2 concerne le sol : préparer un vol, le clôturer, et le devis de masse et centrage.
 
 À essayer :
-- Sur CHECKLIST, REPORTER deux éléments : SUIVANT reste le premier de sa ligne, la pastille des éléments reportés vient après. Dans la liste des éléments reportés, COCHER un élément : sa ligne reste en place, cochée, et un second toucher la rouvre.
-- Menu, TERMINER LE VOL et Abandonner le vol : les deux demandent au milieu de l'écran, avec Annuler, comme TERMINER LE VOL de la barre.
-- GS est blanc dans toutes les phases, sans barre : c'est la vitesse sol, jamais comparée à une vitesse air.
-- ROUTE nomme ses colonnes (PRÉVU, RÉEL, Δ) ; sur la branche en cours, Δ reste vide tant que son temps prévu n'est pas écoulé.
-- iPad et iPhone appairés, touchez deux fois vite COCHER sur le téléphone : un seul élément est coché, celui que le téléphone montrait.
-- Fermez l'app en balayant pendant un vol avec des éléments cochés, puis rouvrez-la : la même liste, les mêmes coches, l'enregistrement GPS repris en quelques secondes.
-- Un vol resté ouvert plus d'un jour est maintenant enregistré dans le carnet de vol à la réouverture de l'app, qui le dit.
-- Touchez GPS dans l'en-tête du Cockpit : le panneau se lit depuis la planchette.
-- Les données de masse et centrage du WT9 viennent maintenant avec l'app : le devis de F-HVXA fonctionne sans connexion, même au premier lancement.
+- Cochez Masse et centrage sur la page d'un vol, puis chargez l'avion hors de ses limites : un « ! » rouge prend la place de la coche, avec les mots « Hors limites ». S'il manque quelque chose, il est ambre. De retour dans les limites, la coche verte revient.
+- Volez avec un chargement, puis rouvrez le devis de l'avion le même jour : il indique CHARGEMENT PRÉCÉDENT et vous demande de le confirmer avant de compter comme celui du jour.
+- Ouvrez le devis avec une grande taille de texte : les cases des chiffres grandissent avec le texte, et le graphique reste en place quand le résultat change.
+- DÉMARRER LE VOL depuis la page du vol avec des tâches restantes : l'app demande comme sur Aujourd'hui, et nomme ce qui reste à faire.
+- Déposez un plan de vol ATC, volez, puis terminez la page du vol sans marquer le plan clôturé : l'app demande d'abord.
+- Terminez un vol qui n'a jamais décollé : sa page indique « Vol terminé », et non « Atterri à ».
+- Ligne de carnet de vol, Nuit et IFR : saisissez 1:30 ou 90, les deux fonctionnent.
+- Un point d'une route : touchez Latitude ou Longitude et saisissez. Tout le chiffre est remplacé, la virgule décimale fonctionne et le signe moins reste.
+- Avec une connexion faible, actualisez la météo et les NOTAM : ce qui n'a pas pu être obtenu est indiqué, et les bulletins précédents restent, avec leur heure.
 
 Envoyez ce que vous remarquez depuis l'app TestFlight : une capture d'écran avec une ligne de texte, c'est le plus rapide.

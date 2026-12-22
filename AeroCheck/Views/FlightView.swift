@@ -1507,7 +1507,7 @@ extension FlightView {
         // Just NEXT: phase titles run to "CHECK BEFORE ENGINE START". The name is on the big
         // NEXT button once the list is done, and in the VoiceOver label here. Not offered, it keeps its
         // room, hidden, so the chips after it stay where they are. (review UX11-38)
-        return CockpitChip(title: L10n.Button.next, icon: "forward.end") { if offered { requestNextPhase() } }
+        CockpitChip(title: L10n.Button.next, icon: "forward.end") { if offered { requestNextPhase() } }
             .opacity(offered ? 1 : 0)
             .disabled(!offered)
             .accessibilityHidden(!offered)

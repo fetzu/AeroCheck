@@ -66,7 +66,7 @@ final class FlightActivityController {
     /// How often a running app pushes the same content again, so the stale date moves on: updates went out only
     /// when the phase, the next waypoint or a landing count changed, so a steady cruise went stale after ten
     /// minutes too, and the stale state meant nothing. Well inside `staleAfter`. (review ST11-42)
-    static let refreshAfter: TimeInterval = 3 * 60
+    nonisolated static let refreshAfter: TimeInterval = 3 * 60
 
     /// When the content was last pushed.
     private var lastPushAt: Date?

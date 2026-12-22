@@ -1093,6 +1093,65 @@ class DataPersistenceManager: ObservableObject {
         return try? Data(contentsOf: activeFlightStateURL)
     }
 
+    // MARK: - A checkpoint set aside (review ST11-03, the author's answer of 21 Dec 2026)
+
+    /// Where the checkpoint of a flight END FLIGHT could not save goes when a new flight starts and its save fails
+    /// again: one folder per flight, named `<end time>-<flight id>`. Local, as the checkpoint.
+    var asideFlightsDirectory: URL {
+        localAppDirectory.appendingPathComponent("unsaved_flights", isDirectory: true)
+    }
+
+    /// Moves the checkpoint's files (snapshot, track, checklist) into a folder of their own. A move on one volume
+    /// takes no free space, so it works on the full disk that made the save fail. False when nothing could be moved.
+    @discardableResult
+    func setActiveCheckpointAside(flightId: UUID, endedAt: Date) -> Bool {
+        let fileManager = FileManager.default
+        guard fileManager.fileExists(atPath: activeFlightStateURL.path) else { return false }
+        let folder = asideFlightsDirectory
+            .appendingPathComponent("\(Int(endedAt.timeIntervalSince1970))-\(flightId.uuidString)", isDirectory: true)
+        do {
+            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+            try fileManager.moveItem(at: activeFlightStateURL, to: folder.appendingPathComponent(activeFlightStateURL.lastPathComponent))
+            for url in [activeFlightTrackDeltaURL, activeFlightChecklistURL] where fileManager.fileExists(atPath: url.path) {
+                try? fileManager.moveItem(at: url, to: folder.appendingPathComponent(url.lastPathComponent))
+            }
+            return true
+        } catch {
+            AppLog.general.debugLine("Could not set the checkpoint aside: \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    /// Puts the oldest checkpoint set aside back in the checkpoint's place, when that place is free, and says when its
+    /// flight ended. Nil when there is none, or a checkpoint is there already (a flight running).
+    func takeBackAsideCheckpoint() -> Date? {
+        let fileManager = FileManager.default
+        guard !fileManager.fileExists(atPath: activeFlightStateURL.path),
+              let folders = try? fileManager.contentsOfDirectory(at: asideFlightsDirectory, includingPropertiesForKeys: nil)
+        else { return nil }
+        for folder in folders.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+            let snapshot = folder.appendingPathComponent(activeFlightStateURL.lastPathComponent)
+            guard fileManager.fileExists(atPath: snapshot.path),
+                  let seconds = folder.lastPathComponent.split(separator: "-").first.flatMap({ Double($0) })
+            else { try? fileManager.removeItem(at: folder); continue }
+            do {
+                try? fileManager.removeItem(at: activeFlightTrackDeltaURL)
+                try? fileManager.removeItem(at: activeFlightChecklistURL)
+                try fileManager.moveItem(at: snapshot, to: activeFlightStateURL)
+                for url in [activeFlightTrackDeltaURL, activeFlightChecklistURL] {
+                    let kept = folder.appendingPathComponent(url.lastPathComponent)
+                    if fileManager.fileExists(atPath: kept.path) { try? fileManager.moveItem(at: kept, to: url) }
+                }
+                try? fileManager.removeItem(at: folder)
+                return Date(timeIntervalSince1970: seconds)
+            } catch {
+                AppLog.general.debugLine("Could not take back a checkpoint set aside: \(error.localizedDescription)")
+                return nil
+            }
+        }
+        return nil
+    }
+
     /// Removes the crash-recovery checkpoint (flight ended / cancelled / restored).
     func clearActiveFlightStateFile() {
         try? FileManager.default.removeItem(at: activeFlightStateURL)

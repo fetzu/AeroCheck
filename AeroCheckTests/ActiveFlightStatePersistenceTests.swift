@@ -289,6 +289,115 @@ final class ActiveFlightStatePersistenceTests: XCTestCase {
     /// A checkpoint more than a day old at launch: its flight goes to the logbook, ended at its last recorded point,
     /// and the pilot is told once. It was deleted with its whole track, and nothing said so (the author's decision
     /// d8). The selection is left alone. (review ST11-07)
+    // MARK: - END FLIGHT's safety net (review ST11-03)
+
+    /// Makes every flight write fail, as a full disk does: the flights folder becomes a file. Undone by `repair`.
+    private func breakFlightWrites() throws {
+        try FileManager.default.removeItem(at: datastore.flightsDirectory)
+        try Data("not a folder".utf8).write(to: datastore.flightsDirectory)
+    }
+
+    private func repairFlightWrites() throws {
+        try FileManager.default.removeItem(at: datastore.flightsDirectory)
+        try FileManager.default.createDirectory(at: datastore.flightsDirectory, withIntermediateDirectories: true)
+    }
+
+    private func flyAFewPoints(on appState: AppState) {
+        for i in 0..<5 { appState.addGPSPoint(makePoint(47.0 + Double(i) * 0.001, 8.0)) }
+        appState.saveActiveFlightState()
+        appState.flushPendingCheckpoint()
+    }
+
+    /// END FLIGHT's write fails: the pilot is told, the checkpoint stays, and the next launch brings the flight back
+    /// to be saved, never lost.
+    func testAFailedSaveAtEndFlightKeepsTheCheckpointAndTheFlightComesBack() throws {
+        let appState = launch()
+        startWT9Flight(on: appState)
+        flyAFewPoints(on: appState)
+        let flightId = try XCTUnwrap(appState.currentFlight?.id)
+        try breakFlightWrites()
+
+        appState.endFlight()
+        appState.flushPendingCheckpoint()
+        XCTAssertNotNil(appState.flightSaveError, "the pilot is told")
+        XCTAssertTrue(hasCheckpoint, "the checkpoint, the flight's only copy, stays")
+
+        try repairFlightWrites()
+        let relaunched = launch()
+        XCTAssertTrue(relaunched.isFlightActive, "the flight comes back")
+        XCTAssertEqual(relaunched.currentFlight?.id, flightId)
+        relaunched.clearActiveFlightState()
+        relaunched.isFlightActive = false
+    }
+
+    /// After a failed save, START FLIGHT in the same session saves the earlier flight first: its start clears the
+    /// checkpoint that was the flight's only copy, and the flight was gone.
+    func testStartAfterAFailedSaveSavesTheEarlierFlightFirst() throws {
+        let appState = launch()
+        startWT9Flight(on: appState)
+        flyAFewPoints(on: appState)
+        let earlier = try XCTUnwrap(appState.currentFlight)
+        try breakFlightWrites()
+        appState.endFlight()
+        XCTAssertNotNil(appState.flightSaveError)
+
+        try repairFlightWrites()
+        startWT9Flight(on: appState)
+        XCTAssertTrue(datastore.flightFileExists(for: earlier), "the earlier flight is on disk before its checkpoint goes")
+        XCTAssertNil(appState.flightSaveError)
+        appState.cancelFlight()
+    }
+
+    /// The save fails at END FLIGHT and again at the next START (the disk still full): the new flight starts as
+    /// usual, the unsaved flight's checkpoint is set aside rather than cleared, and the next launch puts it in the
+    /// logbook, ended when it was, and says so. The next flight's first checkpoint replaced it. (the author, 21 Dec)
+    func testWhenTheRetryAtStartFailsTooTheFlightIsSetAsideAndSavedAtTheNextLaunch() throws {
+        let appState = launch()
+        startWT9Flight(on: appState)
+        flyAFewPoints(on: appState)
+        let earlierId = try XCTUnwrap(appState.currentFlight?.id)
+        try breakFlightWrites()
+        appState.endFlight()
+        let endedAt = try XCTUnwrap(appState.flights.first { $0.id == earlierId }?.stopTime)
+
+        startWT9Flight(on: appState)
+        XCTAssertTrue(appState.isFlightActive, "the new flight starts: the checklist never waits on the logbook")
+        let aside = try FileManager.default.contentsOfDirectory(atPath: datastore.asideFlightsDirectory.path)
+        XCTAssertEqual(aside.count, 1, "the unsaved flight's checkpoint is set aside")
+        appState.cancelFlight()
+
+        // Still no room at the next launch: it stays aside.
+        let stillFull = launch()
+        XCTAssertNil(stillFull.dayOldFlightSavedNotice)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: datastore.asideFlightsDirectory.path).count, 1)
+
+        try repairFlightWrites()
+        let relaunched = launch()
+        XCTAssertFalse(relaunched.isFlightActive)
+        let saved = try XCTUnwrap(datastore.loadFlights().first { $0.id == earlierId }, "the flight is in the logbook")
+        XCTAssertEqual(saved.gpsTrack.count, 5, "with its track")
+        XCTAssertEqual(try XCTUnwrap(saved.stopTime).timeIntervalSince1970, endedAt.timeIntervalSince1970, accuracy: 1,
+                       "ended when it was")
+        XCTAssertNotNil(relaunched.dayOldFlightSavedNotice, "and the pilot is told")
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: datastore.asideFlightsDirectory.path).isEmpty)
+        XCTAssertFalse(hasCheckpoint)
+    }
+
+    /// A checkpoint beside the flight it describes, saved already (a kill between the write and the clear), is dropped
+    /// at the next launch: restored, the flight would be logged twice. (RES-12)
+    func testACheckpointBesideItsSavedFlightIsDroppedNotResumed() throws {
+        let appState = launch()
+        startWT9Flight(on: appState)
+        flyAFewPoints(on: appState)
+        let flight = try XCTUnwrap(appState.currentFlight)
+        XCTAssertTrue(datastore.saveFlight(flight))
+        appState.isFlightActive = false
+
+        let relaunched = launch()
+        XCTAssertFalse(relaunched.isFlightActive)
+        XCTAssertFalse(hasCheckpoint)
+    }
+
     func testADayOldCheckpointIsSavedToTheLogbookNotDeleted() throws {
         let source = launch()
         startWT9Flight(on: source)

@@ -180,6 +180,26 @@ final class AircraftDataServiceSeamTests: XCTestCase {
         XCTAssertTrue(lapsed.canFly(free), "the free aircraft never depends on Pro")
     }
 
+    /// When Pro ends for good, every cached file of every premium aircraft goes, in every language. The
+    /// wipe cleared only the bare id's file, and the languages shown ("<id>_en.json") stayed on disk.
+    /// The free aircraft's are kept. (review SEC11-14)
+    func testTheWipeWhenProEndsRemovesEveryLanguageOfEveryPremiumAircraft() throws {
+        let directory = makeTestDirectory()
+        let service = AircraftDataService(subscriptionManager: FakeGating(allowPremium: false), httpClient: FakeHTTPClient(),
+                                          cacheDirectory: directory, publishToWidget: { _ in })
+        service.availableAircraft = [try premiumMetadata(), try premiumMetadata(id: "wt9-dynamic", isFree: true)]
+        let premium = ["pa28-181_en.json", "pa28-181_fr.json", "pa28-181_de.json", "pa28-181_en.metadata.json",
+                       "pa28-181_fr.metadata.json", "pa28-181.json"]
+        let free = ["wt9-dynamic_en.json", "wt9-dynamic_en.metadata.json"]
+        for name in premium + free { try Data("{}".utf8).write(to: directory.appendingPathComponent(name)) }
+
+        service.clearPremiumCaches()
+
+        let left = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path))
+        XCTAssertTrue(left.isDisjoint(with: premium), "left on disk: \(left.intersection(premium).sorted())")
+        XCTAssertTrue(left.isSuperset(of: free), "the free aircraft's files stay")
+    }
+
     /// A 200 the app can't read as a list (a sign-in page on an airfield's Wi-Fi, another shape, an
     /// empty list, nothing that decodes) is a failure: the list on screen and the copy on disk stay. It
     /// used to empty both, so the picker, the widget and the mass and balance lookup lost every

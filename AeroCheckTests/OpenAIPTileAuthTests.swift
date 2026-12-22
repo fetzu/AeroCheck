@@ -223,17 +223,20 @@ final class OpenAIPRequestGuardTests: XCTestCase {
         }
     }
 
-    /// The CTRs-near-me request: key in a header, never the URL, and the live position rounded to
-    /// about 1 km.
-    func testTheStreamingCTRRequestCarriesTheKeyInAHeaderAndACoarsePosition() throws {
-        let request = try XCTUnwrap(OpenAIPDataService.streamingCTRRequest(
-            near: CLLocationCoordinate2D(latitude: 46.912345, longitude: 7.498765)))
-        let items = try XCTUnwrap(URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems)
-
-        XCTAssertEqual(request.value(forHTTPHeaderField: OpenAIPConfig.apiKeyHeader), OpenAIPConfig.apiKey)
-        XCTAssertEqual(items.first { $0.name == "pos" }?.value, "46.91,7.50")
-        XCTAssertFalse(items.contains { $0.name.lowercased().contains("key") })
-        XCTAssertEqual(request.timeoutInterval, OpenAIPConfig.streamingRequestTimeout)
+    /// The CTRs near the aircraft are asked for by country, found on the device: the position never leaves
+    /// it. The position search OpenAIP has refused since 31 Oct 2026 went first at every launch, with the
+    /// position to about 1 km and the key. (review SEC11-29)
+    @MainActor
+    func testTheCTRsNearTheAircraftAreAskedForByCountryWithNoPosition() throws {
+        let bern = CLLocationCoordinate2D(latitude: 46.912345, longitude: 7.498765)
+        let countries = OpenAIPDataService.streamingCountries(near: bern)
+        XCTAssertTrue(countries.contains("CH"), "\(countries)")
+        for country in countries {
+            let request = try XCTUnwrap(OpenAIPDataService.streamingCTRRequest(country: country))
+            let url = try XCTUnwrap(request.url?.absoluteString)
+            XCTAssertFalse(url.contains("pos="), url)
+            XCTAssertFalse(url.contains("46.9") || url.contains("7.5"), url)
+        }
     }
 
     /// Since 31 Oct 2026 OpenAIP refuses the position search: the country's CTRs, no position sent at all.

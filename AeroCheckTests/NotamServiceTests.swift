@@ -46,6 +46,39 @@ final class NotamServiceTests: XCTestCase {
         ((server[name] as? [String: Any])?["notams"] as? [[String: Any]])?.map { $0["id"] as? String ?? "" }.joined().hashValue ?? 0
     }
 
+    /// A file name in the index is one plain name, or its country is left out: the name became a path on
+    /// the device, and "../settings.json" wrote the downloaded body over the pilot's settings, one folder
+    /// up from the NOTAMs. (review SEC11-07)
+    func testAFileNameThatLeavesTheNotamFolderIsRefused() async throws {
+        publish(ch: [notam("1")])
+        var index = server["index.json"] as! [String: Any]
+        var countries = index["countries"] as! [String: Any]
+        countries["CH"] = ["file": "../settings.json", "updatedUtc": "2026-11-06T07:10:00Z"]
+        index["countries"] = countries
+        server["index.json"] = index
+        server["settings.json"] = ["v": 1, "country": "CH", "updatedUtc": "2026-11-06T07:10:00Z", "notams": [notam("1")]]
+
+        let root = makeTestDirectory()
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let settings = root.appendingPathComponent("settings.json")
+        let pilots = Data(#"{"pilotName":"A. Pilot"}"#.utf8)
+        try pilots.write(to: settings)
+
+        let s = service(folder: root.appendingPathComponent("notams", isDirectory: true))
+        await s.refreshIfNeeded(countries: ["CH"], onGround: true)
+
+        XCTAssertEqual(try Data(contentsOf: settings), pilots, "the pilot's settings are as they were")
+        XCTAssertFalse(s.hasList("CH"), "the country is left out of the index")
+    }
+
+    func testAFileNameIsOnePlainNameAsTheServerWritesThem() {
+        for good in ["ch.json", "gb.json", "x-1.json"] { XCTAssertTrue(NotamIndex.Country.isFileName(good), good) }
+        for bad in ["../settings.json", "a/b.json", ".json", "ch.txt", "ch", "../../x.json", "%2e%2e.json",
+                    String(repeating: "a", count: 60) + ".json", "ch .json", "é.json"] {
+            XCTAssertFalse(NotamIndex.Country.isFileName(bad), bad)
+        }
+    }
+
     func testItFetchesTheIndexAndOnlyTheRoutesCountries() async {
         publish(ch: [notam("1")])
         let s = service()

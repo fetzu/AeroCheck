@@ -374,8 +374,11 @@ final class NotamService: ObservableObject {
                                           in folder: URL, options: Data.WritingOptions) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? data.write(to: folder.appendingPathComponent("index.json"), options: options)
-        for (name, body) in fresh {
-            try? body.write(to: folder.appendingPathComponent(name), options: options)
+        for (name, body) in fresh where NotamIndex.Country.isFileName(name) {
+            // Inside the NOTAM folder, whatever the name says. (review SEC11-07)
+            let url = folder.appendingPathComponent(name).standardizedFileURL
+            guard url.deletingLastPathComponent().path == folder.standardizedFileURL.path else { continue }
+            try? body.write(to: url, options: options)
         }
         if let saved {
             try? saved.write(to: folder.appendingPathComponent(memoryName), options: options)

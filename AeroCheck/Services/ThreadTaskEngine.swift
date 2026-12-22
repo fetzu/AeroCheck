@@ -225,8 +225,9 @@ enum ThreadTaskEngine {
     private static func fuelDetail(_ c: Context) -> String? {
         var parts: [String] = []
         if c.fuelRequiredLitres > 0 {
-            let required = Int(c.fuelRequiredLitres.rounded())
-            let onBoard = Int(c.fuelOnBoardLitres.rounded())
+            // Trap-free: a figure typed with nineteen digits closed the app here. (review ST11-20)
+            let required = c.fuelRequiredLitres.safeRoundedInt(or: 0)
+            let onBoard = c.fuelOnBoardLitres.safeRoundedInt(or: 0)
             // "45 L / 60 L" said nothing about which number was which — and got it backwards from
             // the reading most pilots expect, since the smaller figure came first. REQ and FOB are
             // the shorthand already used on the plan editor, and like every aviation abbreviation in

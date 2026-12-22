@@ -1541,9 +1541,10 @@ extension FlightPlan {
         // that cannot be flown cross-border without VHF is one we can assert has VHF. Anything beyond
         // that letter (an ELT, UHF) is equipment we would be inventing, so it stays out.
         var suppInfo: [String] = []
-        if let endur = endurance {
-            // Round to whole minutes BEFORE splitting, so 1.9999 h reads 0200 rather than 0159.
-            let totalMinutes = Int((endur * 60).rounded())
+        // Round to whole minutes BEFORE splitting, so 1.9999 h reads 0200 rather than 0159. An
+        // endurance E/ can't write in four digits (a flow of almost nothing) is left out: it trapped
+        // the export. (review ST11-20)
+        if let endur = endurance, let totalMinutes = (endur * 60).safeRoundedInt(), totalMinutes < 100 * 60 {
             suppInfo.append(String(format: "E/%02d%02d", totalMinutes / 60, totalMinutes % 60))
         }
         if let pob = personsOnBoard {

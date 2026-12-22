@@ -180,6 +180,36 @@ final class AircraftDataServiceSeamTests: XCTestCase {
         XCTAssertTrue(lapsed.canFly(free), "the free aircraft never depends on Pro")
     }
 
+    /// A 200 the app can't read as a list (a sign-in page on an airfield's Wi-Fi, another shape, an
+    /// empty list, nothing that decodes) is a failure: the list on screen and the copy on disk stay. It
+    /// used to empty both, so the picker, the widget and the mass and balance lookup lost every
+    /// aircraft, offline too, until a good answer came. (review ST11-33)
+    func testAnAnswerThatIsNoListKeepsTheLastGoodList() async throws {
+        let directory = makeTestDirectory()
+        var answer = Self.list(hasAccess: true)
+        let http = RoutedHTTPClient { request in
+            request.url?.path.hasSuffix("/available") == true ? answer : (404, "")
+        }
+        let service = AircraftDataService(subscriptionManager: FakeGating(), httpClient: http,
+                                          cacheDirectory: directory, publishToWidget: { _ in })
+        await service.fetchAvailableAircraft()
+        let good = service.availableAircraft.map(\.id)
+        XCTAssertEqual(good.count, 2)
+
+        for body in ["<html><body>Sign in to the Wi-Fi</body></html>",
+                     #"{"success":true,"data":{"planes":[]}}"#,
+                     #"{"success":true,"data":{"aircraft":[]}}"#,
+                     #"{"success":true,"data":{"aircraft":[{"id":5},{"name":"x"}]}}"#] {
+            answer = (200, body)
+            await service.fetchAvailableAircraft()
+            XCTAssertEqual(service.availableAircraft.map(\.id), good, body)
+            XCTAssertNotNil(service.errorMessage, "said as a failure: \(body)")
+            let offline = AircraftDataService(subscriptionManager: FakeGating(), httpClient: RoutedHTTPClient { _ in (503, "") },
+                                              cacheDirectory: directory, publishToWidget: { _ in })
+            XCTAssertEqual(offline.availableAircraft.map(\.id), good, "the copy on disk too: \(body)")
+        }
+    }
+
     /// A 403 while this device holds no entitlement either (a lapsed subscription in its grace
     /// window): the failure says Pro isn't active, and every premium aircraft locks at once, on
     /// disk too, rather than at the next list fetch.

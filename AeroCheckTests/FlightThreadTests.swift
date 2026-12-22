@@ -174,6 +174,16 @@ final class FlightThreadTests: XCTestCase {
         XCTAssertEqual(enoughTask?.detail, "REQ 54 L · FOB 80 L")
     }
 
+    /// A fuel figure of nineteen digits (typed or pasted on the plan's keypad) closed the app when the
+    /// fuel task's text turned it into a whole number. (review ST11-20)
+    func testAFuelFigureOfNineteenDigitsDoesNotCloseTheApp() {
+        var huge = context()
+        huge.fuelRequiredLitres = 1e19
+        huge.fuelOnBoardLitres = 9_999_999_999_999_999_999
+        let task = ThreadTaskEngine.generate(context: huge).first { $0.key == .fuelPlanned }
+        XCTAssertNotNil(task?.detail)
+    }
+
     func testRouteTaskFollowsWhetherARouteExists() {
         let without = ThreadTaskEngine.generate(context: context(hasRoute: false)).first { $0.key == .routePlanned }
         XCTAssertEqual(without?.state, .pending)

@@ -1024,18 +1024,23 @@ class AircraftDataService: ObservableObject {
 
         // Parse aircraft list with resilient decoding - skip malformed entries, then expand
         // multi-registration aircraft into one selectable entry per tail (PR-17 selector).
-        return parseAircraftListResilient(from: data).flatMap { $0.expandedPerRegistration() }
+        return try Self.parseAircraftListResilient(from: data).flatMap { $0.expandedPerRegistration() }
     }
 
     /// Parses aircraft list data, skipping any malformed aircraft entries
-    /// This ensures the app can display valid aircraft even if some entries are malformed
-    private func parseAircraftListResilient(from data: Data) -> [RemoteAircraftMetadata] {
+    /// This ensures the app can display valid aircraft even if some entries are malformed.
+    ///
+    /// An answer with no list in it, or a list of which nothing reads, is a failure, not an empty
+    /// list: the server always lists at least the free aircraft. Taken as a list, it emptied the
+    /// picker, the widget and the mass and balance lookup, and the cached copy with them, offline
+    /// included. (review ST11-33)
+    static func parseAircraftListResilient(from data: Data) throws -> [RemoteAircraftMetadata] {
         // First try to parse the wrapper to get the aircraft array
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let dataDict = json["data"] as? [String: Any],
               let aircraftArray = dataDict["aircraft"] as? [[String: Any]] else {
             AppLog.aircraftData.debugLine("Failed to parse aircraft list wrapper")
-            return []
+            throw AircraftDataError.invalidResponse
         }
 
         var validAircraft: [RemoteAircraftMetadata] = []
@@ -1054,6 +1059,7 @@ class AircraftDataService: ObservableObject {
         }
 
         AppLog.aircraftData.debugLine("Parsed \(validAircraft.count)/\(aircraftArray.count) aircraft successfully")
+        guard !validAircraft.isEmpty else { throw AircraftDataError.invalidResponse }
         return validAircraft
     }
 

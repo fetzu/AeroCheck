@@ -54,6 +54,14 @@ struct MassBalanceSetupSteps: View {
                         Button(L10n.Button.cancel, action: onDone)
                     }
                 }
+                // The last step ends the steps where every sheet's Done is, on the right; the big button
+                // below stays. (review UX11-51)
+                ToolbarItem(placement: .confirmationAction) {
+                    if step == 3 {
+                        Button(L10n.Button.done, action: onDone)
+                            .accessibilityIdentifier("mb.step.doneBar")
+                    }
+                }
             }
         }
         // A page on the iPad: an aircraft with two categories and four stations has more lines to
@@ -160,8 +168,7 @@ struct MassBalanceSetupSteps: View {
 
     private func confirm(ownEmpty: AircraftMassBalance.EmptyMass?) {
         var setup = setup
-        if let ownEmpty { setup.ownEmpty = ownEmpty }
-        setup.confirm(revision: shipped.revision, at: Date())
+        setup.confirm(revision: shipped.revision, at: Date(), ownEmpty: ownEmpty, typedFor: shipped)
         appState.settings.massBalance[registration] = setup
         appState.saveSettings()
         step = 3

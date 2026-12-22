@@ -276,6 +276,57 @@ final class MassBalanceDataTests: XCTestCase {
         XCTAssertEqual(setup.basis(shipped: later, now: now)?.emptyIsPilots, false)
     }
 
+    /// Step 2's "Same" means the file's line is the one to use: a newer line the pilot typed once before
+    /// goes. It stood, and the sheet computed with a line the pilot had not just confirmed. (review ST11-27)
+    func testSameInTheStepsDropsANewerLineThePilotTypedBefore() {
+        let shipped = data(file("wt9-dynamic", "F-HVXA", emptyDate: "2025-03-10"))
+        var setup = MassBalanceSetup()
+        setup.confirm(revision: 2, at: now, ownEmpty: .init(mass: 331, moment: 870.5, date: "2026-02-01", entry: "weighed"),
+                      typedFor: shipped)
+        XCTAssertEqual(setup.basis(shipped: shipped, now: now)?.empty?.mass, 331)
+
+        let next = data(file("wt9-dynamic", "F-HVXA", revision: 3, emptyDate: "2025-03-10"))
+        setup.confirm(revision: 3, at: now, ownEmpty: nil, typedFor: next)
+        XCTAssertNil(setup.ownEmpty)
+        XCTAssertEqual(setup.basis(shipped: next, now: now)?.empty?.mass, 330, "the line the pilot just confirmed")
+        XCTAssertEqual(setup.basis(shipped: next, now: now)?.emptyIsPilots, false)
+    }
+
+    /// A newer line typed for one datum or one set of units is not used under a revision with another: its
+    /// moment gives a wrong CG there. The file's line stands until the steps are run again.
+    func testANewerLineTypedForAnotherDatumIsNotUsedUnderIt() {
+        let shipped = data(file("wt9-dynamic", "F-HVXA", emptyDate: "2025-03-10"))
+        var setup = MassBalanceSetup()
+        setup.confirm(revision: 2, at: now, ownEmpty: .init(mass: 331, moment: 870.5, date: "2026-02-01", entry: "weighed"),
+                      typedFor: shipped)
+        var otherDatum = data(file("wt9-dynamic", "F-HVXA", revision: 3, emptyDate: "2025-03-10"))
+        otherDatum.datum = ["en": "the firewall's front face"]
+        XCTAssertEqual(setup.basis(shipped: otherDatum, now: now)?.empty?.mass, 330)
+        var otherUnits = data(file("wt9-dynamic", "F-HVXA", revision: 3, emptyDate: "2025-03-10"))
+        otherUnits.units.arm = .mm
+        XCTAssertEqual(setup.basis(shipped: otherUnits, now: now)?.empty?.mass, 330)
+        let sameDatum = data(file("wt9-dynamic", "F-HVXA", revision: 3, emptyDate: "2025-03-10"))
+        XCTAssertEqual(setup.basis(shipped: sameDatum, now: now)?.empty?.mass, 331, "a revision with the same datum keeps it")
+    }
+
+    /// 0 kg in a pilot's seat (the "8" of 80 deleted) is not a pilot seated: the sheet is incomplete, not
+    /// INSIDE LIMITS without the pilot's mass. Elsewhere 0 kg is the seat said empty. (review ST11-38)
+    func testNoughtKilogramsInThePilotsSeatIsNotAPilotSeated() {
+        let shipped = data(file("wt9-dynamic", "F-HVXA"))
+        let zero = MassBalanceLoad(seats: ["pilot": .person(kg: 0), "passenger": .person(kg: 80)], baggageKg: ["baggage": 5],
+                                   fuelLitres: 60, isTodays: true)
+        let result = MassBalanceCalculator.compute(data: shipped, empty: shipped.empty, load: zero, isConfirmed: true)
+        XCTAssertEqual(result.verdict, .incomplete)
+        XCTAssertEqual(result.unset, ["pilot"])
+
+        let passengerZero = MassBalanceLoad(seats: ["pilot": .person(kg: 82), "passenger": .person(kg: 0)], baggageKg: ["baggage": 5],
+                                            fuelLitres: 60, isTodays: true)
+        let asEmpty = MassBalanceLoad(seats: ["pilot": .person(kg: 82), "passenger": .empty], baggageKg: ["baggage": 5],
+                                      fuelLitres: 60, isTodays: true)
+        XCTAssertEqual(MassBalanceCalculator.compute(data: shipped, empty: shipped.empty, load: passengerZero, isConfirmed: true),
+                       MassBalanceCalculator.compute(data: shipped, empty: shipped.empty, load: asEmpty, isConfirmed: true))
+    }
+
     func testDataThePilotDeclinedIsNotUsedAndALaterRevisionIsOfferedAgain() {
         let shipped = data(file("wt9-dynamic", "F-HVXA", revision: 2))
         var setup = MassBalanceSetup()
@@ -573,6 +624,45 @@ final class MassBalanceDataTests: XCTestCase {
         XCTAssertNil(kept(setup), "never said to be the day's")
     }
 
+    /// Once a flight has started with a load, that load is last time's load for anything after it, the same
+    /// day too: the aircraft's own sheet (Today, Settings) and a circuits flight in the afternoon ask "This is
+    /// today's load" first. They opened on the morning's fuel and passenger as INSIDE LIMITS. (the author's d7,
+    /// review UX11-07)
+    func testALoadThatHasFlownIsLastTimesLoadTheSameDay() {
+        let shipped = data(file("wt9-dynamic", "F-HVXA", revision: 2))
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        var setup = confirmed()
+        setup.lastLoad = solo
+        setup.lastLoadDay = now.addingTimeInterval(-1800)
+        let morning = MassBalanceFlight.record(thread: nil, registration: "F-HVXA", shipped: shipped, setup: setup,
+                                               plan: nil, now: now, calendar: utc)
+        XCTAssertEqual(morning?.verdict, .insideLimits, "the morning's circuits keep the day's sheet")
+
+        setup.markLoadFlown(at: now)
+        let afternoon = now.addingTimeInterval(4 * 3600)
+        let opened = setup.startingLoad(on: afternoon, calendar: utc)
+        XCTAssertEqual(opened?.isTodays, false)
+        XCTAssertEqual(opened?.copiedFrom, now)
+        let basis = setup.basis(shipped: shipped, now: afternoon)!
+        XCTAssertEqual(MassBalanceCalculator.compute(data: basis.data, empty: basis.empty, load: opened!,
+                                                     isConfirmed: basis.isConfirmed).verdict, .lastTimesLoad)
+        XCTAssertNil(MassBalanceFlight.record(thread: nil, registration: "F-HVXA", shipped: shipped, setup: setup,
+                                              plan: nil, now: afternoon, calendar: utc),
+                     "a second circuits flight keeps no sheet nobody said was today's")
+    }
+
+    /// A ticked Mass & balance task says its state beside the tick unless the sheet is INSIDE LIMITS: the tick
+    /// stayed green while the sheet turned to outside limits, not confirmed or last time's load. (review UX11-06)
+    func testATickedTaskStillSaysAStateThatIsNotInsideLimits() {
+        let at = now
+        XCTAssertFalse(MassBalanceFlight.speaksOverTheTick(.insideLimits(at: at)))
+        XCTAssertFalse(MassBalanceFlight.speaksOverTheTick(.notDone))
+        for state in [MassBalanceFlightState.outsideLimits(at: at), .incomplete, .notConfirmed, .lastTimesLoad] {
+            XCTAssertTrue(MassBalanceFlight.speaksOverTheTick(state), "\(state)")
+        }
+    }
+
     func testOnceTheFlightHasStartedTheLineIsTheKeptSheets() throws {
         let shipped = data(file("wt9-dynamic", "F-HVXA", revision: 2))
         var flight = thread()
@@ -682,8 +772,8 @@ final class MassBalanceDataTests: XCTestCase {
 
     func testTheSetupsDecoderReadsEveryStoredProperty() {
         let fields = Set(Mirror(reflecting: MassBalanceSetup()).children.compactMap(\.label))
-        XCTAssertEqual(fields, ["confirmedRevision", "confirmedAt", "declinedRevision", "ownEmpty", "ownData",
-                                "ownConfirmedAt", "lastLoad", "lastLoadDay"],
+        XCTAssertEqual(fields, ["confirmedRevision", "confirmedAt", "declinedRevision", "ownEmpty", "ownEmptyUnits",
+                                "ownEmptyDatum", "ownData", "ownConfirmedAt", "lastLoad", "lastLoadDay"],
                        "a new stored property needs its line in MassBalanceSetup.init(from:)")
         XCTAssertEqual(Set(Mirror(reflecting: MassBalanceSettings()).children.compactMap(\.label)), ["setups", "pilotMassKg"])
     }

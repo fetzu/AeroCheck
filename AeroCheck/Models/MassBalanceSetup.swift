@@ -21,6 +21,11 @@ struct MassBalanceSetup: Equatable, Sendable {
     /// the server data's units and datum. It only ever stands under the server's data: the pilot's
     /// own figures carry their own empty mass (`ownData.empty`), in their own datum.
     var ownEmpty: AircraftMassBalance.EmptyMass?
+    /// The units and datum of the data `ownEmpty` was typed against. A revision with other units or
+    /// another datum doesn't use it: a mass and a moment typed for one datum give a wrong CG under
+    /// another. Nil for a line typed before 6.11.2. (review ST11-27)
+    var ownEmptyUnits: AircraftMassBalance.Units?
+    var ownEmptyDatum: [String: String]?
     /// The pilot's own figures, for an aircraft with no data from the server or with data declined.
     var ownData: AircraftMassBalance?
     /// When the pilot last said their own figures are the aircraft's.
@@ -30,12 +35,15 @@ struct MassBalanceSetup: Equatable, Sendable {
     var lastLoadDay: Date?
 
     init(confirmedRevision: Int? = nil, confirmedAt: Date? = nil, declinedRevision: Int? = nil,
-         ownEmpty: AircraftMassBalance.EmptyMass? = nil, ownData: AircraftMassBalance? = nil,
+         ownEmpty: AircraftMassBalance.EmptyMass? = nil, ownEmptyUnits: AircraftMassBalance.Units? = nil,
+         ownEmptyDatum: [String: String]? = nil, ownData: AircraftMassBalance? = nil,
          ownConfirmedAt: Date? = nil, lastLoad: MassBalanceLoad? = nil, lastLoadDay: Date? = nil) {
         self.confirmedRevision = confirmedRevision
         self.confirmedAt = confirmedAt
         self.declinedRevision = declinedRevision
         self.ownEmpty = ownEmpty
+        self.ownEmptyUnits = ownEmptyUnits
+        self.ownEmptyDatum = ownEmptyDatum
         self.ownData = ownData
         self.ownConfirmedAt = ownConfirmedAt
         self.lastLoad = lastLoad
@@ -56,6 +64,8 @@ extension MassBalanceSetup: Codable {
         // A stored figure this build can't read (a unit a later build added, say) is dropped, not
         // allowed to take the whole settings record down.
         ownEmpty = try? c.decodeIfPresent(AircraftMassBalance.EmptyMass.self, forKey: .ownEmpty)
+        ownEmptyUnits = (try? c.decodeIfPresent(AircraftMassBalance.Units.self, forKey: .ownEmptyUnits)) ?? nil
+        ownEmptyDatum = (try? c.decodeIfPresent([String: String].self, forKey: .ownEmptyDatum)) ?? nil
         ownData = try? c.decodeIfPresent(AircraftMassBalance.self, forKey: .ownData)
         ownConfirmedAt = try c.decodeIfPresent(Date.self, forKey: .ownConfirmedAt)
         lastLoad = try? c.decodeIfPresent(MassBalanceLoad.self, forKey: .lastLoad)
@@ -134,7 +144,7 @@ extension MassBalanceSetup {
             // The newer line of the record wins, whoever holds it. Dates are `YYYY-MM-DD`: they sort as text.
             var empty = shipped.empty
             var pilots = false
-            if let ownEmpty, ownEmpty.date > (shipped.empty?.date ?? "") {
+            if let ownEmpty, ownEmpty.date > (shipped.empty?.date ?? ""), ownEmptyFits(shipped) {
                 empty = ownEmpty
                 pilots = true
             }
@@ -155,6 +165,32 @@ extension MassBalanceSetup {
         }
         return MassBalanceBasis(data: ownData, source: .pilot, empty: ownData.empty,
                                 emptyIsPilots: true, isConfirmed: why == nil, unconfirmed: why)
+    }
+
+    /// Whether the pilot's newer line was typed against data with these units and this datum. A line
+    /// typed before 6.11.2 carries neither, and stands until the steps are run again.
+    func ownEmptyFits(_ shipped: AircraftMassBalance) -> Bool {
+        guard let ownEmptyUnits else { return true }
+        return ownEmptyUnits == shipped.units && ownEmptyDatum == shipped.datum
+    }
+
+    /// Step 2's answer: the line the sheet computes with from now on. "Same" (nil) is the file's line, and
+    /// a newer line the pilot typed earlier is dropped: it stood under the file's and was still used
+    /// whenever its date sorted after it. (review ST11-27)
+    mutating func confirm(revision: Int, at date: Date, ownEmpty line: AircraftMassBalance.EmptyMass?,
+                          typedFor shipped: AircraftMassBalance) {
+        ownEmpty = line
+        ownEmptyUnits = line == nil ? nil : shipped.units
+        ownEmptyDatum = line == nil ? nil : shipped.datum
+        confirm(revision: revision, at: date)
+    }
+
+    /// A load that has flown: it is last time's load for anything after it, whatever the day, until the
+    /// pilot says the next one is today's. The same day it opened as today's, INSIDE LIMITS, on the
+    /// morning's fuel and passenger. (the author's d7, review UX11-07)
+    mutating func markLoadFlown(at date: Date) {
+        guard let lastLoad, !lastLoad.isBlank else { return }
+        self.lastLoad = lastLoad.carriedOver(from: date)
     }
 
     /// The pilot compared the server's data with the handbook and the record, and it matches.

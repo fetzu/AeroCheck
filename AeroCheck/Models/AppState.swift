@@ -1380,6 +1380,8 @@ class AppState {
 
         // Try to restore active flight state if app was closed during a flight
         restoreActiveFlightState()
+        // A flight whose save failed twice, set aside at a START, goes to the logbook now. (review ST11-03)
+        if !isFlightActive { saveFlightsSetAside() }
         // Put the Live Activities in order for what was restored: the resumed flight adopts its own,
         // and anything left behind by a quit or a crash goes. Nothing else would until the next
         // flight started. (Live Activities, 6.0)
@@ -1871,11 +1873,45 @@ class AppState {
 
     private func retryUnsavedFlight() {
         guard let id = unsavedFlightId, let flight = flights.first(where: { $0.id == id }) else { return }
+        unsavedFlightId = nil
         if saveFlight(flight) {
-            unsavedFlightId = nil
             flightSaveError = nil
             AppLog.general.publicLine("The flight END FLIGHT could not write is saved at the next START")
+        } else {
+            // Still no room: its checkpoint is set aside, not cleared, and the next launch saves it. The new flight
+            // starts as usual: the checklist never waits on the logbook's storage. (the author, 21 Dec 2026)
+            flushPendingCheckpoint()
+            persistence.setActiveCheckpointAside(flightId: flight.id, endedAt: flight.stopTime ?? FlightClock.now)
+            AppLog.general.publicLine("The flight END FLIGHT could not write is set aside for the next launch")
         }
+    }
+
+    /// At launch with no flight running: each flight whose checkpoint was set aside goes to the logbook, as END FLIGHT
+    /// saves one, ended when it was. One that still can't be written is set aside again for the next launch.
+    private func saveFlightsSetAside() {
+        while let endedAt = persistence.takeBackAsideCheckpoint() {
+            guard let data = persistence.loadActiveFlightStateData(),
+                  let state = try? Self.checkpointDecoder.decode(ActiveFlightState.self, from: data) else {
+                clearActiveFlightState()
+                continue
+            }
+            if persistence.flightFileExists(for: state.flight) {
+                clearActiveFlightState()
+                continue
+            }
+            saveCheckpointToLogbook(state, stoppedAt: endedAt, notice: L10n.Alert.asideFlightSaved)
+            if flightSaveError != nil {
+                persistence.setActiveCheckpointAside(flightId: state.flight.id, endedAt: endedAt)
+                unsavedFlightId = nil
+                break
+            }
+        }
+    }
+
+    private static var checkpointDecoder: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
     }
 
     func cancelFlight() {
@@ -4117,16 +4153,22 @@ class AppState {
     /// the logbook (the route's times, the thread's close-out) waits for the managers the launch has not made
     /// yet, and is left out: the flight is what must not be lost. (review ST11-07, the author's decision d8)
     private func saveDayOldCheckpointToLogbook(_ state: ActiveFlightState) {
+        AppLog.general.publicLine("A checkpoint more than a day old: its flight goes to the logbook")
+        saveCheckpointToLogbook(state, stoppedAt: nil, notice: L10n.Alert.dayOldFlightSaved)
+    }
+
+    /// `stoppedAt`: when the flight ended, when known (a checkpoint set aside); else its last recorded point.
+    private func saveCheckpointToLogbook(_ state: ActiveFlightState, stoppedAt known: Date?,
+                                         notice: (String) -> String) {
         state.restore(to: self, takingSelection: false)
         rehydrateTrack(from: state)
         let lastPoint = currentFlight?.gpsTrack.last?.timestamp
         let started = currentFlight?.startTime ?? .distantPast
-        let stoppedAt = max(lastPoint ?? state.savedAt, started)
+        let stoppedAt = max(known ?? lastPoint ?? state.savedAt, started)
         let day = (currentFlight?.startTime ?? stoppedAt).formatted(date: .abbreviated, time: .omitted)
-        AppLog.general.publicLine("A checkpoint more than a day old: its flight goes to the logbook")
         endFlight(stoppedAt: stoppedAt)
         if flightSaveError == nil {
-            dayOldFlightSavedNotice = L10n.Alert.dayOldFlightSaved(day)
+            dayOldFlightSavedNotice = notice(day)
         }
     }
 

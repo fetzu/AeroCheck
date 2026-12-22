@@ -1066,6 +1066,29 @@
         }
       }
     },
+    "alert.asideFlightSaved.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Flug vom %@ konnte beim Beenden nicht gespeichert werden. Er ist jetzt im Flugbuch, mit seinem Flugweg. Prüfen Sie dort seine Zeiten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flight of %@ could not be saved when it ended. It is now in the Logbook, with its track. Check its times there."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le vol du %@ n'avait pas pu être enregistré à sa fin. Il est maintenant dans le carnet de vol, avec sa trace. Vérifiez-y ses heures."
+          }
+        }
+      }
+    },
     "alert.dayOldFlightSaved.title": {
       "extractionState": "manual",
       "localizations": {

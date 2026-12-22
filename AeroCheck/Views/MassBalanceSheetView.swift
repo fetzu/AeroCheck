@@ -132,8 +132,9 @@ struct MassBalanceSheetView: View {
     /// The verdict card's tallest height while the sheet is open: the card keeps it, so the chart, the
     /// seat plan and Full tanks never move up under the finger when the verdict loses a line. (review UX11-21)
     @State private var verdictHeight: CGFloat = 0
-    /// The room kept from the first frame: the title and three lines at the current text size.
-    @ScaledMetric(relativeTo: .body) private var verdictMinimum: CGFloat = 150
+    /// The room kept from the first frame: the title, two lines and the button a verdict may need ("This
+    /// is today's load", "Check the data"), at the current text size.
+    @ScaledMetric(relativeTo: .body) private var verdictMinimum: CGFloat = 210
 
     /// How long the sheet waits after the last change before it saves.
     static let saveDelay: Duration = .milliseconds(600)
@@ -508,6 +509,9 @@ private struct MassBalancePointCard: View {
     let data: AircraftMassBalance
     let small: Bool
     let judged: Bool
+    /// Two lines of the note on the iPad, three in the iPhone's narrow cards.
+    @ScaledMetric(relativeTo: .footnote) private var noteRoom: CGFloat = 38
+    @ScaledMetric(relativeTo: .footnote) private var noteRoomSmall: CGFloat = 48
 
     var body: some View {
         let isOutside = judged && point?.isInside == false
@@ -522,10 +526,13 @@ private struct MassBalancePointCard: View {
             Text(point.map { MassBalanceWords.arm($0.arm, data.units) } ?? " ")
                 .scaledFont(size: small ? 16 : 22, design: .monospaced, relativeTo: .title3)
                 .foregroundColor(tint)
+            // Room kept for the note's longest form ("52 L left · inside, last time's load"): a card that
+            // lost a line moved the seat plan under the finger, as the verdict did. (review UX11-21)
             Text(note)
                 .scaledFont(size: small ? 12 : 14, relativeTo: .footnote)
                 .foregroundColor(.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: small ? noteRoomSmall : noteRoom, alignment: .top)
         }
         .padding(small ? 9 : 12)
         .frame(maxWidth: .infinity, alignment: .leading)

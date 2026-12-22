@@ -1,3 +1,5 @@
+import CoreLocation
+import SwiftUI
 import XCTest
 @testable import AeroCheck
 
@@ -56,7 +58,7 @@ final class GeoValidationTests: XCTestCase {
         XCTAssertNil(CoordinateEntry.degrees("nan"))
     }
 
-    /// A tap in a coordinate's box selects its figure, not the minus in front of it: the number pad has none, and a
+    /// A tap in a coordinate's box selects its figure, not the minus in front of it: a
     /// longitude west of Greenwich typed over would jump east. (device check of 6.11.2, w2-2)
     @MainActor
     func testTappingACoordinateSelectsItsFigureAndKeepsItsSign() throws {
@@ -69,5 +71,43 @@ final class GeoValidationTests: XCTestCase {
         XCTAssertEqual(CoordinateEntry.withOneSign("--1.55"), "-1.55")
         XCTAssertEqual(CoordinateEntry.withOneSign("-1.55"), "-1.55")
         XCTAssertEqual(CoordinateEntry.withOneSign("46,5"), "46,5")
+    }
+
+    /// The boxes' keyboard has a minus. The number pad has none on an iPhone, so a longitude west of Greenwich could
+    /// only be typed over one that was already negative. (walk of 6.11.2)
+    @MainActor
+    func testTheCoordinateBoxesKeyboardHasAMinus() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+        let waypoint = FlightPlanWaypoint(name: "WEST", coordinate: CLLocationCoordinate2D(latitude: -12.25, longitude: -1.75))
+        window.rootViewController = UIHostingController(rootView: WaypointEditorSheet(
+            waypoint: waypoint, aircraftType: "WT9", onSave: { _ in }, onDelete: {})
+            .environmentObject(AirportDataService())
+            .environmentObject(OpenAIPDataService())
+            .environmentObject(OfflineMapManager()))
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        window.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        func boxes(in view: UIView) -> [UITextField] {
+            (view as? UITextField).map { [$0] } ?? view.subviews.flatMap(boxes)
+        }
+        let coordinates = boxes(in: window).filter { ($0.text ?? "").hasPrefix("-") }
+        XCTAssertEqual(coordinates.count, 2)
+        for box in coordinates { XCTAssertEqual(box.keyboardType, .numbersAndPunctuation, box.text ?? "") }
+    }
+
+    /// Whatever dash the keyboard or a paste gives in front of a coordinate is its minus, once: two typed in a row can
+    /// come as one long dash.
+    func testADashInFrontOfACoordinateIsItsMinus() {
+        for typed in ["-1.55", "--1.55", "\u{2212}1.55", "\u{2013}1.55", "\u{2014}1.55"] {
+            XCTAssertEqual(CoordinateEntry.withOneSign(typed), "-1.55", typed)
+        }
+        XCTAssertEqual(CoordinateEntry.withOneSign("-"), "-")
+        XCTAssertEqual(CoordinateEntry.withOneSign(""), "")
     }
 }

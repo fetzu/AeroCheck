@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftUI
 import XCTest
 @testable import AeroCheck
@@ -21,6 +22,59 @@ final class FlightPageBlocksTests: XCTestCase {
     private func task(_ key: ThreadTaskKey, _ subject: String? = nil, _ state: ThreadTaskState = .pending,
                       kind: ThreadTaskKind = .check, at: Date? = nil) -> ThreadTask {
         ThreadTask(key: key, subject: subject, kind: kind, state: state, completedAt: state == .done ? at ?? local(22, 9) : nil)
+    }
+
+    /// The open page's Fuel row takes the fuel typed in the mass and balance sheet at once. The page read the plans back
+    /// from the manager while they were still the old ones (`@Published` tells before it changes), so the row kept
+    /// "FOB 0 L", unticked, after the rest of the app had it right. (walk of 6.11.2)
+    @MainActor
+    func testTheOpenPagesFuelRowTakesTheFuelTypedInTheMassAndBalanceSheet() async throws {
+        let datastore = makeTestDatastore()
+        let plans = makeTestPlanManager(datastore: datastore)
+        let threads = makeTestThreadManager(datastore: datastore)
+        var plan = plans.createFlightPlan(name: "Fuel")
+        plan.waypoints = [
+            FlightPlanWaypoint(name: "LSZQ", coordinate: CLLocationCoordinate2D(latitude: 47.39, longitude: 7.03)),
+            FlightPlanWaypoint(name: "LSGY", coordinate: CLLocationCoordinate2D(latitude: 46.76, longitude: 6.61)),
+        ]
+        plan.tripFuel = 40
+        plan.reserveFuel = 10
+        plan.additionalFuel = 10
+        plan.extraFuel = 0
+        plan.fuelOnBoard = nil
+        plans.updateFlightPlan(plan)
+        let threadId = threads.createThread(from: plan, profile: .full).id
+        func fuelRow() -> ThreadTask? { threads.thread(withId: threadId)?.tasks.first { $0.key == .fuelPlanned } }
+
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 820, height: 1_180)
+        let subscription = makeTestSubscriptionManager(deferLoadProducts: true)
+        let airports = AirportDataService()
+        airports.isDownloading = true    // the page asks for the airports; a test downloads none
+        window.rootViewController = UIHostingController(rootView: FlightThreadView(threadId: threadId)
+            .environment(makeTestAppState(datastore: datastore))
+            .environmentObject(threads)
+            .environmentObject(plans)
+            .environmentObject(OpenAIPDataService())
+            .environmentObject(airports)
+            .environmentObject(makeTestAircraftDataService(subscriptionManager: subscription))
+            .environmentObject(subscription))
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(fuelRow()?.detail, "REQ 60 L · FOB 0 L")
+        XCTAssertEqual(fuelRow()?.state, .pending)
+
+        plan.fuelOnBoard = 80
+        plans.updateFlightPlan(plan)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(fuelRow()?.detail, "REQ 60 L · FOB 80 L")
+        XCTAssertEqual(fuelRow()?.state, .done)
     }
 
     /// A ticked mass and balance outside limits shows a red mark, not the green tick; a sheet with something missing an

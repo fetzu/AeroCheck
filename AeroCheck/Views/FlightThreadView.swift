@@ -629,12 +629,16 @@ struct FlightThreadView: View {
         // edited plan never counted as a change, and the fuel entered in the details sheet stayed
         // unseen until the page was reopened. The editor also saves after the sheet's `onDismiss`
         // has run, which is why that refresh came too early. (on-device review #1, T-01)
-        .onReceive(flightPlanManager.$flightPlans) { _ in refreshFromPlan() }
+        // The plans as handed over, not the manager's: a published value is announced before it changes, so
+        // reading it back gave the plan before the edit, and the fuel row went back to "FOB 0 L" after
+        // `ContentView` had it right. (walk of 6.11.2)
+        .onReceive(flightPlanManager.$flightPlans) { refreshFromPlan(in: $0) }
     }
 
-    private func refreshFromPlan() {
+    private func refreshFromPlan(in plans: [FlightPlan]? = nil) {
         guard let thread = threadManager.thread(withId: threadId) else { return }
-        threadManager.regenerateTasks(threadId: threadId, plan: plan(for: thread))
+        let plan = (plans ?? flightPlanManager.flightPlans).first { $0.id == thread.flightPlanId }
+        threadManager.regenerateTasks(threadId: threadId, plan: plan)
     }
 
     // MARK: - Header

@@ -115,6 +115,13 @@ final class NotamService: ObservableObject {
 
     // MARK: Reading
 
+    /// Whether the server's index lists `country` but its file isn't on this device: a download that failed or
+    /// hasn't run, never "no list". (review ST11-31)
+    func isListedButMissing(_ country: String) -> Bool {
+        guard let index, index.hasList(country) else { return false }
+        return !hasList(country)
+    }
+
     /// Whether `country` has a list on this device: the server's index says so and its file is here.
     func hasList(_ country: String) -> Bool {
         guard let index, index.hasList(country), let entry = index.countries[country.uppercased()] else { return false }

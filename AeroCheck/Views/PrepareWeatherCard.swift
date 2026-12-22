@@ -286,6 +286,11 @@ struct PrepareWeatherReports: View {
     /// What the row says beside its reports: what it lacks, and where the nearest TAF is.
     static func note(for station: PrepareWeather.Station) -> String? {
         guard station.roles != [.nearest] else { return nil }
+        // A request that got no answer is said as such, never as a report that doesn't exist. (review ST11-30)
+        if let kept = station.keptFrom { return L10n.PrepareWeather.notRefreshed(utc(kept)) }
+        if station.fetchFailed { return L10n.PrepareWeather.couldNotFetch }
+        if station.metar == nil, station.metarFailed { return L10n.PrepareWeather.couldNotFetchMetar }
+        if station.taf == nil, station.tafFailed, station.nearest == nil { return L10n.PrepareWeather.couldNotFetchTaf }
         switch (station.metar, station.taf, station.nearest) {
         case (nil, nil, let nearest?):
             return with(L10n.PrepareWeather.noMetarOrTaf(nearest: nearest.ident, distanceNm: nearest.distanceNm), nearest)

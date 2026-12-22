@@ -242,6 +242,24 @@ final class LocalizationCatalogTests: XCTestCase {
         XCTAssertTrue(two.contains("mass and balance") && two.contains("the weather"), two)
     }
 
+    /// The subscription's status in Settings and on the paywall has its French and German: it was bare English, the
+    /// paying pilot's "Subscribed until" included. (review UX11-32)
+    func testTheSubscriptionStatusIsInEveryLanguage() throws {
+        for language in ["fr", "de"] {
+            let bundle = try languageBundle(language)
+            let english = try languageBundle("en")
+            for key in ["subscription.status.checking", "subscription.status.notSubscribed",
+                        "subscription.status.subscribedUntil", "subscription.status.lifetime"] {
+                let value = bundle.localizedString(forKey: key, value: "\u{1}missing", table: nil)
+                XCTAssertNotEqual(value, "\u{1}missing", "\(key) in \(language)")
+                XCTAssertNotEqual(value, english.localizedString(forKey: key, value: nil, table: nil), "\(key) in \(language)")
+            }
+        }
+        XCTAssertEqual(SubscriptionStatus.notSubscribed.displayText, L10n.Subscription.statusNotSubscribed)
+        let until = SubscriptionStatus.subscribed(expiresAt: Date(timeIntervalSince1970: 1_798_000_000), productID: "x")
+        XCTAssertTrue(until.displayText(language: "fr").contains("2026") || until.displayText(language: "fr").contains("2027"))
+    }
+
     // MARK: - The French the 6.1 captures found missing
 
     /// The Logbook read "1 FLIGHTS" and "1 flight" came from a hand-made "s": the count is a plural in

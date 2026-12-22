@@ -24,8 +24,17 @@ struct PrepareWeather: Equatable {
         var tafDecoded: DecodedTaf?
         /// For a field without a TAF of its own: the nearest that has one.
         var nearest: Nearest?
+        /// A request that got no answer (a time-out, a 5xx), as against an answer with nothing in it: the row says
+        /// it could not fetch, never "No METAR within 60 NM". (review ST11-30)
+        var metarFailed = false
+        var tafFailed = false
+        /// The row is the one fetched then: this refresh got no answer for the field, so its earlier reports stay.
+        var keptFrom: Date?
 
         var id: String { ident }
+
+        /// Nothing answered for the field this time.
+        var fetchFailed: Bool { metarFailed && tafFailed }
     }
 
     struct Nearest: Equatable {
@@ -60,6 +69,24 @@ struct PrepareWeather: Equatable {
         var ownTaf: String?
         var ownTafDecoded: DecodedTaf?
         var nearbyTafs: [AviationWeatherService.Taf.Forecast] = []
+        /// Whether the METAR request, and the TAF requests, were answered (an empty answer counts). (ST11-30)
+        var metarAnswered = true
+        var tafAnswered = true
+    }
+
+    /// A refresh's rows, with the earlier row kept for each field this refresh got no answer for, marked with when
+    /// it was fetched. A refresh replaced good reports with nothing when one field's requests timed out. (ST11-30)
+    static func keepingEarlier(_ fresh: PrepareWeather, shown: PrepareWeather?) -> PrepareWeather {
+        guard let shown else { return fresh }
+        var result = fresh
+        for index in result.stations.indices where result.stations[index].fetchFailed {
+            guard var earlier = shown.stations.first(where: { $0.ident == result.stations[index].ident }),
+                  earlier.metar != nil || earlier.taf != nil else { continue }
+            earlier.roles = result.stations[index].roles
+            earlier.keptFrom = earlier.keptFrom ?? shown.fetchedAt
+            result.stations[index] = earlier
+        }
+        return result
     }
 
     /// The card's rows: each field once, in the route's order (departure, destination, alternates), a field that
@@ -78,6 +105,8 @@ struct PrepareWeather: Equatable {
             let own = data.metars.first { $0.icao == field.ident }
             var station = Station(ident: field.ident, roles: [field.role], metar: own?.raw, taf: data.ownTaf,
                                   metarDecoded: own?.decoded, tafDecoded: data.ownTafDecoded)
+            station.metarFailed = !data.metarAnswered
+            station.tafFailed = !data.tafAnswered && data.ownTaf == nil
             var nearestRow: Station?
             // The nearest by the device's own measure: the proxy sorts from its grid point, up to 10 NM off, and put
             // Basel-Mulhouse (24 NM) before Grenchen (20 NM) for Bressaucourt. (6.5.0, the device check's live probe)
@@ -185,8 +214,9 @@ final class PrepareWeatherService: ObservableObject {
         let outcome = await Task { await fetcher(fields, route, force) }.value
         guard generations[threadId] == generation else { return }
         if outcome.anything || outcome.sigmets != nil {
-            states[threadId] = .loaded(PrepareWeather.assemble(fields: fields, fetched: outcome.fetched,
-                                                               sigmets: outcome.sigmets, at: FlightClock.displayNow))
+            let fresh = PrepareWeather.assemble(fields: fields, fetched: outcome.fetched, sigmets: outcome.sigmets,
+                                                at: FlightClock.displayNow)
+            states[threadId] = .loaded(PrepareWeather.keepingEarlier(fresh, shown: shown))
             refreshFailed.remove(threadId)
         } else if let shown {
             states[threadId] = .loaded(shown)
@@ -230,6 +260,8 @@ final class PrepareWeatherService: ObservableObject {
                     data.ownTaf = ownTaf?.raw
                     data.ownTafDecoded = ownTaf?.decoded
                     if data.ownTaf == nil { data.nearbyTafs = nearbyTafs ?? [] }
+                    data.metarAnswered = fetchedMetars != nil
+                    data.tafAnswered = ownTafs != nil || nearbyTafs != nil
                     return (field.ident, data, fetchedMetars != nil || ownTafs != nil)
                 }
             }

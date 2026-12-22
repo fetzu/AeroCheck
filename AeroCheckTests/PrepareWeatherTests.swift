@@ -99,6 +99,42 @@ final class PrepareWeatherTests: XCTestCase {
         XCTAssertEqual(PrepareWeatherReports.note(for: lonely.stations[0]), L10n.PrepareWeather.nothingWithin)
     }
 
+    /// A field whose requests got no answer says it could not fetch, never "No METAR or TAF within 60 NM": that is said
+    /// only when the proxy answered with nothing. And one request failing names that report. (review ST11-30)
+    func testAFieldWhoseRequestsFailedSaysSoAndNotThatThereIsNoReport() {
+        var failed = PrepareWeather.Fetched()
+        failed.metarAnswered = false
+        failed.tafAnswered = false
+        let none = PrepareWeather.assemble(fields: [lszq], fetched: ["LSZQ": failed], sigmets: nil, at: Date())
+        XCTAssertEqual(PrepareWeatherReports.note(for: none.stations[0]), L10n.PrepareWeather.couldNotFetch)
+
+        var metarOnly = fetched["LFST"]!
+        metarOnly.metars = []
+        metarOnly.metarAnswered = false
+        let lfst = PrepareWeather.assemble(fields: [self.lfst], fetched: ["LFST": metarOnly], sigmets: nil, at: Date())
+        XCTAssertEqual(PrepareWeatherReports.note(for: lfst.stations[0]), L10n.PrepareWeather.couldNotFetchMetar)
+    }
+
+    /// On a refresh, a field this refresh got no answer for keeps its earlier reports, said with their time; the
+    /// others take the new ones. They were replaced by "No METAR or TAF". (review ST11-30)
+    func testARefreshKeepsTheEarlierReportsOfAFieldThatGotNoAnswer() {
+        let earlier = PrepareWeather.assemble(fields: [lszq, edtf, lfst], fetched: fetched, sigmets: nil,
+                                              at: Date(timeIntervalSince1970: 1_766_000_000))
+        var data = fetched
+        var failed = PrepareWeather.Fetched()
+        failed.metarAnswered = false
+        failed.tafAnswered = false
+        data["EDTF"] = failed
+        let fresh = PrepareWeather.assemble(fields: [lszq, edtf, lfst], fetched: data, sigmets: nil, at: Date())
+        let kept = PrepareWeather.keepingEarlier(fresh, shown: earlier)
+        let edtfRow = kept.stations.first { $0.ident == "EDTF" }!
+        XCTAssertEqual(edtfRow.metar, earlier.stations.first { $0.ident == "EDTF" }?.metar)
+        XCTAssertEqual(edtfRow.keptFrom, Date(timeIntervalSince1970: 1_766_000_000))
+        XCTAssertEqual(PrepareWeatherReports.note(for: edtfRow),
+                       L10n.PrepareWeather.notRefreshed(PrepareWeatherReports.utc(Date(timeIntervalSince1970: 1_766_000_000))))
+        XCTAssertNil(kept.stations.first { $0.ident == "LSZQ" }?.keptFrom, "a field that answered is new")
+    }
+
     /// The report as published, its kind in front where AWC leaves it out (its METARs), never twice.
     func testAReportKeepsItsTextAndGetsItsKindOnce() {
         XCTAssertEqual(PrepareWeatherReports.labelled("LFSB 212230Z AUTO 00000KT", as: "METAR", or: ["METAR", "SPECI"]),

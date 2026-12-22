@@ -55,6 +55,8 @@ enum L10n {
         static let notice = String(localized: "notams.notice")
         static let noneFound = String(localized: "notams.noneFound")
         static let noListHere = String(localized: "notams.noListHere")
+        /// A country the server lists whose file didn't come down: not "No list here". (review ST11-31)
+        static let notDownloaded = String(localized: "notams.notDownloaded")
         static let noListSection = String(localized: "notams.noListSection")
         static let readOfficialPage = String(localized: "notams.readOfficialPage")
         static func all(_ count: Int) -> String { String(localized: "notams.all \(count)") }
@@ -1337,6 +1339,13 @@ enum L10n {
             String(format: String(localized: "prepareWeather.noTaf"), nearest, distanceNm)
         }
         static let nothingWithin = String(localized: "prepareWeather.nothingWithin")
+        /// A request that got no answer, said as such. (review ST11-30)
+        static let couldNotFetch = String(localized: "prepareWeather.couldNotFetch")
+        static let couldNotFetchMetar = String(localized: "prepareWeather.couldNotFetchMetar")
+        static let couldNotFetchTaf = String(localized: "prepareWeather.couldNotFetchTaf")
+        static func notRefreshed(_ time: String) -> String {
+            String(format: String(localized: "prepareWeather.notRefreshed"), time)
+        }
         static let noTafWithin = String(localized: "prepareWeather.noTafWithin")
         static let noMetar = String(localized: "prepareWeather.noMetar")
         /// After a nearest station whose row is higher up the card.
@@ -2191,6 +2200,13 @@ enum L10n {
 
     // MARK: - Subscription View
     enum Subscription {
+        /// The status in Settings and on the paywall, in every language. (review UX11-32)
+        static let statusChecking = String(localized: "subscription.status.checking")
+        static let statusNotSubscribed = String(localized: "subscription.status.notSubscribed")
+        static func statusSubscribedUntil(_ date: String) -> String {
+            String(format: String(localized: "subscription.status.subscribedUntil"), date)
+        }
+        static let statusLifetime = String(localized: "subscription.status.lifetime")
         static let unlockPremiumAircraft = String(localized: "subscription.unlockPremiumAircraft")
         static let accessDescription = String(localized: "subscription.accessDescription")
         static let benefits = String(localized: "subscription.benefits")

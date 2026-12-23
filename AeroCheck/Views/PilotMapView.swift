@@ -38,9 +38,15 @@ enum PilotMapStyle {
 
     private static var registered = false
 
-    /// Before the first map view or snapshot: MapLibre's session answered by `PilotTileURLProtocol`.
+    /// MapLibre's own checks on a label's data (its "symbol guards"): off by default since 7.1.0, kept on. Read once
+    /// from the environment, at the first label laid out. (6.12.0)
+    static let symbolGuardsVariable = "MLN_SYMBOL_GUARDS"
+
+    /// Before the first map view or snapshot: MapLibre's session answered by `PilotTileURLProtocol`, and its
+    /// symbol guards on, unless the launch environment says otherwise (a measurement with them off).
     static func prepare() {
         guard !registered else { return }
+        setenv(symbolGuardsVariable, "1", 0)
         PilotTileURLProtocol.registerWithMapLibre(source: PilotMap.shared)
         registered = true
     }

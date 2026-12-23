@@ -578,6 +578,15 @@ final class PilotMapTileTests: XCTestCase {
         XCTAssertTrue(["en", "fr", "de"].contains(PilotMapStyle.outlineLanguage))
     }
 
+    /// MapLibre checks its labels' data only when asked to since 7.1.0: asked before the first map. (6.12.0)
+    @MainActor
+    func testTheFirstMapFindsMapLibresSymbolGuardsOn() {
+        let previousSource = PilotTileURLProtocol.source
+        defer { if let previousSource { PilotTileURLProtocol.source = previousSource } }
+        PilotMapStyle.prepare()
+        XCTAssertEqual(getenv("MLN_SYMBOL_GUARDS").map { String(cString: $0) }, "1")
+    }
+
     /// MapLibre's session, as `registerWithMapLibre` sets it up, without MapLibre: a session with the protocol.
     func testURLProtocolAnswersMapLibresRequests() async throws {
         let rig = try await rig([Self.ch])

@@ -60,6 +60,9 @@ struct CompanionMessage: Codable {
         case disconnect       // Either direction (graceful)
         case peerGPS          // Viewer -> Master (the peer's GPS fix, when the master has none) — shared-GPS
         case viewerHello      // Viewer -> Master (viewer capabilities/entitlement, on connect) — SA-26
+        /// A type this build doesn't know: read, logged and dropped. The envelope threw on one, inside the
+        /// connection's own decoder, so no release could ever add a type. Never sent. (6.12.0)
+        case unknown
     }
 
     /// Current wire-format version produced by this build.
@@ -80,11 +83,74 @@ struct CompanionMessage: Codable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         // Tolerant on version (0 = pre-versioning sender); type/payload stay required — a message
-        // with no routable type is genuinely unusable and should surface as an error.
+        // with no routable type is genuinely unusable and should surface as an error. A type from a
+        // later release is `.unknown`, whatever its payload. (6.12.0)
         schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 0
-        type = try c.decode(MessageType.self, forKey: .type)
-        payload = try c.decode(Data.self, forKey: .payload)
+        type = MessageType(rawValue: try c.decode(String.self, forKey: .type)) ?? .unknown
+        payload = type == .unknown ? Data() : try c.decode(Data.self, forKey: .payload)
         timestamp = try c.decodeIfPresent(Date.self, forKey: .timestamp) ?? Date.distantPast
+    }
+}
+
+// MARK: - Who may do what on the link (6.12.0)
+
+/// What each side says about its version. No new message type carries it: an older build's envelope
+/// decoder throws on a type it doesn't know, so it rides as optional fields of the hello and of the
+/// flight data, and a peer that sends none is older. (6.12.0)
+enum CompanionProtocol {
+    /// Flying together: guests, several followers, `link`, `jumpToPhase` and `nextPhase`.
+    static let current = 2
+    /// The longest version or device kind taken from the wire.
+    static let maxTextLength = 32
+
+    static func text(_ value: String?) -> String? {
+        value.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxTextLength)) }
+            .flatMap { $0.isEmpty ? nil : $0 }
+    }
+}
+
+/// What the device that runs the flight tells a follower it may do, in every flight data. (6.12.0)
+struct CompanionLinkStatus: Codable, Equatable {
+    enum Access: String, Codable {
+        /// The pilot has not answered yet: nothing of the flight is sent.
+        case waiting
+        /// A guest who looks.
+        case look
+        /// A guest who works with the pilot: CHECK, DEFER, MARK.
+        case work
+        /// The pilot's own second screen.
+        case own
+        /// Not this flight.
+        case refused
+        /// Three devices follow already.
+        case full
+        /// This device's AéroCheck is too old to be a guest.
+        case update
+
+        /// Whether the flight is streamed to it.
+        var follows: Bool { self == .look || self == .work || self == .own }
+        var isGuest: Bool { self == .look || self == .work }
+    }
+
+    var access: Access
+    /// The pilot lets this device keep the flight's logbook line.
+    var keep: Bool?
+    /// How many devices follow.
+    var followers: Int?
+
+    init(access: Access, keep: Bool? = nil, followers: Int? = nil) {
+        self.access = access
+        self.keep = keep
+        self.followers = followers
+    }
+
+    /// An access a later release adds reads as "looks": the least of those that see the flight, and what
+    /// is streamed is the other device's decision anyway.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        access = Access(rawValue: try c.decode(String.self, forKey: .access)) ?? .look
+        keep = (try? c.decodeIfPresent(Bool.self, forKey: .keep)) ?? nil
+        followers = CompanionWireLimits.bounded((try? c.decodeIfPresent(Int.self, forKey: .followers)) ?? nil, in: 0...100)
     }
 }
 
@@ -150,6 +216,26 @@ struct CompanionFlightData: Codable {
     /// NEXT switches. Nil from an older iPad, which would drop the command: the tap shows NAV, as before.
     /// (6.4.3)
     var radioSwitch: Bool? = nil
+    /// The version of the device that runs the flight, and what this follower may do there. Nil from an
+    /// older build, which streams everything and asks before a command. (6.12.0)
+    var proto: Int? = nil
+    var app: String? = nil
+    var link: CompanionLinkStatus? = nil
+
+    /// What a device gets before the pilot's yes, or instead of it: every field at its default, so no
+    /// position, no route, no registration and no phase, and the reason. An older build shows it as no
+    /// flight started. (6.12.0)
+    static func withheld(_ access: CompanionLinkStatus.Access, app: String?, at now: Date) -> CompanionFlightData {
+        CompanionFlightData(
+            isFlightActive: false, currentPhase: "PREFLIGHT", currentPhaseRawValue: 0, isCircuitMode: false,
+            engineStartTime: nil, lineUpTime: nil, landingTime: nil, alwaysUseUTC: false,
+            latitude: nil, longitude: nil, speedMPS: nil, altitudeFeet: nil, courseDegrees: nil,
+            // "own": a follower streams its own GPS up when the flight has none, and nobody asked for it.
+            gpsSignalStatus: "unknown", ownGPSAvailable: true, gpsSource: "own", cockpitThemeMode: "day",
+            currentWaypointIndex: 0, chronometerStartTime: nil, chronometerElapsed: 0,
+            aircraftRegistration: "", aircraftType: "", timestamp: now,
+            proto: CompanionProtocol.current, app: app, link: CompanionLinkStatus(access: access))
+    }
 }
 
 /// A station and its frequency as the iPad's radio lists them: "LSGC TWR", "120.155". Plain values: the
@@ -256,6 +342,10 @@ extension CompanionFlightData {
         nowFrequency = (try? c.decodeIfPresent(CompanionFrequency.self, forKey: .nowFrequency)) ?? nil
         nextFrequency = (try? c.decodeIfPresent(CompanionFrequency.self, forKey: .nextFrequency)) ?? nil
         radioSwitch = (try? c.decodeIfPresent(Bool.self, forKey: .radioSwitch)) ?? nil
+        // Absent from a build before 6.12.0. (6.12.0)
+        proto = (try? c.decodeIfPresent(Int.self, forKey: .proto)) ?? nil
+        app = CompanionProtocol.text((try? c.decodeIfPresent(String.self, forKey: .app)) ?? nil)
+        link = (try? c.decodeIfPresent(CompanionLinkStatus.self, forKey: .link)) ?? nil
     }
 }
 
@@ -416,9 +506,17 @@ struct CompanionPeerGPS: Codable, Equatable {
 struct CompanionViewerHello: Codable, Equatable {
     /// Whether the viewer device itself holds a premium entitlement.
     let isSubscribed: Bool
+    /// The follower's version and kind ("phone", "pad"). A hello without `proto` comes from a build before
+    /// 6.12.0, which can be the pilot's own second screen and never a guest. (6.12.0)
+    var proto: Int? = nil
+    var app: String? = nil
+    var device: String? = nil
 
-    init(isSubscribed: Bool) {
+    init(isSubscribed: Bool, proto: Int? = nil, app: String? = nil, device: String? = nil) {
         self.isSubscribed = isSubscribed
+        self.proto = proto
+        self.app = app
+        self.device = device
     }
 
     /// Tolerant decode, but note the DEFAULT IS FALSE: an older viewer that does not send this
@@ -427,6 +525,9 @@ struct CompanionViewerHello: Codable, Equatable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         isSubscribed = try c.decodeIfPresent(Bool.self, forKey: .isSubscribed) ?? false
+        proto = (try? c.decodeIfPresent(Int.self, forKey: .proto)) ?? nil
+        app = CompanionProtocol.text((try? c.decodeIfPresent(String.self, forKey: .app)) ?? nil)
+        device = CompanionProtocol.text((try? c.decodeIfPresent(String.self, forKey: .device)) ?? nil)
     }
 }
 
@@ -474,6 +575,13 @@ enum CompanionTiming {
     /// ground screen for the length of the browse, which flashed on every short drop. Past this the
     /// phone goes back to its own screens and keeps looking. (6.1.0)
     static let reconnectGrace: TimeInterval = 30
+
+    /// Leader: a device whose hello has not said its version within this runs an older AéroCheck. The
+    /// hello goes at connect and every 2 s, so a lost one has had a second chance. (6.12.0)
+    static let helloLimit: TimeInterval = 3
+
+    /// Leader: how often a device still waiting for the pilot's answer hears so, which keeps its link up.
+    static let waitingInterval: TimeInterval = 2
 }
 
 // MARK: - GPS source election — shared-GPS

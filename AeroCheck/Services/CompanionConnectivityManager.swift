@@ -2086,6 +2086,10 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
                 sendChecklistSnapshot()
             }
 
+        case .unknown:
+            // A type from a later release: the frame is dropped, the link reads on. (6.12.0)
+            AppLog.companion.debugLine("Dropped a frame of a type this build doesn't know")
+
         case .disconnect:
             switch currentRole {
             case .master:

@@ -17,14 +17,12 @@ enum CompanionConnectionState: Equatable {
 /// Role in companion mode
 enum CompanionRole: String, Codable {
     case none            // Not in companion mode
-    case master          // iPad: broadcasting data
-    case viewer          // iPhone: receiving data
+    case master          // Runs the flight: broadcasting data
+    case viewer          // Follows another device's flight: receiving data
 
-    /// The companion role for this device, derived purely from device type. There is NO user setting:
-    /// Wi-Fi Aware pairing is inherently asymmetric (one device must advertise, the other must browse),
-    /// so the role is assigned automatically — the iPad drives (master/advertises), the iPhone views
-    /// (viewer/browses). This matches the cockpit workflow and removes the footgun where two devices
-    /// could pick the same role and never discover each other. (v4.1 — pairing UX simplification)
+    /// The side a device is on until its pilot says otherwise ("Follow Another Device" in Settings): the iPad
+    /// runs the flight, the iPhone follows. Any device can do either; Wi-Fi Aware only needs one that
+    /// advertises and one that browses. (v4.1; the default of a switch since 6.12.0)
     static func automatic(for idiom: UIUserInterfaceIdiom) -> CompanionRole {
         idiom == .pad ? .master : .viewer
     }
@@ -32,8 +30,7 @@ enum CompanionRole: String, Codable {
 
 /// User-facing role setting.
 ///
-/// DEPRECATED (v4.1): the role is now resolved automatically by device type via
-/// `CompanionRole.automatic(for:)` and is no longer user-selectable. This enum is retained only so the
+/// DEPRECATED (v4.1): `AppSettings.followsAnotherDevice` decides the role since 6.12.0. This enum is retained only so the
 /// persisted `AppSettings.companionRole` field keeps decoding old saves; it is otherwise unused.
 enum CompanionRoleSetting: String, Codable, CaseIterable, Identifiable {
     case auto = "Auto"

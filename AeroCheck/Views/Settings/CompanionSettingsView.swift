@@ -2,10 +2,9 @@ import SwiftUI
 
 /// Settings sub-page for companion device mode configuration.
 ///
-/// The pairing role (which device advertises vs browses) is derived automatically from the device
-/// type — iPad drives, iPhone connects — so there is no user-facing role setting. Wi-Fi Aware pairing
-/// is inherently asymmetric, so this removes the footgun where two devices could pick the same role
-/// and never discover each other. (v4.1 — pairing UX simplification)
+/// One switch says which side this device is on: "Follow Another Device", on by default on an iPhone and off
+/// on an iPad. The side that runs the flight advertises, the side that follows browses. (6.12.0; the device
+/// kind alone decided from v4.1)
 struct CompanionSettingsView: View {
     @Environment(AppState.self) private var appState
     @EnvironmentObject var companionConnectivityManager: CompanionConnectivityManager
@@ -18,14 +17,13 @@ struct CompanionSettingsView: View {
 
     private let tint: Color = .aviationGold
 
-    /// This device's automatic companion role (iPad = master/advertises, iPhone = viewer/browses).
-    private var deviceRole: CompanionRole {
-        CompanionRole.automatic(for: UIDevice.current.userInterfaceIdiom)
-    }
+    /// The side this device is on: runs the flight (advertises) or follows another device (browses).
+    private var deviceRole: CompanionRole { companionConnectivityManager.deviceRole }
 
     var body: some View {
         SettingsPage {
             enableSection
+            if companionConnectivityManager.isWiFiAwareSupported { followSection }
             // The paired devices whatever the toggle: pairing, pairing again and Forget need no link.
             // Shown only with Companion mode on, they were hard to reach on the iPhone, where turning it
             // on connects at once and the Companion screen takes over this page. (6.1.0)
@@ -89,11 +87,20 @@ struct CompanionSettingsView: View {
         }
     }
 
+    // MARK: - Which side this device is on
+
+    private var followSection: some View {
+        SettingsGroup(title: nil, tint: tint, footer: L10n.Companion.followAnotherDeviceFooter) {
+            SettingsToggleRow(icon: "arrow.left.arrow.right", title: L10n.Companion.followAnotherDevice, tint: tint,
+                              isOn: Binding(get: { deviceRole == .viewer },
+                                            set: { companionConnectivityManager.setFollowsAnotherDevice($0) }))
+        }
+    }
+
     // MARK: - Pairing Section
 
     private var pairingSection: some View {
-        // The role is automatic, so the footer just tells the user what THIS device does and what to do
-        // on the other one — no role to choose.
+        // The footer says what this device does and what to do on the other one.
         SettingsGroup(title: L10n.Companion.pairedDevices, tint: tint, footer: pairingGuidance) {
             if companionConnectivityManager.pairedDevices.isEmpty {
                 SettingsValueRow(icon: "ipad.and.iphone", title: L10n.Companion.noPairedDevices,
@@ -210,7 +217,7 @@ struct CompanionSettingsView: View {
         Group {
             if companionConnectivityManager.hasPairedDevices {
                 if deviceRole == .viewer {
-                    SettingsButtonRow(icon: "link", title: L10n.Companion.connectToiPad,
+                    SettingsButtonRow(icon: "link", title: L10n.Companion.connectToOtherDevice,
                                       tint: tint, showsChevron: false,
                                       action: { companionConnectivityManager.connectToPairedDevice() })
                 } else {
@@ -262,7 +269,7 @@ struct CompanionSettingsView: View {
                       footer: L10n.Companion.diagnosticsFooter) {
             SettingsValueRow(icon: "wifi", title: L10n.Companion.diagWifiAware, tint: tint,
                              value: companionConnectivityManager.isWiFiAwareSupported ? L10n.Companion.diagSupported : L10n.Companion.diagUnsupported)
-            SettingsValueRow(icon: deviceRole == .master ? "ipad" : "iphone",
+            SettingsValueRow(icon: UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone",
                              title: L10n.Companion.diagThisDevice, tint: tint,
                              value: deviceRoleDescription)
             SettingsValueRow(icon: "point.3.connected.trianglepath.dotted",

@@ -55606,19 +55606,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "«%@» möchte die Checkliste und die Wegpunkte dieses Flugs steuern oder ihm seine GPS-Position liefern. Für diesen Flug erlauben oder immer auf diesem iPad?"
+            "value": "«%@» möchte die Checkliste und die Wegpunkte dieses Flugs steuern oder ihm seine GPS-Position liefern. Für diesen Flug erlauben oder immer auf diesem Gerät?"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@” wants to control this flight's checklist and waypoints, or to supply its GPS position. Allow it for this flight, or always on this iPad?"
+            "value": "“%@” wants to control this flight's checklist and waypoints, or to supply its GPS position. Allow it for this flight, or always on this device?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "« %@ » veut contrôler la checklist et les points de cheminement de ce vol, ou lui fournir sa position GPS. L’autoriser pour ce vol, ou toujours sur cet iPad ?"
+            "value": "« %@ » veut contrôler la checklist et les points de cheminement de ce vol, ou lui fournir sa position GPS. L’autoriser pour ce vol, ou toujours sur cet appareil ?"
           }
         }
       }
@@ -55652,19 +55652,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein gekoppeltes Gerät möchte die Checkliste und die Wegpunkte dieses Flugs steuern oder ihm seine GPS-Position liefern. Für diesen Flug erlauben oder immer auf diesem iPad?"
+            "value": "Ein gekoppeltes Gerät möchte die Checkliste und die Wegpunkte dieses Flugs steuern oder ihm seine GPS-Position liefern. Für diesen Flug erlauben oder immer auf diesem Gerät?"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A paired device wants to control this flight's checklist and waypoints, or to supply its GPS position. Allow it for this flight, or always on this iPad?"
+            "value": "A paired device wants to control this flight's checklist and waypoints, or to supply its GPS position. Allow it for this flight, or always on this device?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un appareil appairé veut contrôler la checklist et les points de cheminement de ce vol, ou lui fournir sa position GPS. L’autoriser pour ce vol, ou toujours sur cet iPad ?"
+            "value": "Un appareil appairé veut contrôler la checklist et les points de cheminement de ce vol, ou lui fournir sa position GPS. L’autoriser pour ce vol, ou toujours sur cet appareil ?"
           }
         }
       }
@@ -55836,19 +55836,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Checkliste erscheint hier, sobald auf dem iPad ein Flug aktiv ist."
+            "value": "Die Checkliste erscheint hier, sobald auf dem anderen Gerät ein Flug aktiv ist."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The checklist appears here once a flight is active on the iPad."
+            "value": "The checklist appears here once a flight is active on the other device."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La checklist apparaît ici dès qu’un vol est actif sur l’iPad."
+            "value": "La checklist apparaît ici dès qu’un vol est actif sur l’autre appareil."
           }
         }
       }
@@ -55899,25 +55899,25 @@
         }
       }
     },
-    "companion.connectToiPad": {
+    "companion.connectToOtherDevice": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit dem iPad verbinden"
+            "value": "Mit dem anderen Gerät verbinden"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect to iPad"
+            "value": "Connect to the Other Device"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se connecter à l'iPad"
+            "value": "Se connecter à l’autre appareil"
           }
         }
       }
@@ -56250,19 +56250,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine Ereignisse. Tippen Sie zum Beginnen auf «Mit dem iPad verbinden» oder «Empfang starten»."
+            "value": "Noch keine Ereignisse. Tippen Sie zum Beginnen auf «Mit dem anderen Gerät verbinden» oder «Empfang starten»."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No events yet. Tap Connect or Start listening to begin."
+            "value": "No events yet. Tap Connect to the Other Device or Start Listening to begin."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun événement. Touchez Connecter ou Démarrer l’écoute pour commencer."
+            "value": "Aucun événement. Touchez « Se connecter à l’autre appareil » ou « Démarrer l’écoute » pour commencer."
           }
         }
       }
@@ -56273,19 +56273,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPad: steuert (bietet an)"
+            "value": "Führt den Flug (bietet an)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPad: drives (advertises)"
+            "value": "Runs the flight (advertises)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPad : pilote (diffuse)"
+            "value": "Mène le vol (diffuse)"
           }
         }
       }
@@ -56296,19 +56296,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone: verbindet sich (sucht)"
+            "value": "Folgt einem anderen Gerät (sucht)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone: connects (browses)"
+            "value": "Follows another device (browses)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone : se connecte (recherche)"
+            "value": "Suit un autre appareil (recherche)"
           }
         }
       }
@@ -56520,25 +56520,25 @@
         }
       }
     },
-    "companion.divertAllowOnIPad": {
+    "companion.divertAllowThere": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn das iPad fragt, erlauben Sie dort das iPhone."
+            "value": "Wenn das andere Gerät fragt, erlauben Sie dort dieses Gerät."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If the iPad asks, allow the iPhone there."
+            "value": "If the other device asks, allow this one there."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si l’iPad le demande, autorisez l’iPhone sur l’iPad."
+            "value": "Si l’autre appareil le demande, autorisez-y celui-ci."
           }
         }
       }
@@ -56549,19 +56549,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie einen Flugplatz zum Ausweichen. Das iPad navigiert dorthin."
+            "value": "Wählen Sie einen Flugplatz zum Ausweichen. Das andere Gerät navigiert dorthin."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a field to divert to. The iPad navigates there."
+            "value": "Choose a field to divert to. The other device navigates there."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un terrain de déroutement. L’iPad y navigue."
+            "value": "Choisissez un terrain de déroutement. L’autre appareil y navigue."
           }
         }
       }
@@ -56595,19 +56595,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Flugplatzdaten auf diesem iPhone: Laden Sie sie in den Einstellungen herunter, oder weichen Sie über das iPad aus."
+            "value": "Keine Flugplatzdaten auf diesem Gerät: Laden Sie sie in den Einstellungen herunter, oder weichen Sie über das andere Gerät aus."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No airport data on this iPhone: download it in Settings, or divert from the iPad."
+            "value": "No airport data on this device: download it in Settings, or divert from the other device."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas de données aéroports sur cet iPhone : téléchargez-les dans les Réglages, ou déroutez depuis l’iPad."
+            "value": "Pas de données aéroports sur cet appareil : téléchargez-les dans les Réglages, ou déroutez depuis l’autre appareil."
           }
         }
       }
@@ -56664,19 +56664,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das iPad hat das Ausweichen nicht bestätigt. Prüfen Sie das iPad."
+            "value": "Das andere Gerät hat das Ausweichen nicht bestätigt. Prüfen Sie es dort."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The iPad hasn’t confirmed the diversion. Check the iPad."
+            "value": "The other device hasn’t confirmed the diversion. Check it there."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’iPad n’a pas confirmé le déroutement. Vérifiez sur l’iPad."
+            "value": "L’autre appareil n’a pas confirmé le déroutement. Vérifiez dessus."
           }
         }
       }
@@ -56687,19 +56687,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Warten auf das iPad…"
+            "value": "Warten auf das andere Gerät…"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for the iPad…"
+            "value": "Waiting for the other device…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En attente de l’iPad…"
+            "value": "En attente de l’autre appareil…"
           }
         }
       }
@@ -56733,19 +56733,65 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verbinden Sie Ihr iPhone als Begleitgerät mit Ihrem iPad, um das Nav-Log und die Checkliste während des Flugs live zu verfolgen."
+            "value": "Bis zu drei iPhones oder iPads folgen dem Flug, den ein anderes Gerät führt: sein Nav-Log und seine Checkliste, live."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect your iPhone to your iPad as a companion, to follow the navigation log and the checklist live during the flight."
+            "value": "Up to three iPhones or iPads follow the flight another one runs: its navigation log and its checklist, live."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connectez votre iPhone à votre iPad comme compagnon, pour suivre le log de navigation et la checklist en direct pendant le vol."
+            "value": "Jusqu’à trois iPhone ou iPad suivent le vol mené sur un autre : son log de navigation et sa checklist, en direct."
+          }
+        }
+      }
+    },
+    "companion.followAnotherDevice": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einem anderen Gerät folgen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow Another Device"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivre un autre appareil"
+          }
+        }
+      }
+    },
+    "companion.followAnotherDeviceFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein: Dieses Gerät zeigt den Flug, den ein anderes führt. Aus: Es führt den Flug, und andere können ihm folgen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On: this device shows the flight another one runs. Off: it runs the flight, and others can follow it."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activé : cet appareil affiche le vol mené sur un autre. Désactivé : il mène le vol, et d’autres peuvent le suivre."
           }
         }
       }
@@ -56957,25 +57003,25 @@
         }
       }
     },
-    "companion.masterDevice": {
+    "companion.theOtherDevice": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haupt-iPad"
+            "value": "dem anderen Gerät"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Primary iPad"
+            "value": "the other device"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPad principal"
+            "value": "l’autre appareil"
           }
         }
       }
@@ -57141,48 +57187,48 @@
         }
       }
     },
-    "companion.pairWithiPad": {
+    "companion.pairWithTheLeader": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit dem iPad koppeln"
+            "value": "Mit dem Gerät koppeln, dem Sie folgen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pair with iPad"
+            "value": "Pair with the device to follow"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appairer avec l'iPad"
+            "value": "Appairer avec l’appareil à suivre"
           }
         }
       }
     },
-    "companion.pairWithiPhone": {
+    "companion.pairAFollower": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit Ihrem iPhone koppeln"
+            "value": "Ein Gerät koppeln, das folgen wird"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pair with your iPhone"
+            "value": "Pair a device that will follow"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appairer votre iPhone"
+            "value": "Appairer un appareil qui suivra"
           }
         }
       }
@@ -57239,19 +57285,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses iPad ist der Hauptbildschirm. Zum Koppeln beginnen Sie hier: «Neues Gerät koppeln», dann «Sichtbar machen», und lassen Sie dieses Fenster offen, während das iPhone danach sucht."
+            "value": "Dieses Gerät führt den Flug und die anderen folgen ihm. Zum Koppeln beginnen Sie hier: «Neues Gerät koppeln», dann «Sichtbar machen», und lassen Sie dieses Fenster offen, während das andere Gerät danach sucht."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPad is the main screen. To pair, start here: \"Pair New Device\", then \"Make discoverable\", and keep that window open while the iPhone scans for it."
+            "value": "This device runs the flight and the others follow it. To pair, start here: \"Pair New Device\", then \"Make discoverable\", and keep that window open while the other device scans for it."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cet iPad est l’écran principal. Pour appairer, commencez ici : « Appairer un nouvel appareil », puis « Rendre détectable », et gardez cette fenêtre ouverte pendant que l’iPhone le recherche."
+            "value": "Cet appareil mène le vol et les autres le suivent. Pour appairer, commencez ici : « Appairer un nouvel appareil », puis « Rendre détectable », et gardez cette fenêtre ouverte pendant que l’autre appareil le recherche."
           }
         }
       }
@@ -57262,19 +57308,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses iPhone verbindet sich mit Ihrem iPad. Zum Koppeln beginnen Sie auf dem iPad: «Neues Gerät koppeln», dann «Sichtbar machen», und lassen Sie dieses Fenster offen. Dann hier: «Neues Gerät koppeln», dann «Nach Geräten suchen»."
+            "value": "Dieses Gerät folgt einem anderen. Zum Koppeln beginnen Sie auf dem anderen Gerät: «Neues Gerät koppeln», dann «Sichtbar machen», und lassen Sie dieses Fenster offen. Dann hier: «Neues Gerät koppeln», dann «Nach Geräten suchen»."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone connects to your iPad. To pair, start on the iPad: \"Pair New Device\", then \"Make discoverable\", and keep that window open. Then, here: \"Pair New Device\", then \"Scan for Devices\"."
+            "value": "This device follows another one. To pair, start on the other device: \"Pair New Device\", then \"Make discoverable\", and keep that window open. Then, here: \"Pair New Device\", then \"Scan for Devices\"."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cet iPhone se connecte à votre iPad. Pour appairer, commencez sur l’iPad : « Appairer un nouvel appareil », puis « Rendre détectable », et gardez cette fenêtre ouverte. Ensuite, ici : « Appairer un nouvel appareil », puis « Rechercher des appareils »."
+            "value": "Cet appareil en suit un autre. Pour appairer, commencez sur l’autre appareil : « Appairer un nouvel appareil », puis « Rendre détectable », et gardez cette fenêtre ouverte. Ensuite, ici : « Appairer un nouvel appareil », puis « Rechercher des appareils »."
           }
         }
       }
@@ -57285,19 +57331,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beginnen Sie hier: Tippen Sie auf «Sichtbar machen» und lassen Sie das Fenster, das sich öffnet, auf dem Bildschirm. Tippen Sie dann auf dem iPhone auf «Neues Gerät koppeln», dann auf «Nach Geräten suchen», wählen Sie dieses iPad und bestätigen Sie den Code auf beiden Geräten."
+            "value": "Beginnen Sie hier: Tippen Sie auf «Sichtbar machen» und lassen Sie das Fenster, das sich öffnet, auf dem Bildschirm. Tippen Sie dann auf dem anderen Gerät, bei dem «Einem anderen Gerät folgen» eingeschaltet ist, auf «Neues Gerät koppeln», dann auf «Nach Geräten suchen», wählen Sie dieses Gerät und bestätigen Sie den Code auf beiden."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start here: tap \"Make discoverable\" and keep the window that opens on screen. Then, on the iPhone, tap \"Pair New Device\", then \"Scan for Devices\", choose this iPad and confirm the code on both."
+            "value": "Start here: tap \"Make discoverable\" and keep the window that opens on screen. Then, on the other device, with \"Follow Another Device\" on, tap \"Pair New Device\", then \"Scan for Devices\", choose this device and confirm the code on both."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commencez ici : touchez « Rendre détectable » et gardez à l’écran la fenêtre qui s’ouvre. Ensuite, sur l’iPhone, touchez « Appairer un nouvel appareil », puis « Rechercher des appareils », choisissez cet iPad et confirmez le code sur les deux appareils."
+            "value": "Commencez ici : touchez « Rendre détectable » et gardez à l’écran la fenêtre qui s’ouvre. Ensuite, sur l’autre appareil, avec « Suivre un autre appareil » activé, touchez « Appairer un nouvel appareil », puis « Rechercher des appareils », choisissez cet appareil et confirmez le code sur les deux."
           }
         }
       }
@@ -57331,42 +57377,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beginnen Sie auf dem iPad: «Neues Gerät koppeln», dann «Sichtbar machen», und lassen Sie dieses Fenster offen. Tippen Sie dann unten auf «Nach Geräten suchen», wählen Sie das iPad und bestätigen Sie den Code auf beiden Geräten."
+            "value": "Beginnen Sie auf dem anderen Gerät: «Neues Gerät koppeln», dann «Sichtbar machen», und lassen Sie dieses Fenster offen. Tippen Sie dann unten auf «Nach Geräten suchen», wählen Sie jenes Gerät und bestätigen Sie den Code auf beiden."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start on the iPad: \"Pair New Device\", then \"Make discoverable\", and keep that window open. Then tap \"Scan for Devices\" below, choose the iPad and confirm the code on both."
+            "value": "Start on the other device: \"Pair New Device\", then \"Make discoverable\", and keep that window open. Then tap \"Scan for Devices\" below, choose that device and confirm the code on both."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commencez sur l’iPad : « Appairer un nouvel appareil », puis « Rendre détectable », et gardez cette fenêtre ouverte. Touchez ensuite « Rechercher des appareils » ci-dessous, choisissez l’iPad et confirmez le code sur les deux appareils."
-          }
-        }
-      }
-    },
-    "companion.providingGPS": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liefert GPS an das iPad"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Providing GPS to iPad"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fournit le GPS à l’iPad"
+            "value": "Commencez sur l’autre appareil : « Appairer un nouvel appareil », puis « Rendre détectable », et gardez cette fenêtre ouverte. Touchez ensuite « Rechercher des appareils » ci-dessous, choisissez cet autre appareil et confirmez le code sur les deux."
           }
         }
       }
@@ -57458,52 +57481,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compagnon"
-          }
-        }
-      }
-    },
-    "companion.roleDescriptionMaster": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses Gerät sendet die Flugdaten an ein Begleitgerät."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This device will broadcast flight data to a companion device."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cet appareil diffusera les données de vol vers un appareil compagnon."
-          }
-        }
-      }
-    },
-    "companion.roleDescriptionViewer": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses Gerät empfängt den Flug vom iPad und zeigt sein Nav-Log und seine Checkliste."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This device receives the flight from the iPad and shows its navigation log and checklist."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cet appareil reçoit le vol depuis l'iPad et affiche son log de navigation et sa checklist."
           }
         }
       }
@@ -60865,19 +60842,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "GPS-Quelle: iPhone als Begleitgerät"
+            "value": "GPS-Quelle: Begleitgerät"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "GPS source: companion iPhone"
+            "value": "GPS source: companion device"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source GPS : iPhone compagnon"
+            "value": "Source GPS : appareil compagnon"
           }
         }
       }
@@ -70196,19 +70173,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone und iPad koppeln"
+            "value": "Ein Flug auf mehreren Geräten"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone-iPad companion pairing"
+            "value": "One flight on several devices"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jumeler l'iPhone et l'iPad"
+            "value": "Un vol sur plusieurs appareils"
           }
         }
       }

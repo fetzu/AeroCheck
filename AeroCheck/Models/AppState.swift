@@ -359,12 +359,27 @@ struct AppSettings: Codable, Equatable {
     /// same rule as a CloudKit record's (`preservingFieldsUnknownTo`), on the file path. (review ST11-13)
     static func takingFile(_ file: AppSettings, lastSavedHere: AppSettings?) -> AppSettings {
         var taken = file.clampedForIngest().migratedLocally()
-        guard let lastSavedHere else { return taken }
+        guard let lastSavedHere else {
+            // No copy: an update from a build that kept none, whose Companion mode stays as it was, or a fresh
+            // install reading another device's file, whose choice to follow or lead isn't this one's.
+            taken.followsAnotherDevice = nil
+            return taken
+        }
+        taken = taken.keepingCompanionChoices(of: lastSavedHere)
         // Only what the copy's own writer could express: a copy is never older than the field it fills in.
         for field in protectedFields where file.couldNotExpress(field) && !lastSavedHere.couldNotExpress(field) {
             field.keep(&taken, lastSavedHere)
         }
         return taken
+    }
+
+    /// Companion mode and which side this device is on are its own, whatever record or shared file comes in:
+    /// "Go Standalone" on the phone turned Companion mode off on the iPad too. (6.12.0)
+    func keepingCompanionChoices(of here: AppSettings) -> AppSettings {
+        var kept = self
+        kept.enableCompanionMode = here.enableCompanionMode
+        kept.followsAnotherDevice = here.followsAnotherDevice
+        return kept
     }
 
     /// Whether `preservingFieldsUnknownTo(incoming)` gave back a value `incoming` doesn't hold: the
@@ -422,7 +437,11 @@ struct AppSettings: Codable, Equatable {
     var shareCardMapLayer: ShareCardMapLayer = .standard
 
     // Companion mode
-    var enableCompanionMode: Bool = false // When true, companion connectivity is available
+    var enableCompanionMode: Bool = false // When true, companion connectivity is available. This device's own
+    /// "Follow Another Device": on, this device shows another one's flight; off, it runs the flight and others
+    /// follow it. nil: never touched, the device kind's default (`CompanionRole.automatic`). This device's own.
+    /// (6.12.0)
+    var followsAnotherDevice: Bool?
     var companionRole: CompanionRoleSetting = .auto // DEPRECATED (v4.1): role is now auto by device type; retained for decode compat only
 
     // Developer mode is NOT persisted - revealed by tapping the version 5× in About, it resets to false
@@ -505,6 +524,7 @@ struct AppSettings: Codable, Equatable {
         case enableAirspaceStreaming
         case autoUpdateOfflineData
         case enableCompanionMode
+        case followsAnotherDevice
         case companionRole
         case pilotName, aircraftRates, weightBalanceProfiles, sunlightBoost
         case massBalance
@@ -597,6 +617,7 @@ struct AppSettings: Codable, Equatable {
         enableAirspaceStreaming = (try? container.decodeIfPresent(Bool.self, forKey: .enableAirspaceStreaming)) ?? false
         autoUpdateOfflineData = (try? container.decodeIfPresent(Bool.self, forKey: .autoUpdateOfflineData)) ?? true
         enableCompanionMode = (try? container.decodeIfPresent(Bool.self, forKey: .enableCompanionMode)) ?? false
+        followsAnotherDevice = try? container.decodeIfPresent(Bool.self, forKey: .followsAnotherDevice)
         companionRole = (try? container.decodeIfPresent(CompanionRoleSetting.self, forKey: .companionRole)) ?? .auto
         // developerMode intentionally excluded - always defaults to false each launch
         // v5.0.0 numbers. Absent on every existing save; empty dictionaries mean "not set up yet",
@@ -1450,7 +1471,7 @@ class AppState {
             // record always has them at their defaults) AND anything the writer's schema could
             // not express — otherwise a device on an older build erases the pilot's mass &
             // balance profiles and hourly rates for every device. (v4.1 + review F8)
-            var merged = self.settings.preservingFieldsUnknownTo(settings)
+            var merged = self.settings.preservingFieldsUnknownTo(settings).keepingCompanionChoices(of: self.settings)
             merged.developerMode = self.settings.developerMode
             // Where this device keeps its data is its own choice, never another device's.
             merged.iCloudSyncEnabled = self.settings.iCloudSyncEnabled

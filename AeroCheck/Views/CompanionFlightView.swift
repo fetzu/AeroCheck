@@ -267,7 +267,7 @@ struct CompanionFlightView: View {
             Spacer()
             Image(systemName: isConnected ? "airplane.circle" : "antenna.radiowaves.left.and.right")
                 .font(.aero(size: 52)).foregroundColor(theme.action.opacity(0.85))
-            let name = companionConnectivityManager.connectedDeviceName ?? L10n.Companion.masterDevice
+            let name = companionConnectivityManager.connectedDeviceName ?? L10n.Companion.theOtherDevice
             if isConnected {
                 Text(String(format: L10n.Companion.connectedWith, name))
                     .font(.aero(size: 17, weight: .semibold)).foregroundColor(theme.textPrimary)

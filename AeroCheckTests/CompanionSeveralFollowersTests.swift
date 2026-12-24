@@ -234,6 +234,27 @@ final class CompanionSeveralFollowersTests: XCTestCase {
                                         "startChronometer", "nextChecklistPhase"])  // an older iPad
     }
 
+    /// A flight started here (the widget, a link) while following: this device shows its own, never the other
+    /// one's over it.
+    func testAFlightOfThisDevicesOwnEndsTheFollowing() async throws {
+        let sent = Sent()
+        let (phone, generation) = try follow(sent)
+        phone.manager.handleReceivedMessage(try flightData(.own), generation: generation)
+        XCTAssertEqual(phone.manager.connectionState, .connected)
+        phone.appState.settings.selectedRemoteAircraftId = nil
+        phone.appState.settings.selectedAircraft = .wt9Dynamic
+        phone.appState.startFlight()
+        XCTAssertTrue(phone.appState.isFlightActive)
+        let ended = try await eventually { phone.manager.currentRole == .none }
+        XCTAssertTrue(ended)
+        XCTAssertEqual(phone.manager.connectionState, .disconnected)
+        XCTAssertTrue(phone.appState.settings.enableCompanionMode, "Companion mode stays on")
+        let told = try await eventually { !sent.of(.disconnect).isEmpty }
+        XCTAssertTrue(told, "the other device hears it at once")
+        phone.manager.connectToPairedDevice()
+        XCTAssertEqual(phone.manager.currentRole, .none, "nor does it look for it during the flight")
+    }
+
     /// Only the pilot's own device lends its position to an iPad without one.
     func testAGuestsPhoneNeverSendsItsPosition() async throws {
         let sent = Sent()

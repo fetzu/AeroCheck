@@ -351,6 +351,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
 
     /// Which `configure` the flight watch belongs to: a watch left from an earlier one stops.
     private var flightWatchToken = 0
+    /// Whether a flight of this device's own was running when last looked (`keepToThisDevicesFlight`).
+    private var ownFlightRunning = false
 
     private weak var locationManager: LocationManager?
     private weak var flightPlanManager: FlightPlanManager?
@@ -982,6 +984,24 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     ///
     /// A no-op while a pairing screen is up (`isPairing`), whoever calls; `endPairing()` calls it again.
     ///
+    /// The side this device is on: its switch, or its kind's default. (6.12.0)
+    var deviceRole: CompanionRole {
+        guard let follows = appState?.settings.followsAnotherDevice else {
+            return CompanionRole.automatic(for: UIDevice.current.userInterfaceIdiom)
+        }
+        return follows ? .viewer : .master
+    }
+
+    /// "Follow Another Device": the link this device had was the other side's, so it goes, and the new side
+    /// starts if Companion mode is on. (6.12.0)
+    func setFollowsAnotherDevice(_ follows: Bool) {
+        guard let appState, follows != (deviceRole == .viewer) else { return }
+        disconnect()
+        appState.settings.followsAnotherDevice = follows
+        appState.saveSettings()
+        autoConnectIfReady()
+    }
+
     /// Nothing else holds it back since 6.1.0: the idle saving no longer stops the iPad's listener, so
     /// there is no idle state for a "forced" call to clear.
     func autoConnectIfReady() {
@@ -992,7 +1012,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         }
         guard let appState, appState.settings.enableCompanionMode, hasPairedDevices else { return }
         guard connectionState == .disconnected else { return }
-        switch CompanionRole.automatic(for: UIDevice.current.userInterfaceIdiom) {
+        switch deviceRole {
         case .master: startListening()
         case .viewer: connectToPairedDevice()
         case .none: break
@@ -1130,6 +1150,11 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         // retry after a failed browse and the Companion screen's Connect to iPad button.
         guard !isPairing else {
             AppLog.companion.publicLine("Viewer: browse held, pairing in progress")
+            return
+        }
+        // A device with a flight of its own never shows another one's. (6.12.0)
+        guard appState?.isFlightActive != true else {
+            AppLog.companion.publicLine("Viewer: browse held, a flight runs on this device")
             return
         }
         // The browse before this one, and the connection it made if it made one: stopped here, and the
@@ -1367,7 +1392,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         browseWatchdogTask = nil
         viewerOutbox = makeOutbox(generation: generation, send: send)
         leaderLink = CompanionLeaderLink(generation: generation, identity: identity)
-        connectedDeviceName = identity.name ?? L10n.Companion.masterDevice
+        connectedDeviceName = identity.name
         viewerHeardFromIPad = false
         lastReceivedAt = Date()
         startConnectionHealthTimer()
@@ -1727,6 +1752,20 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
             }
         }
         session.followFlight()
+        keepToThisDevicesFlight(isRunning: appState.isFlightActive)
+    }
+
+    /// A flight started here (the widget, a link) while following another device: that link ends, Companion
+    /// mode stays on, and this device follows again once its own flight is over. (6.12.0)
+    private func keepToThisDevicesFlight(isRunning: Bool) {
+        guard isRunning != ownFlightRunning else { return }
+        ownFlightRunning = isRunning
+        if isRunning, currentRole == .viewer {
+            endSession()
+            lifecycle("Viewer: a flight started on this device, no longer following")
+        } else if !isRunning, deviceRole == .viewer {
+            autoConnectIfReady()
+        }
     }
 
     // MARK: - Message Sending

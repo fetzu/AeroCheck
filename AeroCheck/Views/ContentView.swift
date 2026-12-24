@@ -27,9 +27,10 @@ struct ContentView: View {
     /// A dry run's Cockpit covers the app while one runs. (6.4.0)
     @ObservedObject private var dryRuns = DryRunCenter.shared
 
-    /// The Companion screen is up: a flight surface, though the flight is the iPad's. No banner comes over it.
+    /// The Companion screen is up: a flight surface, though the flight is another device's. No banner comes over
+    /// it, and it never covers a flight of this device's own. (6.12.0)
     private var showsCompanionScreen: Bool {
-        companionConnectivityManager.currentRole == .viewer &&
+        !appState.isFlightActive && companionConnectivityManager.currentRole == .viewer &&
             (companionConnectivityManager.connectionState == .connected
                 || companionConnectivityManager.connectionState == .reconnecting)
     }
@@ -66,11 +67,9 @@ struct ContentView: View {
                     OnboardingView()
                         .transition(.opacity)
                 } else if showsCompanionScreen {
-                    // A viewer iPhone mirrors the master iPad's flight and has no local flight of
-                    // its own, so this is checked BEFORE `isFlightActive` (always false on the
-                    // viewer — previously a connected viewer fell through to HomeView and never
-                    // showed the companion screen). Staying through `.reconnecting` avoids a flicker
-                    // back to Home on a transient drop; CompanionFlightView shows its own banner. (PR-16)
+                    // Another device's flight, never over one of this device's own. Staying through
+                    // `.reconnecting` avoids a flicker back to Home on a transient drop;
+                    // CompanionFlightView shows its own banner. (PR-16; 6.12.0)
                     CompanionFlightView()
                         .transition(.opacity)
                 } else if appState.isFlightActive {

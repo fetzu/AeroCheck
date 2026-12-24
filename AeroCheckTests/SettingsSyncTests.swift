@@ -197,6 +197,42 @@ final class SettingsSyncTests: XCTestCase {
         XCTAssertEqual(appState.settings.homeAerodromeIdent, "LSGN", "the rest is taken as usual")
     }
 
+    /// Companion mode is each device's own: "Go Standalone" on the phone turned it off on the iPad too.
+    /// (6.12.0)
+    func testCompanionModeStaysThisDevicesOwn() async throws {
+        let defaults = makeTestDefaults()
+        defaults.set(true, forKey: DataPersistenceManager.syncPreferenceKey)
+        let manager = SyncManager(defaults: defaults, backend: StubSyncBackend())
+        await manager.engineStartTask?.value
+        let appState = makeTestAppState(syncManager: manager)
+        for mine in [true, false] {
+            appState.settings.enableCompanionMode = mine
+            var remote = local()
+            remote.enableCompanionMode = !mine
+            remote.homeAerodromeIdent = mine ? "LSGN" : "LSGC"
+            await manager.onSettingsUpdated?(try record(remote))
+            XCTAssertEqual(appState.settings.enableCompanionMode, mine)
+            XCTAssertEqual(appState.settings.homeAerodromeIdent, mine ? "LSGN" : "LSGC", "the rest is taken as usual")
+        }
+    }
+
+    /// The other way in: settings.json in iCloud Drive is one file for every device on the Apple Account, and
+    /// the phone's last save is in it at the iPad's next launch. (6.12.0)
+    func testCompanionModeStaysThisDevicesOwnInTheSharedFile() {
+        var here = local()
+        here.enableCompanionMode = true
+        var file = local()
+        file.enableCompanionMode = false
+        file.homeAerodromeIdent = "LSGN"
+        let taken = AppSettings.takingFile(file, lastSavedHere: here)
+        XCTAssertTrue(taken.enableCompanionMode)
+        XCTAssertEqual(taken.homeAerodromeIdent, "LSGN")
+
+        // An update from a build that kept no copy: the file is all there is, and Companion mode stays as it was.
+        file.enableCompanionMode = true
+        XCTAssertTrue(AppSettings.takingFile(file, lastSavedHere: nil).enableCompanionMode)
+    }
+
     // MARK: - A newer record
 
     /// A record from a newer schema, carrying every key we know, is still taken at its word, a cleared

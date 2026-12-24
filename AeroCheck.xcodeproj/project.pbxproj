@@ -177,6 +177,7 @@
 		A5C0117E111111110000002 /* CompanionLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C0117E111111110000001 /* CompanionLinkTests.swift */; };
 		C612A0010000000000000004 /* CompanionSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0010000000000000003 /* CompanionSessionTests.swift */; };
 		C612A0020000000000000004 /* CompanionSeveralFollowersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */; };
+		C612A0030000000000000002 /* CompanionRolesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0030000000000000001 /* CompanionRolesTests.swift */; };
 		A5L10N01111111110000002 /* LocalizationCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5L10N01111111110000001 /* LocalizationCatalogTests.swift */; };
 		A50000B1111111110000002 /* PrivacyUsageDescriptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50000B1111111110000001 /* PrivacyUsageDescriptionTests.swift */; };
 		A5000031111111110000002 /* OpenAIPTileAuthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5000031111111110000001 /* OpenAIPTileAuthTests.swift */; };
@@ -726,6 +727,7 @@
 		A5C0117E111111110000001 /* CompanionLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionLinkTests.swift; sourceTree = "<group>"; };
 		C612A0010000000000000003 /* CompanionSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionSessionTests.swift; sourceTree = "<group>"; };
 		C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionSeveralFollowersTests.swift; sourceTree = "<group>"; };
+		C612A0030000000000000001 /* CompanionRolesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionRolesTests.swift; sourceTree = "<group>"; };
 		A5L10N01111111110000001 /* LocalizationCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationCatalogTests.swift; sourceTree = "<group>"; };
 		A50000B1111111110000001 /* PrivacyUsageDescriptionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyUsageDescriptionTests.swift; sourceTree = "<group>"; };
 		A5000031111111110000001 /* OpenAIPTileAuthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIPTileAuthTests.swift; sourceTree = "<group>"; };
@@ -1249,6 +1251,7 @@
 				A5C0117E111111110000001 /* CompanionLinkTests.swift */,
 				C612A0010000000000000003 /* CompanionSessionTests.swift */,
 				C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */,
+				C612A0030000000000000001 /* CompanionRolesTests.swift */,
 				C0F7A6000000000000000002 /* CompanionNavScreenTests.swift */,
 				A5L10N01111111110000001 /* LocalizationCatalogTests.swift */,
 				A50000B1111111110000001 /* PrivacyUsageDescriptionTests.swift */,
@@ -2102,6 +2105,7 @@
 				A5C0117E111111110000002 /* CompanionLinkTests.swift in Sources */,
 				C612A0010000000000000004 /* CompanionSessionTests.swift in Sources */,
 				C612A0020000000000000004 /* CompanionSeveralFollowersTests.swift in Sources */,
+				C612A0030000000000000002 /* CompanionRolesTests.swift in Sources */,
 				C0F7A6000000000000000012 /* CompanionNavScreenTests.swift in Sources */,
 				A5L10N01111111110000002 /* LocalizationCatalogTests.swift in Sources */,
 				A50000B1111111110000002 /* PrivacyUsageDescriptionTests.swift in Sources */,

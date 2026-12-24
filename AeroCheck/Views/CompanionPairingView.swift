@@ -174,7 +174,7 @@ struct CompanionPairingView: View {
 
             companionIcon("antenna.radiowaves.left.and.right")
 
-            Text(L10n.Companion.pairWithiPhone)
+            Text(L10n.Companion.pairAFollower)
                 .font(.aero(.title3).weight(.semibold))
                 .foregroundColor(.primaryText)
 
@@ -205,8 +205,8 @@ struct CompanionPairingView: View {
 
             Spacer()
         }
-        .onAppear { companionConnectivityManager.logPairing("Pairing: iPad screen open — tap '\(L10n.Companion.makeDiscoverable)'") }
-        .onDisappear { companionConnectivityManager.logPairing("Pairing: iPad pairing screen closed") }
+        .onAppear { companionConnectivityManager.logPairing("Pairing: leading side's screen open — tap '\(L10n.Companion.makeDiscoverable)'") }
+        .onDisappear { companionConnectivityManager.logPairing("Pairing: leading side's screen closed") }
     }
 
     // MARK: - Viewer (iPhone) Pairing
@@ -219,7 +219,7 @@ struct CompanionPairingView: View {
 
             companionIcon("ipad.and.iphone")
 
-            Text(L10n.Companion.pairWithiPad)
+            Text(L10n.Companion.pairWithTheLeader)
                 .font(.aero(.title3).weight(.semibold))
                 .foregroundColor(.primaryText)
 
@@ -241,8 +241,8 @@ struct CompanionPairingView: View {
 
             Spacer()
         }
-        .onAppear { companionConnectivityManager.logPairing("Pairing: iPhone screen open — tap '\(L10n.Companion.scanForDevices)'") }
-        .onDisappear { companionConnectivityManager.logPairing("Pairing: iPhone pairing screen closed") }
+        .onAppear { companionConnectivityManager.logPairing("Pairing: following side's screen open — tap '\(L10n.Companion.scanForDevices)'") }
+        .onDisappear { companionConnectivityManager.logPairing("Pairing: following side's screen closed") }
     }
     #endif
 

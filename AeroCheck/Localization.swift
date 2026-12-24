@@ -4461,12 +4461,13 @@ enum L10n {
         static let enableCompanionMode = String(localized: "companion.enableCompanionMode")
         static let enableDescription = String(localized: "companion.enableDescription")
         static let requiresIOS26 = String(localized: "companion.requiresIOS26")
+        /// Which side this device is on, and what the switch does. (6.12.0)
+        static let followAnotherDevice = String(localized: "companion.followAnotherDevice")
+        static let followAnotherDeviceFooter = String(localized: "companion.followAnotherDeviceFooter")
         static let deviceRole = String(localized: "companion.deviceRole")
         static let roleAuto = String(localized: "companion.roleAuto")
         static let rolePrimary = String(localized: "companion.rolePrimary")
         static let roleCompanion = String(localized: "companion.roleCompanion")
-        static let roleDescriptionMaster = String(localized: "companion.roleDescriptionMaster")
-        static let roleDescriptionViewer = String(localized: "companion.roleDescriptionViewer")
 
         // Connection states
         static let connection = String(localized: "companion.connection")
@@ -4477,7 +4478,7 @@ enum L10n {
         static let pairing = String(localized: "companion.pairing")
         static let connectedTo = String(localized: "companion.connectedTo")
         static let disconnect = String(localized: "companion.disconnect")
-        static let connectToiPad = String(localized: "companion.connectToiPad")
+        static let connectToOtherDevice = String(localized: "companion.connectToOtherDevice")
         static let startListening = String(localized: "companion.startListening")
 
         // Pairing
@@ -4487,21 +4488,21 @@ enum L10n {
         static let noPairedDevices = String(localized: "companion.noPairedDevices")
         static let unknownDevice = String(localized: "companion.unknownDevice")
         static let companionDevice = String(localized: "companion.companionDevice")
-        static let masterDevice = String(localized: "companion.masterDevice")
+        static let theOtherDevice = String(localized: "companion.theOtherDevice")
         static let pairDeviceFirst = String(localized: "companion.pairDeviceFirst")
         static let waitingForPairing = String(localized: "companion.waitingForPairing")
-        static let pairWithiPad = String(localized: "companion.pairWithiPad")
-        static let pairWithiPhone = String(localized: "companion.pairWithiPhone")
+        static let pairWithTheLeader = String(localized: "companion.pairWithTheLeader")
+        static let pairAFollower = String(localized: "companion.pairAFollower")
         static let scanForDevices = String(localized: "companion.scanForDevices")
         static let makeDiscoverable = String(localized: "companion.makeDiscoverable")
-        // The pairing screen's steps, per role: the iPad taps Make discoverable FIRST and keeps that
-        // sheet up while the iPhone scans. Both buttons have to be tapped, in that order. (6.1.0)
+        // The pairing screen's steps, per side: the one that runs the flight taps Make discoverable FIRST and
+        // keeps that sheet up while the other scans. Both buttons have to be tapped, in that order. (6.1.0)
         static let pairingMasterDescription = String(localized: "companion.pairingMasterDescription")
         static let pairingViewerDescription = String(localized: "companion.pairingViewerDescription")
         /// The link is paused while the pairing screen is up, which closes by itself once paired. (6.1.0)
         static let pairingPausesLink = String(localized: "companion.pairingPausesLink")
 
-        // Pairing guidance (role is automatic by device type)
+        // Pairing guidance, per side
         static let pairingGuidanceMaster = String(localized: "companion.pairingGuidanceMaster")
         static let pairingGuidanceViewer = String(localized: "companion.pairingGuidanceViewer")
 
@@ -4530,7 +4531,6 @@ enum L10n {
         static let switchToStandalone = String(localized: "companion.switchToStandalone")
         static let holdToExit = String(localized: "companion.holdToExit")
         // Companion v2 wingman
-        static let providingGPS = String(localized: "companion.providingGPS")
         static let checklistUnavailable = String(localized: "companion.checklistUnavailable")
         static let checkAndNext = String(localized: "companion.checkAndNext")
         static let nextPhase = String(localized: "companion.nextPhase")
@@ -4548,7 +4548,7 @@ enum L10n {
         static let divertHint = String(localized: "companion.divertHint")
         static let divertNearest = String(localized: "companion.divertNearest")
         static let divertWaiting = String(localized: "companion.divertWaiting")
-        static let divertAllowOnIPad = String(localized: "companion.divertAllowOnIPad")
+        static let divertAllowThere = String(localized: "companion.divertAllowThere")
         static let divertNotTaken = String(localized: "companion.divertNotTaken")
         static let divertNoPosition = String(localized: "companion.divertNoPosition")
         static let divertNoAirportData = String(localized: "companion.divertNoAirportData")

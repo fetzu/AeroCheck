@@ -2334,11 +2334,11 @@ struct FlightInfoSheet: View {
                         // Companion is off (D8), and the toggle is the real app's. (6.4.0)
                         if isDryRun {
                             EmptyView()
-                        } else if companion.hasPairedDevices {
+                        } else if companion.hasPairedDevices, companion.deviceRole == .master {
                             rowDivider
-                            // Toggle the second screen on/off without leaving the flight (e.g. the iPad
-                            // pilot brings up the iPhone wingman mid-flight). Mirrors the main settings
-                            // toggle: enabling auto-connects to a paired device, disabling tears down.
+                            // Toggle the second screen on/off without leaving the flight. Mirrors the main
+                            // settings toggle: enabling auto-connects to a paired device, disabling tears
+                            // down. Not on a device that follows another: it doesn't during its own flight.
                             toggleRow(L10n.Companion.enableCompanionMode, Binding(
                                 get: { appState.settings.enableCompanionMode },
                                 set: { on in

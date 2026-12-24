@@ -350,11 +350,10 @@ struct CompanionSettingsView: View {
 /// Presents the peer-command authorisation prompt. Mounted in TWO places on purpose — see the call
 /// site in `ContentView` for why. Internal (not private) so the root can mount it too.
 ///
-/// The answer is bound to the connection that asked (the request carries its generation). Allow holds
-/// for this flight, reconnections included, and Always Allow on this iPad until the pilot forgets the
-/// phone or chooses Ask Each Flight; a peer Wi-Fi Aware did not identify gets Allow for this
-/// connection only, and no Always. Don't Allow holds for the connection, not asked again 2 s later.
-/// (S9-08, S9-28; 6.1.0)
+/// The connection itself asks: a device sees nothing of the flight before the answer. (6.12.0) The answer is
+/// bound to the device that asked. Allow holds for this flight, reconnections included, and Always Allow
+/// makes it the pilot's own until they forget it or choose Ask Each Flight; one Wi-Fi Aware did not identify
+/// may look, for this connection only. Don't Allow holds for the flight. (S9-08, S9-28; 6.1.0)
 struct CompanionCommandAuthorizationAlert: ViewModifier {
     @ObservedObject var manager: CompanionConnectivityManager
 
@@ -372,21 +371,15 @@ struct CompanionCommandAuthorizationAlert: ViewModifier {
     func body(content: Content) -> some View {
         content.alert(L10n.Companion.allowControlTitle, isPresented: isPresented,
                       presenting: manager.pendingAuthorization) { request in
+            if request.canBeGuest {
+                Button(request.canRemember ? L10n.Companion.allowControlForFlight : L10n.Companion.allowControl) {
+                    manager.answer(request.key, request.canRemember ? .work(keep: false) : .look(keep: false))
+                }
+            }
             if request.canRemember {
-                Button(L10n.Companion.allowControlForFlight) {
-                    manager.answerAuthorization(request, .allow)
-                }
-                Button(L10n.Companion.alwaysAllowControl) {
-                    manager.answerAuthorization(request, .alwaysAllow)
-                }
-            } else {
-                Button(L10n.Companion.allowControl) {
-                    manager.answerAuthorization(request, .allow)
-                }
+                Button(L10n.Companion.alwaysAllowControl) { manager.answer(request.key, .own) }
             }
-            Button(L10n.Companion.denyControl, role: .cancel) {
-                manager.answerAuthorization(request, .deny)
-            }
+            Button(L10n.Companion.denyControl, role: .cancel) { manager.answer(request.key, .notThisFlight) }
         } message: { request in
             Text(L10n.Companion.allowControlMessage(request.deviceName, canRemember: request.canRemember))
         }

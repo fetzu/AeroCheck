@@ -35,8 +35,11 @@ final class CompanionLinkTests: XCTestCase {
         let plans: FlightPlanManager
     }
 
-    private func makeCompanion(role: CompanionRole) -> Companion {
-        let manager = CompanionConnectivityManager(defaults: makeTestDefaults(), usesWiFiAware: false)
+    /// `ownDevices`: the devices the pilot calls their own, which follow without being asked about.
+    private func makeCompanion(role: CompanionRole, ownDevices: [UInt64] = [7]) -> Companion {
+        let defaults = makeTestDefaults()
+        defaults.set(ownDevices.map(String.init), forKey: CompanionAlwaysAllowedDevices.defaultsKey)
+        let manager = CompanionConnectivityManager(defaults: defaults, usesWiFiAware: false)
         let appState = makeTestAppState()
         appState.settings.enableCompanionMode = true
         let location = LocationManager()
@@ -100,7 +103,7 @@ final class CompanionLinkTests: XCTestCase {
                        "the connection that said goodbye is not read any further")
         XCTAssertEqual(manager.connectionState, .connecting, "waiting for the phone, not disconnected")
         XCTAssertEqual(manager.currentRole, .master)
-        XCTAssertNil(manager.peerLink)
+        XCTAssertTrue(manager.followers.isEmpty)
         XCTAssertNil(manager.connectedDeviceName)
 
         // The goodbye's connection then closes; its receive loop's teardown comes in late.
@@ -313,9 +316,9 @@ final class CompanionLinkTests: XCTestCase {
         let (companion, _) = try connectedViewer()
         let manager = companion.manager
         manager.checkConnectionHealth(now: Date().addingTimeInterval(CompanionTiming.firstFrameLimit - 1))
-        XCTAssertNotNil(manager.peerLink, "still waiting for the iPad")
+        XCTAssertNotNil(manager.leaderLink, "still waiting for the iPad")
         manager.checkConnectionHealth(now: Date().addingTimeInterval(CompanionTiming.firstFrameLimit + 1))
-        XCTAssertNil(manager.peerLink, "given up")
+        XCTAssertNil(manager.leaderLink, "given up")
         XCTAssertEqual(manager.connectionState, .connecting)
         XCTAssertEqual(manager.viewerFailedAttempts, 1)
     }
@@ -392,7 +395,7 @@ final class CompanionLinkTests: XCTestCase {
         let (companion, generation) = try connectedViewer()
         companion.manager.browseWatchdogFired(generation: generation)
         XCTAssertEqual(companion.manager.viewerFailedAttempts, 0, "a connection is waiting for the iPad's answer")
-        XCTAssertNotNil(companion.manager.peerLink)
+        XCTAssertNotNil(companion.manager.leaderLink)
     }
 
     /// Looking afresh (back from the background, Forget, Allow Again) while a connection waits for the
@@ -402,7 +405,7 @@ final class CompanionLinkTests: XCTestCase {
         let manager = companion.manager
         manager.appWentToBackground()
         manager.appBecameActive()
-        XCTAssertNil(manager.peerLink)
+        XCTAssertNil(manager.leaderLink)
         XCTAssertEqual(manager.connectionState, .connecting)
         manager.browseWatchdogFired(generation: manager.connectionGeneration)
         XCTAssertEqual(manager.viewerFailedAttempts, 1, "the new browse's watchdog is not held back by the old connection")
@@ -435,7 +438,7 @@ final class CompanionLinkTests: XCTestCase {
 
         manager.connectionStatusChanged(.failed("Network.NWError 1"), generation: generation)
         XCTAssertEqual(manager.connectionState, .reconnecting, "not after ten seconds of silence")
-        XCTAssertNil(manager.peerLink)
+        XCTAssertNil(manager.leaderLink)
         let lookedAgain = try await eventually { manager.browseStarts == browses + 1 }
         XCTAssertTrue(lookedAgain)
 
@@ -451,7 +454,7 @@ final class CompanionLinkTests: XCTestCase {
         let starts = manager.listenerStarts
         manager.connectionStatusChanged(.waiting("Network.NWError 50"), generation: generation)
         XCTAssertEqual(manager.connectionState, .connected, "waiting for its path is no drop")
-        XCTAssertNotNil(manager.peerLink)
+        XCTAssertEqual(manager.followers.count, 1)
         manager.connectionStatusChanged(.failed("Network.NWError 57"), generation: generation)
         XCTAssertEqual(manager.connectionState, .connecting, "listening for the phone again")
         let rearmed = try await eventually { manager.listenerStarts == starts + 1 }
@@ -901,12 +904,15 @@ final class CompanionLinkTests: XCTestCase {
     }
 
     func testTheLinkEndsAreLoggedAsFixedText() {
-        let ends: [CompanionConnectivityManager.LinkEnd] = [.peerLeft, .silence(12), .noFirstFrame, .sendFailing,
-                                                            .receiveEnded, .idle(minutes: 10), .forgotten,
+        let ends: [CompanionConnectivityManager.LinkEnd] = [.silence(12), .noFirstFrame, .sendFailing, .receiveEnded,
                                                             .connectionFailed]
-        XCTAssertEqual(ends.map(\.text), ["the peer left", "nothing heard for 12 s", "the iPad never answered",
-                                          "sends failing", "the connection closed", "idle 10 min with no flight",
-                                          "the device was forgotten", "the connection failed"])
+        XCTAssertEqual(ends.map(\.text), ["nothing heard for 12 s", "the iPad never answered", "sends failing",
+                                          "the connection closed", "the connection failed"])
+        let gone: [CompanionFollowerEnd] = [.left, .silence(12), .idle(minutes: 10), .refused, .forgotten, .flooding,
+                                            .madeWay, .connectionLost]
+        XCTAssertEqual(gone.map(\.text), ["it left", "nothing heard for 12 s", "idle 10 min with no flight",
+                                          "not this flight", "the device was forgotten", "it sent too much",
+                                          "it made way for a device already let in", "its connection went"])
     }
 
     // MARK: - A listener restart waits for the old one (6.1.0)
@@ -974,6 +980,63 @@ final class CompanionLinkTests: XCTestCase {
         companion.manager.disconnect()
         let told = try await eventually { !sent.of(.disconnect).isEmpty }
         XCTAssertTrue(told)
+    }
+
+    // MARK: - One connection's outbox and frames (6.12.0)
+
+    /// A connection the session lets go is closed once what it was told went out: "not this flight" and the
+    /// goodbye would otherwise be cut off with it.
+    func testAConnectionIsClosedOnlyOnceWhatItWasToldWentOut() async throws {
+        let companion = makeCompanion(role: .master, ownDevices: [])
+        let manager = companion.manager
+        let sent = SentMessages()
+        let closed = SentFlag()
+        let closedTooEarly = SentFlag()
+        let send: @Sendable (CompanionMessage) async throws -> Void = { message in
+            try await Task.sleep(for: .milliseconds(50))
+            if closed.isSet { closedTooEarly.set() }
+            try await sent.handler(message)
+        }
+        _ = try XCTUnwrap(manager.adoptMasterConnection(identity: CompanionPeerIdentity(deviceID: 8, name: nil), send: send,
+                                                        onClosed: { closed.set() }))
+        manager.answer(.device(8), .notThisFlight)
+        let done = try await eventually { closed.isSet }
+        XCTAssertTrue(done)
+        XCTAssertFalse(closedTooEarly.isSet)
+        XCTAssertEqual(sent.all.last?.type, .disconnect, "told, then said goodbye to")
+
+        // Turned away at the door: closed too, once it was told.
+        let again = SentMessages()
+        let closedAgain = SentFlag()
+        XCTAssertNil(manager.adoptMasterConnection(identity: CompanionPeerIdentity(deviceID: 8, name: nil),
+                                                   send: again.handler, onClosed: { closedAgain.set() }))
+        let doneAgain = try await eventually { closedAgain.isSet }
+        XCTAssertTrue(doneAgain)
+        XCTAssertEqual(again.all.map(\.type), [.flightData, .disconnect])
+        XCTAssertEqual(try lastFlightData(again)?.link?.access, .refused)
+    }
+
+    /// Frames over a peer's share never reach the main actor; ten seconds of it ends the reading.
+    func testAFloodStopsBeforeTheCockpit() async throws {
+        var clock: TimeInterval = 0
+        var handled = 0
+        let tap = CompanionMessage(type: .command, payload: Data())
+        let end = try await CompanionFrameReader.read(clock: { clock }, next: {
+            clock += 0.001   // 1,000 frames a second
+            return clock < 60 ? tap : nil
+        }, handle: { _ in handled += 1; return true })
+        XCTAssertEqual(end, .flooding)
+        XCTAssertEqual(clock, CompanionFrameBudget.floodAfter, accuracy: 0.2)
+        XCTAssertLessThan(handled, 260, "20 a second and the first 40, of 10,000")
+    }
+
+    func testAGoodbyeIsReadEvenFromAPeerOverItsShare() async throws {
+        var frames = Array(repeating: CompanionMessage(type: .command, payload: Data()), count: 100) + [goodbye]
+        var last: CompanionMessage.MessageType?
+        let end = try await CompanionFrameReader.read(clock: { 0 }, next: { frames.isEmpty ? nil : frames.removeFirst() },
+                                                      handle: { last = $0.type; return $0.type != .disconnect })
+        XCTAssertEqual(end, .done)
+        XCTAssertEqual(last, .disconnect)
     }
 
     final class SentFlag: @unchecked Sendable {

@@ -175,6 +175,15 @@ enum CompanionAnswer: Equatable {
     case notThisFlight
 }
 
+/// When a device that asks may put its question on the pilot's screen: at once on the ground (no flight,
+/// Preflight, At the Hangar), and in flight never: nothing comes up over the Cockpit, whoever is in range.
+/// (t4 A)
+enum CompanionAskRule {
+    static func asksAtOnce(isFlightActive: Bool, phase: ChecklistPhase) -> Bool {
+        !isFlightActive || phase == .preflight || phase == .hangar
+    }
+}
+
 /// The guests let in for this flight, and the devices kept out of it. Given with no flight in progress, an
 /// answer holds for the next flight started, and ends with that one.
 struct CompanionFlightRoster: Equatable {
@@ -305,7 +314,7 @@ protocol CompanionLeaderHost: AnyObject {
 @MainActor
 final class CompanionLeaderSession {
     /// The most followers at once. The system may take fewer.
-    static let mostFollowers = 3
+    nonisolated static let mostFollowers = 3
     /// A link up this long with no flight is let go: the radio is kept busy for nothing.
     static let idleLimit: TimeInterval = 600
 
@@ -354,6 +363,7 @@ final class CompanionLeaderSession {
 
     func isConnected(_ connection: Int) -> Bool { index(of: connection) != nil }
     func follower(on connection: Int) -> CompanionFollower? { index(of: connection).map { peers[$0].follower } }
+    func transport(on connection: Int) -> (any CompanionTransport)? { index(of: connection).map { peers[$0].transport } }
 
     private func index(of connection: Int) -> Int? { peers.firstIndex { $0.connection == connection } }
     private func index(of key: CompanionFollowerKey) -> Int? { peers.firstIndex { $0.follower.key == key } }

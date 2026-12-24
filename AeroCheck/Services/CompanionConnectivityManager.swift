@@ -74,108 +74,39 @@ extension CompanionPeerIdentity {
     }
 }
 
-/// The pilot's answer about the peer of ONE connection. (SEC-C40)
-enum CompanionPeerAuthorization: Equatable {
-    case undecided
-    case allowed
-    case denied
-}
-
-/// One accepted connection and what its peer may do. Trust lives here, per connection, and dies with
-/// it; nothing about it is global to the manager any more. (S9-28)
-struct CompanionPeerLink: Equatable {
-    /// The connection's `connectionGeneration`: frames and answers carrying another one are stale.
+/// The device this one follows, and what it says this one may do. Nil when nothing is connected. (6.12.0)
+struct CompanionLeaderLink: Equatable {
+    /// The connection's `connectionGeneration`.
     let generation: Int
-    /// Nil when Wi-Fi Aware would not say who it is.
-    let identity: CompanionPeerIdentity?
-    var authorization: CompanionPeerAuthorization = .undecided
-    /// The pilot was asked about this connection already. Never twice: the viewer's keep-alive and
-    /// its taps kept raising the same modal every 2 s, and a pilot who cancelled got it straight back
-    /// over the checklist until they gave in and allowed it. (S9-08)
-    var hasAsked = false
-    /// What the viewer's latest hello says about its own subscription. Unverified, so it counts for
-    /// the checklist text only, and only on an entitled iPad (see `mayStreamItemText`). (S9-30)
-    var claimsEntitlement = false
-
-    /// A request to act on the flight (a command that changes something, or a position to borrow):
-    /// whether it goes through, and whether to ask the pilot now.
-    mutating func admit() -> (admitted: Bool, ask: Bool) {
-        switch authorization {
-        case .allowed: return (true, false)
-        case .denied: return (false, false)
-        case .undecided:
-            let ask = !hasAsked
-            hasAsked = true
-            return (false, ask)
-        }
-    }
+    let identity: CompanionPeerIdentity
+    /// From its flight data; nil until the first one.
+    var status: CompanionFollowedLink?
 }
 
-/// The question put to the pilot, bound to the connection that raised it, so an answer given after
-/// that connection was replaced cannot authorise its successor. (S9-28)
+/// The question put to the pilot about a device that asks to follow, bound to that device (or to its
+/// connection, when Wi-Fi Aware won't say which it is), so an answer can't reach another one. (S9-28; 6.12.0)
 struct CompanionAuthorizationRequest: Identifiable, Equatable {
-    let generation: Int
-    /// The peer's name as Wi-Fi Aware gives it; nil and the prompt says "a paired device".
+    let key: CompanionFollowerKey
+    /// The device's name as Wi-Fi Aware gives it; nil and the prompt says "a paired device".
     let deviceName: String?
-    /// Whether an answer can outlive this connection: only for a peer Wi-Fi Aware identified, since
-    /// one it will not name cannot be recognised when it comes back. False: Allow holds for this
-    /// connection only, and the prompt offers no Always Allow. (6.1.0)
-    var canRemember = true
-    var id: Int { generation }
-}
+    /// It can be a guest for this flight: not with a version before 6.12.0.
+    let canBeGuest: Bool
+    /// It can be recognised when it comes back. One that can't may look, for this connection only.
+    let canRemember: Bool
 
-/// What the pilot answers to "Allow companion control?". (6.1.0)
-///
-/// Asking at every connection made the prompt come back after each Wi-Fi Aware drop, several times a
-/// flight. The answer now holds longer, but never further than the pilot chose: Allow for this flight,
-/// or Always Allow on this iPad for a phone they own. Don't Allow still holds for the connection only.
-enum CompanionAuthorizationAnswer: Equatable {
-    /// For this flight, reconnections included (for this connection only when the peer is not
-    /// identified). Given before a flight starts, it holds for the next one.
-    case allow
-    /// Without asking again, on this iPad, until the pilot forgets the device or stops it in Settings.
-    case alwaysAllow
-    case deny
-}
+    var id: CompanionFollowerKey { key }
 
-/// The phones allowed for this flight (Allow). In memory only: kept across reconnections while the
-/// flight lasts, gone when it ends, and gone with the app. Given with no flight in progress, it holds
-/// for the next flight started, and ends with that one. (6.1.0)
-struct CompanionFlightAllowance: Equatable {
-    private(set) var deviceIDs: Set<UInt64> = []
-    /// The flight the allowance belongs to; nil while none was in progress since it was given.
-    private(set) var flightID: UUID?
-
-    func allows(_ deviceID: UInt64) -> Bool { deviceIDs.contains(deviceID) }
-
-    /// Keep in step with the flight in progress (nil: none). A different flight, or none after one,
-    /// ends the allowance; the devices it held are returned.
-    @discardableResult
-    mutating func follow(flightID current: UUID?) -> Set<UInt64> {
-        guard let flightID else {
-            self.flightID = current   // given before a flight: it is this one's now
-            return []
-        }
-        guard current != flightID else { return [] }
-        let ended = deviceIDs
-        deviceIDs = []
-        self.flightID = current
-        return ended
-    }
-
-    mutating func allow(_ deviceID: UInt64, flightID current: UUID?) {
-        follow(flightID: current)
-        deviceIDs.insert(deviceID)
-    }
-
-    mutating func remove(_ ids: [UInt64]) {
-        deviceIDs.subtract(ids)
+    init(_ follower: CompanionFollower) {
+        key = follower.key
+        deviceName = follower.name
+        canBeGuest = follower.canBeGuest
+        canRemember = follower.canBeTrusted
     }
 }
 
-/// The phones the pilot always allows on this iPad (Always Allow). Kept in this device's defaults,
-/// never synced: a phone allowed on the pilot's own iPad is not allowed on the club's. Forget and
-/// "Ask Each Flight" in Settings take a device off. Stored by `WAPairedDevice.ID`, as strings, like
+/// The pilot's own devices, which follow every flight without being asked about (Always Allow). Kept in this
+/// device's defaults, never synced: a phone allowed on the pilot's own iPad is not allowed on the club's.
+/// Forget and "Ask Each Flight" in Settings take a device off. Stored by `WAPairedDevice.ID`, as strings, like
 /// `CompanionForgottenDevices`. (6.1.0)
 struct CompanionAlwaysAllowedDevices {
     static let defaultsKey = "companionAlwaysAllowedDeviceIDs"
@@ -263,6 +194,10 @@ actor CompanionTaskEnd {
 /// A send that did not go within `CompanionTiming.sendLimit` (`CompanionConnectivityManager.send`).
 struct CompanionSendTimeout: Error {}
 
+/// What a connection carries: `CompanionMessage`s both ways, as JSON over UDP.
+@available(iOS 26.0, *)
+typealias CompanionWire = Coder<CompanionMessage, CompanionMessage, NetworkJSONCoder>
+
 /// A connection's state as the link reads it, apart from the Network types (iOS 26), so the rules that
 /// follow it can be tested on any simulator. The error is fixed text: its domain and code. (6.2.0)
 enum CompanionConnectionStatus: Equatable {
@@ -324,42 +259,12 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
 
     // MARK: - Private Properties
 
-    /// Closure to send a typed message over the active connection. The connection uses a JSON Coder over
-    /// UDP (matching the `._udp` Wi-Fi Aware service + Apple's sample), so we hand it a `CompanionMessage`
-    /// and the Coder frames/encodes it — no manual length-prefix framing. (v4.1 — was TLS/TCP, which
-    /// never carried data over the UDP datapath.)
-    private var sendHandler: (@Sendable (CompanionMessage) async throws -> Void)? {
-        didSet { replaceOutbox() }
-    }
-    /// The current connection's outbox: its messages go out one at a time, in the order they were sent.
-    /// Each used to go on a task of its own, and two could reach the connection in either order (the
-    /// tests caught an older plan landing after a newer one): an older checklist or plan overtaking a
-    /// newer one then stayed on the phone until the next change. A new send handler starts a new outbox;
-    /// the old one is finished, so what it still holds (a goodbye) goes out. (6.1.0)
-    private var outbox: AsyncStream<(CompanionMessage, Int)>.Continuation?
-    /// The task that empties `outbox`. Kept, so the connection's cleanup can end it: it holds the send
-    /// handler, and with it the connection, and a send waiting on a connection that never became ready
-    /// kept both alive after the link had gone, one more on every reconnection. (6.2.0)
-    private var outboxTask: Task<Void, Never>?
+    /// Viewer: the connection to the iPad, its messages going out one at a time. The iPad's own are its
+    /// followers', one each, in `session`.
+    private var viewerOutbox: CompanionOutbox?
     private var updateTimer: Timer?
     /// Master: how many times the stream ticked (the 1 Hz timer, and the tick on connect), for the tests.
     private(set) var streamTicks = 0
-    /// The plan snapshot last streamed, and when. A change goes on the next tick, whatever it is: an ETO
-    /// anchored on READY FOR LINE UP or retimed on the measured take-off, a time over marked, auto-marked
-    /// or taken back, a Divert / Resume, the plan swapped. It used to go only for a new plan, a
-    /// diversion, or once any waypoint had a time over (and then every second), so the ETOs anchored
-    /// before the take-off reached the phone only with the next full snapshot, after a reconnect. An
-    /// unchanged one goes again every `CompanionTiming.snapshotRefresh`, since a datagram lost over UDP
-    /// is not resent. Cleared on teardown. (6.1.0)
-    private var lastSentPlan: CompanionFlightPlanSnapshot?
-    private var lastPlanSentAt: Date?
-    /// The last checklist snapshot actually streamed, so the 1 Hz timer only re-encodes/sends when the
-    /// phase/highlight/items change instead of every tick (a phase is static for seconds-to-minutes).
-    /// Cleared on teardown so a fresh connection re-sends. (efficiency) And sent again every
-    /// `CompanionTiming.snapshotRefresh` unchanged: a lost datagram left the phone on the check before
-    /// until the next change, a memory check shown as the list of the check before it. (6.1.0)
-    private var lastSentChecklist: CompanionChecklistSnapshot?
-    private var lastChecklistSentAt: Date?
 
     /// Connection-health watchdog (v4.1): without it, a peer that quit/backgrounded leaves the other side
     /// showing "Connected" for minutes (the TCP/Wi-Fi Aware drop is slow to surface). Either side treats
@@ -378,10 +283,6 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         guard let receivedAt else { return true }
         return now.timeIntervalSince(receivedAt) > CompanionTiming.streamStaleAfter
     }
-    /// When the sends started failing, nil while they go through. The link ends on sends failing for
-    /// `linkSilenceLimit`, no longer on three failures in a row: the iPad sends two or three datagrams a
-    /// second (flight data, checklist, plan), so three were one bad second of radio. (6.1.0)
-    private var sendFailingSince: Date?
     /// Viewer: whether the current connection has heard from the iPad yet (`firstFrameLimit`).
     private var viewerHeardFromIPad = false
     /// Viewer: when the live link dropped, while the Companion screen stays up and the phone looks for
@@ -390,14 +291,6 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// The app went to the background since it was last active (`appBecameActive`).
     private var wasInBackground = false
 
-    /// Battery: drop the hot Wi-Fi Aware link (the 1 Hz stream, the realtime radio mode) once it has
-    /// been up for a while with NO flight, e.g. companion left on in the hangar. The phone is told and
-    /// stays off until it is used again (its app back in the foreground, Companion mode turned on
-    /// there); the iPad keeps listening, so that brings the link back without touching the iPad. It
-    /// used to stop listening too, and then only the iPad (a flight start, its Companion screen) could.
-    /// (6.1.0)
-    private var idleSince: Date?
-    private static let idleDisconnectAfter: TimeInterval = 600   // 10 min connected + no flight
 
     /// Master: listener failures in a row, for the retry's back-off. Reset by an accepted connection.
     private var listenerFailures = 0
@@ -414,10 +307,6 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// One of each at a time: a new one replaces the last. (6.2.0)
     private var viewerRetryTask: Task<Void, Never>?
     private var browseWatchdogTask: Task<Void, Never>?
-    /// The current connection's largest datagram, once it is ready, and the message types already
-    /// logged as going over it (once per connection each). (6.2.0)
-    private var maximumDatagramSize: Int?
-    private var oversizedTypes: Set<CompanionMessage.MessageType> = []
     /// Master: bumped by every start and stop of the listener, so a start still waiting for the
     /// previous listener to let go (`startListening`) does nothing once something newer happened.
     private var listenerToken = 0
@@ -436,32 +325,29 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     // References for data creation (set during startUpdates)
     private weak var appState: AppState?
 
-    /// The current connection and what its peer may do (SEC-C40). Nil when nothing is connected.
-    ///
-    /// The listener accepts `.allPairedDevices`, so any device that completed the one-time system
-    /// pairing at any point in the past can connect. That is a realistic precondition in this app's
-    /// actual market: shared aeroclub/rental iPads that many student pilots pair their personal
-    /// phones to over time. So a peer may drive the checklist or waypoints, or feed its position into
-    /// the flight, only once the person holding the master allowed it: a stale pairing from a previous
-    /// user gets nothing. Each link starts undecided; only the pilot's Allow for this flight, or Always
-    /// Allow, given earlier for this very phone, decides it at once. (SEC-C40, S9-09; 6.1.0)
-    @Published private(set) var peerLink: CompanionPeerLink?
+    /// Master: the devices that follow this one, one record each, and what each may see and do. Only the
+    /// pilot lets a device in: the listener takes any paired device, and in this app's market that is every
+    /// phone ever paired with a club's iPad. (SEC-C40, S9-09; 6.12.0)
+    let session: CompanionLeaderSession
 
-    /// The question awaiting the pilot's answer, for the prompt to show. (SEC-C40)
-    @Published var pendingAuthorization: CompanionAuthorizationRequest?
+    /// Master: the followers, for the views. Published on change only.
+    @Published private(set) var followers: [CompanionFollower] = []
 
-    /// Whether the connected peer may act on this flight. Read-only: only the pilot's answer to
-    /// `pendingAuthorization` sets it, through `answerAuthorization(_:allow:)`.
-    var peerMayIssueCommands: Bool { peerLink?.authorization == .allowed }
+    /// Master: numbers the connections taken. Its own count: `connectionGeneration` also cancels what is
+    /// pending (a re-arm, a retry), which a device turned away must not do.
+    private var followerConnections = 0
+
+    /// Viewer: the iPad this device follows.
+    @Published private(set) var leaderLink: CompanionLeaderLink?
+
+    /// Master: the device waiting for the pilot's answer, for the prompt to show. (SEC-C40)
+    @Published private(set) var pendingAuthorization: CompanionAuthorizationRequest?
 
     /// The devices the pilot forgot (S9-09): refused on the iPad, skipped by the iPhone.
     @Published private(set) var forgottenDevices: CompanionForgottenDevices
 
-    /// The phones this iPad always allows (Always Allow), kept on this device. (6.1.0)
+    /// The pilot's own devices, which follow without being asked about, kept on this one. (6.1.0)
     @Published private(set) var alwaysAllowedDevices: CompanionAlwaysAllowedDevices
-
-    /// The phones allowed for this flight (Allow), in memory. (6.1.0)
-    private(set) var flightAllowance = CompanionFlightAllowance()
 
     /// Which `configure` the flight watch belongs to: a watch left from an earlier one stops.
     private var flightWatchToken = 0
@@ -488,7 +374,11 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         forgottenDevices = CompanionForgottenDevices(defaults: defaults)
         alwaysAllowedDevices = CompanionAlwaysAllowedDevices(defaults: defaults)
         self.usesWiFiAware = usesWiFiAware
+        var ceiling = CompanionLeaderSession.mostFollowers
+        if usesWiFiAware, #available(iOS 26.0, *) { ceiling = WACapabilities.maximumConnectableDevices }
+        session = CompanionLeaderSession(app: Self.appVersion, ceiling: ceiling)
         super.init()
+        session.host = self
         guard usesWiFiAware else { return }
         // Wi-Fi Aware is an iOS 26+ capability. On the iOS 17.0 deployment floor
         // the manager is still instantiated (it is injected as an environment
@@ -496,10 +386,16 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         if #available(iOS 26.0, *) {
             isWiFiAwareSupported = WACapabilities.supportedFeatures.contains(.wifiAware)
             diag("Wi-Fi Aware supported: \(isWiFiAwareSupported)")
+            lifecycle("Up to \(session.ceiling) device(s) can follow, the system connects \(ceiling)")
             startMonitoringPairedDevices()
         } else {
             diag("Wi-Fi Aware unavailable (needs iOS/iPadOS 26)")
         }
+    }
+
+    /// This build's version, as the other device is told it.
+    private static var appVersion: String? {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
     }
 
     // MARK: - Diagnostics (v4.1)
@@ -609,25 +505,17 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         !device.deviceIDs.isEmpty && device.deviceIDs.allSatisfy(forgottenDevices.contains)
     }
 
-    /// Stop connecting to this device, on both roles, until the pilot allows it again. If it is the
-    /// device connected right now, the link ends here. (S9-09)
+    /// Stop connecting to this device, on both roles, until the pilot allows it again. If it is
+    /// connected right now, its link ends here, and only its own. (S9-09)
     func forget(_ device: CompanionPairedDevice) {
         forgottenDevices.forget(device.deviceIDs)
-        // Allowed again later, it starts from nothing: asked before it acts. (6.1.0)
+        // Allowed again later, it starts from nothing: asked about before it sees anything. (6.1.0)
         alwaysAllowedDevices.remove(device.deviceIDs)
-        flightAllowance.remove(device.deviceIDs)
         diag("Forgot \(device.displayName ?? "a device"): it can no longer connect")
         rebrowseIfLooking()
-        guard let connected = peerLink?.identity?.deviceID, device.deviceIDs.contains(connected) else { return }
-        switch currentRole {
-        case .master:
-            // Tell the viewer, then drop it and listen again: the next connection it makes is refused.
-            sendMessage(CompanionMessage(type: .disconnect, payload: Data()))
-            handleDisconnection(generation: connectionGeneration, reason: .forgotten)
-        case .viewer:
+        session.forget(device.deviceIDs)
+        if currentRole == .viewer, let leader = leaderLink?.identity.deviceID, device.deviceIDs.contains(leader) {
             disconnect()
-        case .none:
-            break
         }
     }
 
@@ -646,17 +534,12 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         device.deviceIDs.contains(where: alwaysAllowedDevices.contains)
     }
 
-    /// "Ask Each Flight" in Settings: the device is asked again before it acts, from its next action
-    /// on, the connection up now included. Its Allow for this flight goes too: the pilot asked for
-    /// the question back.
+    /// "Ask Each Flight" in Settings: the device is no longer the pilot's own. Connected now, it goes back
+    /// to waiting for an answer, and sees nothing until then.
     func stopAlwaysAllowing(_ device: CompanionPairedDevice) {
         alwaysAllowedDevices.remove(device.deviceIDs)
-        flightAllowance.remove(device.deviceIDs)
         diag("Stopped always allowing \(device.displayName ?? "a device")")
-        if let connected = peerLink?.identity?.deviceID, device.deviceIDs.contains(connected),
-           peerLink?.authorization == .allowed {
-            askAgain("Master: the phone is no longer always allowed, it is asked before it acts")
-        }
+        session.noLongerOwn(device.deviceIDs)
     }
 
     /// Viewer: a browse already running took the forgotten list as it was when it started. Start it
@@ -807,77 +690,21 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
                 try await listener.run { connection in
                     guard let self else { return }
 
-                    // Capture send capability before entering main actor
-                    let send: @Sendable (CompanionMessage) async throws -> Void = { msg in
-                        try await connection.send(msg)
+                    // `closed` ends when this connection is done with: the session let it go, and what it
+                    // was told last (a goodbye, "refused") went out. Its reading stops then, and only its
+                    // own: the listener and the other followers go on. (SEC11-01; 6.12.0)
+                    let (closed, whenClosed) = AsyncStream.makeStream(of: Void.self)
+                    let reading = Task { await self.serve(connection) { whenClosed.finish() } }
+                    let closing = Task {
+                        for await _ in closed {}
+                        reading.cancel()
                     }
-
-                    // Who is connecting, from the connection itself, before anything is streamed to
-                    // it or it takes over from the current one. (S9-28) The Wi-Fi Aware path may
-                    // only be there once the connection carries traffic, so when it will not say
-                    // yet, take the first frame (the viewer pings on connect, then every 2 s) and
-                    // ask again. Both waits are short: the viewer drops a link that stays silent
-                    // for 5 s.
-                    var messages = connection.messages.makeAsyncIterator()
-                    var firstFrame: CompanionMessage?
-                    var identity = await Self.peerIdentity(of: connection)
-                    if identity == nil {
-                        guard let frame = try? await messages.next() else { return }   // gone already
-                        firstFrame = frame.0
-                        identity = await Self.peerIdentity(of: connection)
+                    await withTaskCancellationHandler {
+                        await reading.value
+                    } onCancel: {
+                        reading.cancel()
                     }
-
-                    // New companion connected — update state on main actor and capture this
-                    // connection's generation so a later teardown only acts if it's still current.
-                    // Nil: a forgotten device, refused; returning ends (closes) its connection. (S9-09)
-                    guard let myGeneration = await MainActor.run(body: { [identity] in
-                        self.adoptMasterConnection(identity: identity, send: send)
-                    }) else { return }
-
-                    // Its state from here: a connection that fails is a drop now, not after ten seconds
-                    // of silence. It is ready already (the phone's first datagram
-                    // came in), so its datagram size is known. (6.2.0)
-                    let datagram = connection.maximumDatagramSize
-                    await MainActor.run {
-                        self.noteMaximumDatagramSize(datagram, generation: myGeneration)
-                    }
-                    connection.onStateUpdate { [weak self] _, state in
-                        let status = Self.connectionStatus(of: state)
-                        Task { @MainActor in
-                            self?.connectionStatusChanged(status, generation: myGeneration)
-                        }
-                    }
-
-                    // Receive typed messages until the connection ends (the Coder decodes each one).
-                    do {
-                        var pending = firstFrame
-                        while true {
-                            let message: CompanionMessage
-                            if let frame = pending {
-                                message = frame
-                                pending = nil
-                            } else if let frame = try await messages.next() {
-                                message = frame.0
-                            } else {
-                                break
-                            }
-                            let isCurrent = await MainActor.run {
-                                self.handleReceivedMessage(message, generation: myGeneration)
-                            }
-                            // A newer connection took over: this one's frames are dropped, and
-                            // leaving the loop closes it rather than keeping it half alive. (S9-28)
-                            if !isCurrent { break }
-                        }
-                    } catch {
-                        if !Task.isCancelled {
-                            AppLog.companion.debugLine("Receive error: \(error)")
-                        }
-                    }
-
-                    // Connection ended
-                    await MainActor.run {
-                        self.handleDisconnection(generation: myGeneration, reason: .receiveEnded)
-                    }
+                    await closing.value
                 }
             }
 
@@ -936,45 +763,109 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         min(30, 2 * pow(2, Double(max(0, failures - 1))))
     }
 
-    /// Master: take an accepted connection as the current one, or refuse it (nil) when it comes from
-    /// a device the pilot forgot. Trust starts from nothing: the new peer has to be allowed before it
-    /// can act, whatever the previous one was allowed. (SEC-C40, S9-09, S9-28)
+    /// One accepted connection, from its first frame to its last. `whenClosed` is called once it is done with.
+    @available(iOS 26.0, *)
+    private nonisolated func serve(_ connection: NetworkConnection<CompanionWire>,
+                                   whenClosed: @escaping @Sendable () -> Void) async {
+        // Who is connecting, from the connection itself, before anything is streamed to it. (S9-28) The
+        // Wi-Fi Aware path may only be there once the connection carries traffic, so when it will not say
+        // yet, take the first frame (the viewer pings on connect, then every 2 s) and ask again. Both waits
+        // are short: the viewer drops a link that stays silent for 5 s.
+        var messages = connection.messages.makeAsyncIterator()
+        var firstFrame: CompanionMessage?
+        var identity = await Self.peerIdentity(of: connection)
+        if identity == nil {
+            guard let frame = try? await messages.next() else { return whenClosed() }   // gone already
+            firstFrame = frame.0
+            identity = await Self.peerIdentity(of: connection)
+        }
+        let known = identity
+        // Nil: turned away, and `whenClosed` is called once it was told.
+        guard let number = await adoptMasterConnection(identity: known, send: { try await connection.send($0) },
+                                                       onClosed: whenClosed) else { return }
+
+        // Its state from here: a connection that fails is a drop now, not after ten seconds of silence. It is
+        // ready already (the phone's first datagram came in), so its datagram size is known. (6.2.0)
+        await noteMaximumDatagramSize(connection.maximumDatagramSize, generation: number)
+        connection.onStateUpdate { [weak self] _, state in
+            let status = Self.connectionStatus(of: state)
+            Task { @MainActor in self?.connectionStatusChanged(status, generation: number) }
+        }
+
+        do {
+            let end = try await CompanionFrameReader.read(first: firstFrame) {
+                try await messages.next()?.0
+            } handle: { message in
+                await self.handleReceivedMessage(message, generation: number)
+            }
+            if end == .flooding { await followerFlooded(number) }
+        } catch {
+            if !Task.isCancelled { AppLog.companion.debugLine("Receive error: \(error)") }
+        }
+        await handleDisconnection(generation: number, reason: .receiveEnded)
+    }
+
+    /// Master: a device connected. Its number, or nil when it is turned away: a device the pilot forgot or
+    /// refused for this flight, or one too many. Nobody loses their place to it. (SEC-C40, S9-09, SEC11-01)
+    ///
+    /// `onClosed` is called once, whatever the answer: when the connection is done with and what it was told
+    /// went out.
     func adoptMasterConnection(identity: CompanionPeerIdentity?,
-                               send: @escaping @Sendable (CompanionMessage) async throws -> Void) -> Int? {
+                               send: @escaping @Sendable (CompanionMessage) async throws -> Void,
+                               onClosed: (@Sendable () -> Void)? = nil) -> Int? {
         // A connection the listener accepted just before `beginPairing()` cancelled it: closed, so
         // the pairing screen keeps the service to itself.
         if isPairing {
             diag("Master: a connection arrived while pairing, closed", isPublic: true)
+            onClosed?()
             return nil
         }
         if Self.refusesPeer(identity, forgotten: forgottenDevices.ids) {
             lifecycle(identity == nil ? "Master: refused a peer not identified, a device is forgotten on this iPad"
                                       : "Master: refused a device forgotten on this iPad", detail: identity?.name)
+            onClosed?()
             return nil
         }
-        connectionGeneration += 1
-        resetPeerTrust()   // before anything is streamed to this peer
-        peerLink = CompanionPeerLink(generation: connectionGeneration, identity: identity)
-        // The same phone coming back: the pilot's Allow for this flight, or Always Allow, holds. (6.1.0)
-        if let identity, let standing = standingAllowance(for: identity.deviceID) {
-            peerLink?.authorization = .allowed
-            lifecycle("Master: the phone is \(standing), not asked again", detail: identity.name)
+        followerConnections += 1
+        let number = followerConnections
+        updateEffectiveGPSSource()   // the state goes out as the connection opens
+        guard session.open(connection: number, identity: identity,
+                           transport: makeOutbox(generation: number, send: send, onClosed: onClosed)) else {
+            lifecycle(session.isFull ? "Master: turned a device away, \(session.followers.count) follow already"
+                                     : "Master: turned a device away, not this flight", detail: identity?.name)
+            return nil
         }
-        sendHandler = send
-        connectionState = .connected
-        connectedDeviceName = identity?.name ?? L10n.Companion.companionDevice
-        sendFailingSince = nil
+        connectionGeneration += 1   // a re-arm still pending is off
         listenerFailures = 0
-        lastReceivedAt = Date()
-        startSendTimer()              // stream state 1 Hz while connected (flight or not)
-        startConnectionHealthTimer()
-        // The state as it is now, at once, through the stream itself. A separate first send used to go
-        // out on tasks of its own beside the stream's, so an older checklist could land after a newer
-        // one, and the stream, not knowing what it had sent, never corrected it. (6.1.0)
-        streamTick()
-        lifecycle(identity == nil ? "Master: link up, peer not identified" : "Master: link up",
-                  detail: identity?.name)
-        return connectionGeneration
+        connectionState = .connected
+        if updateTimer == nil { startSendTimer() }   // stream state 1 Hz while connected (flight or not)
+        if connectionHealthTimer == nil { startConnectionHealthTimer() }
+        lifecycle(identity == nil ? "Master: link up, peer not identified, \(session.followers.count) connected"
+                                  : "Master: link up, \(session.followers.count) connected", detail: identity?.name)
+        return number
+    }
+
+    /// Master: the peer sent more than its share for ten seconds. (SEC11-12)
+    private func followerFlooded(_ number: Int) {
+        lifecycle("Master: a device sent too much for \(Int(CompanionFrameBudget.floodAfter)) s, refused for the flight")
+        session.flooded(number)
+    }
+
+    /// An outbox for the connection of `generation`, its log lines and its failures brought here.
+    private func makeOutbox(generation: Int, send: @escaping @Sendable (CompanionMessage) async throws -> Void,
+                            onClosed: (@Sendable () -> Void)? = nil) -> CompanionOutbox {
+        CompanionOutbox(side: logSide, deliver: send, onClosed: onClosed,
+                        onEvent: { [weak self] in self?.lifecycle($0) },
+                        onFailure: { [weak self] in self?.noteSendFailure(generation: generation, error: $0) })
+    }
+
+    /// The outbox of the connection of `generation`, nil once that connection is over.
+    private func outbox(of generation: Int) -> CompanionOutbox? {
+        switch currentRole {
+        case .master: return session.transport(on: generation) as? CompanionOutbox
+        case .viewer: return generation == connectionGeneration ? viewerOutbox : nil
+        case .none: return nil
+        }
     }
 
     /// The paired device at the other end of an accepted connection, from its Wi-Fi Aware path.
@@ -1067,14 +958,13 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         updateTimer = timer
     }
 
-    /// Master: one tick of the stream: the flight data, and the checklist and the plan when they
-    /// changed (or are due again). Internal, with `now`, for the tests; the timer passes the clock.
+    /// Master: one tick of the stream: to each follower the flight data, and the checklist and the plan when
+    /// they changed (or are due again). Internal, with `now`, for the tests; the timer passes the clock.
     func streamTick(now: Date = Date()) {
         guard connectionState == .connected, currentRole == .master else { return }
         streamTicks += 1
-        sendFlightData()
-        sendChecklistSnapshot(now: now)
-        sendFlightPlanSnapshotIfChanged(now: now)
+        updateEffectiveGPSSource()   // re-elect own-vs-peer each tick (shared-GPS)
+        session.tick(now: now)
     }
 
     /// Stop sending updates
@@ -1182,36 +1072,21 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     ///
     /// `now` for the tests; the timer passes the clock.
     func checkConnectionHealth(now: Date = Date()) {
-        // The viewer's connection waiting for the iPad's first frame is checked too: it is not
-        // `.connected` yet (see `adoptViewerConnection`).
-        guard connectionState == .connected || hasViewerConnection else { stopConnectionHealthTimer(); return }
-        if currentRole == .viewer {
-            sendPing()          // keep the UDP flow open + prove liveness to the master
-            sendViewerHello()   // report entitlement so the master knows what it may stream (SA-26)
-        }
-        // A viewer's new connection that has not heard from the iPad yet gets less: see `firstFrameLimit`.
-        let limit = currentRole == .viewer && !viewerHeardFromIPad
-            ? CompanionTiming.firstFrameLimit : CompanionTiming.linkSilenceLimit
-        if let last = lastReceivedAt, now.timeIntervalSince(last) > limit {
-            handleDisconnection(generation: connectionGeneration,
-                                reason: viewerHeardFromIPad || currentRole != .viewer
-                                    ? .silence(Int(now.timeIntervalSince(last))) : .noFirstFrame)
+        if currentRole == .master, connectionState == .connected {
+            session.checkHealth(now: now)   // each follower on its own, and the battery's idle saving
+            refreshPendingAuthorization()
             return
         }
-        // Battery: master drops the hot link after a long idle stretch with no active flight, and
-        // listens on. (v4.1; listening on since 6.1.0)
-        if currentRole == .master, let appState, !appState.isFlightActive {
-            if let idleSince {
-                if now.timeIntervalSince(idleSince) > Self.idleDisconnectAfter {
-                    sendMessage(CompanionMessage(type: .disconnect, payload: Data()))   // the phone stops retrying
-                    handleDisconnection(generation: connectionGeneration,
-                                        reason: .idle(minutes: Int(Self.idleDisconnectAfter / 60)))
-                }
-            } else {
-                idleSince = now
-            }
-        } else {
-            idleSince = nil
+        // The viewer's connection waiting for the iPad's first frame is checked too: it is not
+        // `.connected` yet (see `adoptViewerConnection`).
+        guard hasViewerConnection else { stopConnectionHealthTimer(); return }
+        sendPing()          // keep the UDP flow open + prove liveness to the master
+        sendViewerHello()
+        // A new connection that has not heard from the iPad yet gets less: see `firstFrameLimit`.
+        let limit = viewerHeardFromIPad ? CompanionTiming.linkSilenceLimit : CompanionTiming.firstFrameLimit
+        if let last = lastReceivedAt, now.timeIntervalSince(last) > limit {
+            handleDisconnection(generation: connectionGeneration,
+                                reason: viewerHeardFromIPad ? .silence(Int(now.timeIntervalSince(last))) : .noFirstFrame)
         }
     }
 
@@ -1222,22 +1097,24 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         sendMessage(CompanionMessage(type: .command, payload: payload))
     }
 
-    /// Viewer → master: report our own entitlement so the master knows how much checklist text it
-    /// may stream to us. Sent on connect, alongside the first ping. (SA-26)
+    /// Viewer → master: this device's version and kind, without which it is taken for an older build; and
+    /// its own entitlement, which only an iPad before 6.12.0 still reads. (SA-26; 6.12.0)
     private func sendViewerHello() {
         guard currentRole == .viewer else { return }
-        let hello = CompanionViewerHello(isSubscribed: entitlementProvider?() ?? false)
+        let hello = CompanionViewerHello(isSubscribed: entitlementProvider?() ?? false,
+                                         proto: CompanionProtocol.current, app: Self.appVersion,
+                                         device: UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone")
         guard let payload = try? JSONEncoder().encode(hello) else { return }
         sendMessage(CompanionMessage(type: .viewerHello, payload: payload))
     }
 
-    /// Master/viewer: sends that keep failing mean the peer is gone: the link ends once they have
-    /// failed for `linkSilenceLimit`. Internal, with `now`, for the tests.
+    /// Sends that keep failing mean the peer is gone: its link ends once they have failed for
+    /// `linkSilenceLimit`. Internal, with `now`, for the tests.
     func noteSendFailure(generation: Int, error: any Error, now: Date = Date()) {
-        guard generation == connectionGeneration, connectionState == .connected || hasViewerConnection else { return }
-        guard let since = sendFailingSince else {
-            sendFailingSince = now
-            lifecycle("\(currentRole == .master ? "Master" : "Viewer"): a send failed (\(Self.errorCode(error)))")
+        guard let outbox = outbox(of: generation) else { return }
+        guard let since = outbox.failingSince else {
+            outbox.failingSince = now
+            lifecycle("\(logSide): a send failed (\(Self.errorCode(error)))")
             return
         }
         if now.timeIntervalSince(since) > CompanionTiming.linkSilenceLimit {
@@ -1263,7 +1140,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         viewerRetryTask = nil
         // A connection still waiting for the iPad's first frame (looking afresh after Forget, Allow
         // Again, the background) was that browse's: it goes with it.
-        if sendHandler != nil { cleanupConnection() }
+        if viewerOutbox != nil { cleanupConnection() }
 
         // Supersede any prior attempt so its in-flight teardown/retry can't race this one. (PR-15)
         connectionGeneration += 1
@@ -1373,12 +1250,12 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
 
                 // Receive typed messages until the connection ends (the Coder decodes each one).
                 do {
-                    for try await (message, _) in connection.messages {
-                        let isCurrent = await MainActor.run { [weak self] in
-                            self?.handleReceivedMessage(message, generation: myGeneration) ?? false
-                        }
-                        // Superseded by a newer connection: stop reading this one. (S9-28)
-                        if !isCurrent { break }
+                    var messages = connection.messages.makeAsyncIterator()
+                    _ = try await CompanionFrameReader.read {
+                        try await messages.next()?.0
+                    } handle: { message in
+                        // False once a newer connection took over: stop reading this one. (S9-28)
+                        self?.handleReceivedMessage(message, generation: myGeneration) ?? false
                     }
                 } catch {
                     if !Task.isCancelled {
@@ -1421,7 +1298,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// `.connected` (see `adoptViewerConnection`), and the health check and the send failures follow the
     /// connection all the same.
     private var hasViewerConnection: Bool {
-        currentRole == .viewer && sendHandler != nil
+        currentRole == .viewer && viewerOutbox != nil
     }
 
     /// Viewer: look for the iPad again after `delay`, while still looking and nothing newer happened
@@ -1488,10 +1365,9 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         // Found: the first-frame limit takes over from the browse's watchdog.
         browseWatchdogTask?.cancel()
         browseWatchdogTask = nil
-        sendHandler = send
-        peerLink = CompanionPeerLink(generation: generation, identity: identity)
+        viewerOutbox = makeOutbox(generation: generation, send: send)
+        leaderLink = CompanionLeaderLink(generation: generation, identity: identity)
         connectedDeviceName = identity.name ?? L10n.Companion.masterDevice
-        sendFailingSince = nil
         viewerHeardFromIPad = false
         lastReceivedAt = Date()
         startConnectionHealthTimer()
@@ -1505,9 +1381,11 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         return true
     }
 
-    /// Send a command to the master device
+    /// Send a command to the master device. One this follower may not send stays here: the iPad would drop
+    /// it. (6.12.0)
     func sendCommand(_ command: CompanionCommand) {
-        guard connectionState == .connected, sendHandler != nil else { return }
+        guard connectionState == .connected, hasViewerConnection,
+              leaderLink?.status?.maySend(command) == true else { return }
 
         do {
             let payload = try JSONEncoder().encode(command)
@@ -1533,26 +1411,25 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         // Supersede the current connection so any in-flight teardown/reconnect is invalidated. (PR-15)
         connectionGeneration += 1
 
-        // Send graceful disconnect message: whenever a connection is up, the viewer's still waiting for
-        // the iPad's first frame included, since the iPad may have taken it already.
+        // Say goodbye: each follower is told; and the iPad, the viewer's connection still waiting for its
+        // first frame included, since it may have taken it already.
+        session.endAll()
         var goodbyeClosesTheBrowse = false
-        if let send = sendHandler {
-            let goodbye = CompanionMessage(type: .disconnect, payload: Data())
-            if currentRole == .viewer, let connection = browserTask {
-                // The phone's connection lives in its browse task, and cancelling that task here, as
-                // this did, closed the connection before the goodbye (queued in the outbox) went out: the
-                // iPad heard nothing, kept a dead link and only let it go after 10 s of silence (6.1.0
-                // final-fixes capture, 23:06). The goodbye now goes out on its own, and the connection
-                // closes once it has, or after half a second at most. (6.1.0) The task stays the browse
-                // of record meanwhile, so a browse started before it ended waits for it. (6.2.0)
-                goodbyeClosesTheBrowse = true
-                Task {
-                    let sent = await Self.sayGoodbye(goodbye, on: send, thenClose: connection, upTo: .milliseconds(500))
-                    if !sent { AppLog.companion.publicNotice("Viewer: the goodbye did not go out within 0.5 s") }
-                }
-            } else {
-                sendMessage(goodbye)
+        if currentRole == .viewer, let send = viewerOutbox?.deliver, let connection = browserTask {
+            // The phone's connection lives in its browse task, and cancelling that task here, as this did,
+            // closed the connection before the goodbye (queued in the outbox) went out: the iPad heard
+            // nothing, kept a dead link and only let it go after 10 s of silence (6.1.0 final-fixes capture,
+            // 23:06). The goodbye now goes out on its own, and the connection closes once it has, or after
+            // half a second at most. (6.1.0) The task stays the browse of record meanwhile, so a browse
+            // started before it ended waits for it. (6.2.0)
+            goodbyeClosesTheBrowse = true
+            Task {
+                let sent = await Self.sayGoodbye(CompanionMessage(type: .disconnect, payload: Data()), on: send,
+                                                 thenClose: connection, upTo: .milliseconds(500))
+                if !sent { AppLog.companion.publicNotice("Viewer: the goodbye did not go out within 0.5 s") }
             }
+        } else {
+            sendMessage(CompanionMessage(type: .disconnect, payload: Data()))
         }
 
         cleanupConnection()   // also releases the GPS provider + clears peer-fix state (shared-GPS)
@@ -1597,7 +1474,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// new one). Waiting is logged only. Ready and cancelled change nothing here: the receive loop's end
     /// reports a closed connection. Internal for the tests. (6.2.0)
     func connectionStatusChanged(_ status: CompanionConnectionStatus, generation: Int) {
-        guard generation == connectionGeneration, sendHandler != nil else { return }
+        guard outbox(of: generation) != nil else { return }
         switch status {
         case .preparing, .ready, .cancelled:
             return
@@ -1627,12 +1504,9 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         }
     }
 
-    /// The current connection's largest datagram, once it is ready: logged, and what `sendMessage`
-    /// measures against. Internal for the tests. (6.2.0)
+    /// A connection's largest datagram, once it is ready. Internal for the tests. (6.2.0)
     func noteMaximumDatagramSize(_ size: Int, generation: Int) {
-        guard generation == connectionGeneration, sendHandler != nil, size > 0, size != maximumDatagramSize else { return }
-        maximumDatagramSize = size
-        lifecycle("\(logSide): datagrams up to \(size) bytes on this connection")
+        outbox(of: generation)?.noteMaximumDatagramSize(size)
     }
 
     /// "Master" or "Viewer", for the log.
@@ -1700,11 +1574,9 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         }
     }
 
-    /// Why a link ended, for the log: fixed text, never a device name.
+    /// Why a connection went by itself, for the log: fixed text, never a device name. (What the session ends
+    /// is a `CompanionFollowerEnd`.)
     enum LinkEnd: Equatable {
-        /// The peer said goodbye (`.disconnect`): Companion mode off or Disconnect there, its idle
-        /// saving, a pairing, a Forget.
-        case peerLeft
         /// Nothing heard from the peer for that many seconds.
         case silence(Int)
         /// Viewer: a new connection that never heard from the iPad (`firstFrameLimit`).
@@ -1712,35 +1584,34 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         case sendFailing
         /// The connection's receive loop ended (closed, cancelled or failed).
         case receiveEnded
-        /// Master: up that long with no flight (battery).
-        case idle(minutes: Int)
-        /// Master: the pilot forgot the connected device.
-        case forgotten
         /// The connection said it failed (6.2.0).
         case connectionFailed
 
         var text: String {
             switch self {
-            case .peerLeft: return "the peer left"
             case .silence(let seconds): return "nothing heard for \(seconds) s"
             case .noFirstFrame: return "the iPad never answered"
             case .sendFailing: return "sends failing"
             case .receiveEnded: return "the connection closed"
-            case .idle(let minutes): return "idle \(minutes) min with no flight"
-            case .forgotten: return "the device was forgotten"
             case .connectionFailed: return "the connection failed"
             }
         }
     }
 
-    /// A link ended without the user asking: the viewer reconnects, the master listens again.
+    /// A link ended without the user asking: the viewer reconnects; on the master that follower goes, and
+    /// only once nobody is left does it listen afresh (`followerEnded`).
     ///
     /// Internal for the tests. A teardown from a connection already superseded (by a newer connection,
     /// a Disconnect, a pairing) is ignored, or a stale receive loop ending would clobber the live
     /// connection's state and spawn a duplicate reconnect. (PR-15)
     func handleDisconnection(generation: Int, reason: LinkEnd) {
-        guard generation == connectionGeneration else {
+        guard currentRole == .master ? session.isConnected(generation) : generation == connectionGeneration else {
             AppLog.companion.debugLine("Ignoring teardown from stale connection (gen \(generation))")
+            return
+        }
+        if currentRole == .master {
+            lifecycle("Master: a link is down, \(reason.text)")
+            session.connectionLost(generation)
             return
         }
 
@@ -1768,44 +1639,38 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
             connectionState = Self.viewerLookingState(linkLostAt: viewerLinkLostAt, now: Date())
             // Auto-reconnect, only while nothing newer happened. (PR-15)
             scheduleViewerRetry(after: delay, generation: retry)
-        } else if currentRole == .master {
-            // A new generation: the ended connection's frames, and its receive loop's own teardown when
-            // the listener below is replaced, are stale from here. That teardown carried the still-current
-            // generation and re-armed a second time, cancelling the fresh listener just after it started,
-            // and a listener started while the previous publish is still going can fail (one publisher per
-            // service). (6.1.0)
-            connectionGeneration += 1
-            let rearm = connectionGeneration
-            connectionState = .connecting
-            connectedDeviceName = nil
-            // Re-arm a FRESH listener. Keeping the old one running wedges it — after a drop it won't
-            // accept the viewer's reconnect (observed on device: only an iPad app restart recovered).
-            // startListening() cancels + recreates the listener, after a short pause: it is not cancelled
-            // from inside its own teardown, a goodbye just queued still goes out, and the old publish has
-            // a moment to go. (v4.1; the pause 6.1.0)
-            lifecycle("Master: link down, \(reason.text); listening again")
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(500))
-                guard self.connectionGeneration == rearm, self.currentRole == .master,
-                      self.connectionState == .connecting else { return }
-                self.startListening()
-            }
+        }
+    }
+
+    /// Master: nobody follows any more: wait for the next device. A new generation, so nothing pending from
+    /// before starts a second listener.
+    private func listenAgain() {
+        cleanupConnection()
+        connectionGeneration += 1
+        let rearm = connectionGeneration
+        connectionState = .connecting
+        // Re-arm a FRESH listener. Keeping the old one running wedges it — after a drop it won't
+        // accept the viewer's reconnect (observed on device: only an iPad app restart recovered).
+        // startListening() cancels + recreates the listener, after a short pause: it is not cancelled
+        // from inside its own teardown, a goodbye just queued still goes out, and the old publish has
+        // a moment to go. (v4.1; the pause 6.1.0)
+        lifecycle("Master: nobody follows, listening again")
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard self.connectionGeneration == rearm, self.currentRole == .master,
+                  self.connectionState == .connecting else { return }
+            self.startListening()
         }
     }
 
     private func cleanupConnection() {
-        sendHandler = nil
-        resetPeerTrust()
+        viewerOutbox?.close()
+        viewerOutbox = nil
+        leaderLink = nil
+        pendingAuthorization = nil
+        connectedDeviceName = nil
         stopConnectionHealthTimer()
         stopUpdates()
-        sendFailingSince = nil
-        idleSince = nil
-        lastSentChecklist = nil
-        lastChecklistSentAt = nil
-        lastSentPlan = nil
-        lastPlanSentAt = nil
-        maximumDatagramSize = nil
-        oversizedTypes = []
         // Reset the shared-GPS state on EVERY teardown (graceful or not), so a stale peer fix can't keep
         // the source election pinned to .peer, can't masquerade as a usable fix to the flight-start guard
         // (hasUsablePeerFix), and the viewer's background GPS provider isn't stranded. (shared-GPS)
@@ -1815,80 +1680,42 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         effectiveGPSSource = .own
     }
 
-    /// A new peer is authorised again (SEC-C40): trust is per connection. This used to happen only on
-    /// a graceful `.disconnect` message, so after a Wi-Fi Aware drop (health timeout, send failure,
-    /// end of the receive loop) the next device to connect, possibly another phone paired to a shared
-    /// club iPad, inherited the last one's right to drive the checklist. Now every teardown, and every
-    /// accepted connection, resets it; the link itself carries the trust, so there is nothing left
-    /// over to inherit. (v6.0 review, security; S9-28)
-    private func resetPeerTrust() {
-        peerLink = nil
-        pendingAuthorization = nil
-    }
+    // MARK: - Who may follow (SEC-C40, 6.12.0)
 
-    // MARK: - Peer authorisation (SEC-C40)
-
-    /// Whether the current peer may act on this flight: drive the checklist or the waypoints, or feed
-    /// its position into it. The first request of a connection asks the pilot; until the answer, and
-    /// after a Don't Allow, requests are dropped without asking again. (SEC-C40, S9-08, S9-09)
-    private func peerIsAuthorised() -> Bool {
-        guard var link = peerLink else { return false }
-        let (admitted, ask) = link.admit()
-        peerLink = link
-        if ask {
-            pendingAuthorization = CompanionAuthorizationRequest(generation: link.generation,
-                                                                 deviceName: link.identity?.name,
-                                                                 canRemember: link.identity != nil)
-            diag("Master: \(link.identity?.name ?? "unnamed peer") asked to act on the flight, awaiting the pilot")
+    /// The pilot's answer about a device that asks to follow, or a change of mind about one that does. It
+    /// counts for that device only, reconnections included; nothing for one that has gone. (S9-28)
+    func answer(_ key: CompanionFollowerKey, _ answer: CompanionAnswer) {
+        let name = session.followers.first { $0.key == key }?.name
+        if session.answer(key, answer) {
+            lifecycle("Master: the pilot answered: \(answer.text)", detail: name)
+        } else {
+            diag("Master: an answer for a device that has gone, or can't be given it, ignored")
         }
-        return admitted
+        refreshPendingAuthorization()
     }
 
-    /// The pilot's answer, for the connection it was asked about only. A connection that has since
-    /// ended or been replaced gets nothing from it, the new one in particular (S9-28); and what is
-    /// remembered is remembered for that connection's own device, never for whichever phone is
-    /// connected when the answer lands. (6.1.0)
-    func answerAuthorization(_ request: CompanionAuthorizationRequest, _ answer: CompanionAuthorizationAnswer) {
+    /// The device to ask the pilot about: the one waiting the longest, once its version is known (it decides
+    /// what can be answered). One nothing can be granted to is not asked about; it is told why. In flight
+    /// nobody is asked about here (`CompanionAskRule`): the device waits, and sees nothing.
+    private func refreshPendingAuthorization() {
+        let asksNow = appState.map {
+            CompanionAskRule.asksAtOnce(isFlightActive: $0.isFlightActive, phase: $0.currentPhase)
+        } ?? true
+        let asking = !asksNow ? nil : session.followers
+            .filter { $0.isAsking && $0.version != .unknown && ($0.canBeGuest || $0.canBeTrusted) }
+            .min { $0.waitingSince < $1.waitingSince }
+            .map(CompanionAuthorizationRequest.init)
+        if asking != pendingAuthorization { pendingAuthorization = asking }
+    }
+
+    /// The prompt went away without an answer (SwiftUI can drop an alert it cannot present). The device
+    /// still waits, so it is asked about again at the next health check.
+    func authorizationPromptDismissed(_ request: CompanionAuthorizationRequest) {
         if pendingAuthorization == request { pendingAuthorization = nil }
-        guard var link = peerLink, link.generation == request.generation else {
-            diag("Master: answer for a connection that has ended, ignored")
-            return
-        }
-        link.authorization = answer == .deny ? .denied : .allowed
-        peerLink = link
-        // A peer Wi-Fi Aware did not identify is never remembered: Allow holds for this connection.
-        let deviceID = link.identity?.deviceID
-        switch (answer, deviceID) {
-        case (.allow, let id?):
-            flightAllowance.allow(id, flightID: currentFlightID)
-            lifecycle("Master: the pilot allowed the phone for this flight", detail: link.identity?.name)
-        case (.alwaysAllow, let id?):
-            alwaysAllowedDevices.allow(id)
-            lifecycle("Master: the pilot always allows the phone on this iPad", detail: link.identity?.name)
-        case (.allow, nil), (.alwaysAllow, nil):
-            lifecycle("Master: the pilot allowed a peer not identified, for this connection only")
-        case (.deny, _):
-            diag("Master: pilot did not allow \(link.identity?.name ?? "the peer") for this connection")
-        }
-        // An Allow also lets the checklist text through (S9-30): send it now, not on the next tick.
-        sendChecklistSnapshot()
     }
 
-    /// What lets this phone act without being asked, for the log; nil when it has to be asked.
-    private func standingAllowance(for deviceID: UInt64) -> String? {
-        if alwaysAllowedDevices.contains(deviceID) { return "always allowed" }
-        syncFlightAllowance()
-        return flightAllowance.allows(deviceID) ? "allowed for this flight" : nil
-    }
-
-    /// The flight in progress, as the Allow for this flight counts flights.
-    private var currentFlightID: UUID? {
-        guard let appState, appState.isFlightActive else { return nil }
-        return appState.currentFlight?.id
-    }
-
-    /// Follow flight starts and ends as they happen, not only when a phone next connects: an Allow
-    /// for a flight that started and ended while the phone was away must not carry into the next.
+    /// Follow flight starts and ends as they happen, not only when a device next connects: an answer
+    /// for a flight that started and ended while the device was away must not carry into the next.
     private func watchFlight(of appState: AppState, token: Int) {
         guard token == flightWatchToken else { return }
         withObservationTracking {
@@ -1899,110 +1726,44 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
                 self.watchFlight(of: appState, token: token)
             }
         }
-        syncFlightAllowance()
+        session.followFlight()
     }
 
-    /// Bring the Allow for this flight in line with the flight in progress. When it ends, a phone
-    /// connected now on its strength is asked again before it acts on the next flight.
-    private func syncFlightAllowance() {
-        let ended = flightAllowance.follow(flightID: currentFlightID)
-        guard let id = peerLink?.identity?.deviceID, ended.contains(id),
-              !alwaysAllowedDevices.contains(id), peerLink?.authorization == .allowed else { return }
-        askAgain("Master: the flight the phone was allowed for has ended, it is asked before it acts")
-    }
+    // MARK: - Message Sending
 
-    /// The connected peer goes back to undecided: its next action asks the pilot.
-    private func askAgain(_ event: String) {
-        guard var link = peerLink else { return }
-        link.authorization = .undecided
-        link.hasAsked = false
-        peerLink = link
-        if pendingAuthorization?.generation == link.generation { pendingAuthorization = nil }
-        lifecycle(event, detail: link.identity?.name)
-        // Without the Allow, the checklist text may not go any more (S9-30).
-        sendChecklistSnapshot()
-    }
-
-    /// The prompt went away without an answer (SwiftUI can drop an alert it cannot present). The
-    /// connection may then ask once more, rather than stay undecided and silently ignored for good.
-    func authorizationPromptDismissed(_ request: CompanionAuthorizationRequest) {
-        if pendingAuthorization == request { pendingAuthorization = nil }
-        guard var link = peerLink, link.generation == request.generation,
-              link.authorization == .undecided else { return }
-        link.hasAsked = false
-        peerLink = link
-    }
-
-    // MARK: - Message Sending (Length-Prefixed JSON)
-
+    /// Viewer: queue a message for the iPad.
     private func sendMessage(_ message: CompanionMessage) {
-        guard sendHandler != nil else { return }
-        noteDatagramSize(of: message)
-        outbox?.yield((message, connectionGeneration))
-    }
-
-    /// Each message goes as one UDP datagram, its payload in base64 (a third more) inside a JSON
-    /// envelope, and a checklist or a plan can run to several kilobytes. Over the connection's datagram
-    /// size it goes in fragments, and losing any one of them loses the message. Logged once per type
-    /// and connection, sizes only, so a capture shows whether it happens. The format stays as it is: an
-    /// older build on the other device reads this one only. (6.2.0)
-    private func noteDatagramSize(of message: CompanionMessage) {
-        guard let limit = maximumDatagramSize, !oversizedTypes.contains(message.type) else { return }
-        // Well under the limit, as most are: not measured. (Base64 is 4/3, and JSON escapes its slashes.)
-        guard message.payload.count * 3 / 2 + 128 > limit else { return }
-        guard let size = try? JSONEncoder().encode(message).count, size > limit else { return }
-        oversizedTypes.insert(message.type)
-        lifecycle("\(logSide): a \(message.type.rawValue) of \(size) bytes, over the \(limit)-byte datagram")
-    }
-
-    /// See `outbox` and `outboxTask`.
-    private func replaceOutbox() {
-        outbox?.finish()
-        outbox = nil
-        if let finished = outboxTask {
-            outboxTask = nil
-            // What it still holds (a goodbye) has a moment to go out; then it ends, a send cut short,
-            // rather than keep its connection alive. (6.2.0)
-            Task {
-                try? await Task.sleep(for: .seconds(1))
-                finished.cancel()
-            }
-        }
-        guard let send = sendHandler else { return }
-        let (stream, continuation) = AsyncStream.makeStream(of: (CompanionMessage, Int).self,
-                                                            bufferingPolicy: .bufferingNewest(64))
-        outbox = continuation
-        outboxTask = Task { [weak self] in
-            for await (message, generation) in stream {
-                do {
-                    // The Coder encodes/frames it. Within the limit: one that hangs is a failure, and
-                    // the next message goes. (6.2.0)
-                    try await Self.send(message, on: send, within: .seconds(CompanionTiming.sendLimit))
-                    if generation == self?.connectionGeneration { self?.sendFailingSince = nil }
-                } catch {
-                    if Task.isCancelled { break }
-                    // Failing sends may mean the peer is gone: surface them instead of swallowing. (v4.1)
-                    self?.noteSendFailure(generation: generation, error: error)
-                }
-            }
-        }
+        viewerOutbox?.send(message)
     }
 
     // MARK: - Message Handling
 
     /// Handle one frame from the connection of `generation`. False, and the frame dropped, when that
-    /// connection is no longer the current one: its frames used to be processed as if they came from
-    /// the current peer (commands under the current peer's authorisation, a stray `.disconnect`
-    /// kicking the legitimate viewer). The receive loop stops on false. (S9-28) False too after the
-    /// peer's goodbye (`.disconnect`), whose connection is done. (6.1.0)
+    /// connection is over: the receive loop stops on false. (S9-28) False too after the peer's goodbye
+    /// (`.disconnect`), whose connection is done. (6.1.0)
     @discardableResult
     func handleReceivedMessage(_ message: CompanionMessage, generation: Int) -> Bool {
-        guard generation == connectionGeneration else {
+        switch currentRole {
+        case .master:
+            return session.receive(message, on: generation)
+        case .viewer where generation == connectionGeneration:
+            return receiveFromLeader(message)
+        case .viewer, .none:
             AppLog.companion.debugLine("Dropped a \(message.type.rawValue) frame from a superseded connection (gen \(generation))")
             return false
         }
+    }
+
+    /// Viewer: one frame from the iPad.
+    private func receiveFromLeader(_ message: CompanionMessage) -> Bool {
+        // Only what the device that runs the flight sends: a command or a position never comes from there.
+        // (SEC11-12)
+        guard CompanionFollowedLink.takes(message.type) else {
+            AppLog.companion.debugLine("Viewer: dropped a \(message.type.rawValue) frame, not one the iPad sends")
+            return true
+        }
         lastReceivedAt = Date()   // any inbound traffic = the link is alive (connection-health watchdog)
-        if currentRole == .viewer, !viewerHeardFromIPad, hasViewerConnection {
+        if !viewerHeardFromIPad, hasViewerConnection, message.type != .disconnect {
             // The iPad answers: the connection is a link now (`adoptViewerConnection`), and the phone is
             // back, the grace and the back-off over. (6.2.0)
             viewerHeardFromIPad = true
@@ -2014,19 +1775,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         switch message.type {
         case .flightData:
             if let flightData = try? JSONDecoder().decode(CompanionFlightData.self, from: message.payload) {
-                lastReceivedData = flightData
-                // Viewer: when the master has no fix of its own, stream ours up so it can run the flight
-                // off our GPS; stop once the master regains its own fix. (shared-GPS)
-                if currentRole == .viewer {
-                    if flightData.ownGPSAvailable {
-                        stopProvidingGPS()
-                    } else {
-                        // The viewer isn't running its own flight, so its GPS may be idle — spin it up the
-                        // moment the master asks for a fix, otherwise there's nothing to share. (shared-GPS)
-                        ensureViewerLocationActive()
-                        sendPeerGPSIfAvailable()
-                    }
-                }
+                received(flightData)
             }
 
         case .flightPlanUpdate:
@@ -2039,80 +1788,48 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
                 lastReceivedChecklist = snapshot
             }
 
-        case .command:
-            if let command = try? JSONDecoder().decode(CompanionCommand.self, from: message.payload) {
-                handleCommand(command)
-            }
-
-        case .peerGPS:
-            // The flight owner (master) receives the peer's fix to run the flight off it when it has no
-            // own GPS. Ignored on the viewer — GPS only flows up to the owner. (shared-GPS)
-            if currentRole == .master,
-               let gps = try? JSONDecoder().decode(CompanionPeerGPS.self, from: message.payload) {
-                // SA-10: reject a geometrically-invalid fix at the wire boundary so it is never
-                // stored, never elected, and never reaches the flight pipeline or MapKit. Dropping
-                // it (rather than clamping) keeps the previous good fix in play until it goes stale,
-                // which is the same behaviour as a missed update.
-                guard gps.hasValidGeometry else {
-                    AppLog.companion.debugLine("Dropped peer GPS with invalid geometry")
-                    return true
-                }
-                // S9-09: a borrowed fix becomes the aircraft's position on the nav display and in
-                // the recorded track, so it needs the same answer from the pilot as a command. Only
-                // commands were gated, and any once-paired device in range could feed a GPS-less
-                // iPad a plausible false position.
-                guard peerIsAuthorised() else { return true }
-                receivedPeerGPS = gps
-                lastPeerGPSReceivedAt = Date()
-                updateEffectiveGPSSource()
-                // Feed the borrowed fix into the flight pipeline the moment it lands (once per received
-                // fix → ~1 Hz, matching the viewer's send cadence), but only while we've actually elected
-                // the peer. injectCompanionLocation itself no-ops if our own GPS is live. (shared-GPS)
-                if effectiveGPSSource == .peer, let borrowed = effectiveLocation {
-                    locationManager?.injectCompanionLocation(borrowed)
-                }
-            }
-
-        case .viewerHello:
-            // The viewer's claim, kept on its connection's link: one of the two ways the checklist
-            // text reaches it, and only from an entitled iPad (S9-30, see `mayStreamItemText`).
-            if currentRole == .master,
-               let hello = try? JSONDecoder().decode(CompanionViewerHello.self, from: message.payload),
-               var link = peerLink, link.claimsEntitlement != hello.isSubscribed {
-                link.claimsEntitlement = hello.isSubscribed
-                peerLink = link
-                diag("Master: viewer reports entitlement = \(hello.isSubscribed)")
-                // Re-send with the new redaction level applied.
-                sendChecklistSnapshot()
-            }
-
-        case .unknown:
-            // A type from a later release: the frame is dropped, the link reads on. (6.12.0)
-            AppLog.companion.debugLine("Dropped a frame of a type this build doesn't know")
-
         case .disconnect:
-            switch currentRole {
-            case .master:
-                // The phone left (Companion mode turned off there, its Disconnect, its app closing):
-                // its connection goes and the iPad listens again at once, so turning Companion mode back
-                // on on the phone reconnects. The iPad used to go "disconnected" here, its old listener
-                // still up but never taking the phone's next connection, until Companion mode was
-                // toggled on the iPad. (6.1.0)
-                handleDisconnection(generation: generation, reason: .peerLeft)
-            case .viewer:
-                viewerLinkEndedByIPad()
-            case .none:
-                break
-            }
-            // Stop reading the connection that said goodbye.
-            return false
+            viewerLinkEndedByIPad()
+            return false   // stop reading the connection that said goodbye
+
+        case .command, .peerGPS, .viewerHello, .unknown:
+            break
         }
         return true
     }
 
+    /// Viewer: the flight data, and with it what this device may do (`CompanionFollowedLink`).
+    private func received(_ flightData: CompanionFlightData) {
+        let status = CompanionFollowedLink(flightData)
+        if status != leaderLink?.status {
+            if status.access != leaderLink?.status?.access {
+                lifecycle("Viewer: the iPad says \(status.access.rawValue)\(status.leaderIsOlder ? ", an older version" : "")")
+            }
+            leaderLink?.status = status
+        }
+        lastReceivedData = flightData
+        guard status.access.follows else {
+            // Not let in, or no longer: nothing of the flight stays on this screen.
+            if lastFlightPlanSnapshot != nil { lastFlightPlanSnapshot = nil }
+            if lastReceivedChecklist != nil { lastReceivedChecklist = nil }
+            stopProvidingGPS()
+            return
+        }
+        // When the master has no fix of its own, stream ours up so it can run the flight off our GPS; stop
+        // once the master regains its own fix. The pilot's own device only. (shared-GPS; 6.12.0)
+        if flightData.ownGPSAvailable || !status.mayLendPosition {
+            stopProvidingGPS()
+        } else {
+            // The viewer isn't running its own flight, so its GPS may be idle — spin it up the
+            // moment the master asks for a fix, otherwise there's nothing to share. (shared-GPS)
+            ensureViewerLocationActive()
+            sendPeerGPSIfAvailable()
+        }
+    }
+
     /// Viewer: the iPad ended the link (Companion mode off or Disconnect there, its idle saving, a
-    /// pairing, a Forget). The phone stops, and comes back when it is used: its app back in the
-    /// foreground, Companion mode turned on, its Companion screen. Its browse and connection end here
+    /// pairing, a Forget, "Not this flight"). The phone stops, and comes back when it is used: its app back
+    /// in the foreground, Companion mode turned on, its Companion screen. Its browse and connection end here
     /// too, rather than stay open under the next one. (6.1.0)
     private func viewerLinkEndedByIPad() {
         connectionGeneration += 1   // the connection's own teardown is stale from here
@@ -2121,33 +1838,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         endViewerRetries()
         browserTask?.cancel()   // kept: the next browse waits for it to end
         connectionState = .disconnected
-        connectedDeviceName = nil
         lifecycle("Viewer: link down, the iPad ended it; waiting to be used again")
-    }
-
-    private func handleCommand(_ command: CompanionCommand) {
-        guard currentRole == .master else { return }
-
-        // The viewer's keep-alive changes nothing, so it needs no authorisation, and it must never
-        // raise the prompt: it arrives every 2 s from every viewer, the first datagram of each
-        // connection included, and asked "allow control?" of a phone that was only viewing. (S9-08)
-        if case .ping = command { return }
-
-        // SEC-C40: being paired is not authorisation to control this flight.
-        guard peerIsAuthorised(), let flightPlanManager else { return }
-
-        // A memory check shown on the phone as a list (6.1.0 device check): one way that happens is a
-        // hold on the phone's hidden-items placeholder, which reveals on both devices until the next
-        // check. Logged, so a capture can tell it from a lost update.
-        if case .revealHiddenItems = command {
-            lifecycle("Master: the phone revealed the hidden items of the current check")
-        }
-
-        Self.apply(command, appState: appState, flightPlanManager: flightPlanManager,
-                   airports: airportDataService, radio: cockpitRadio)
-        // The phone sees what its tap did at link speed, not at the next 1 s tick: until then its CHECK still
-        // named the item just ticked, and a second tap ticked the next one unread. (review ST11-02)
-        sendChecklistSnapshot()
     }
 
     /// What a command does on the master once it is allowed: the iPad's own action, as a tap there
@@ -2310,45 +2001,6 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         }
     }
 
-    // MARK: - Data Sending (Master)
-
-    private func sendFlightData() {
-        guard sendHandler != nil, connectionState == .connected,
-              let appState, let locationManager, let flightPlanManager else { return }
-
-        updateEffectiveGPSSource()   // re-elect own-vs-peer each tick (shared-GPS)
-        let data = createCompanionFlightData(
-            appState: appState,
-            locationManager: locationManager,
-            flightPlanManager: flightPlanManager
-        )
-
-        do {
-            let payload = try JSONEncoder().encode(data)
-            let message = CompanionMessage(type: .flightData, payload: payload)
-            sendMessage(message)
-        } catch {
-            AppLog.companion.debugLine("Failed to encode flight data: \(error)")
-        }
-    }
-
-    /// Master: the active plan, when it differs from the one last sent or that one is due again (see
-    /// `lastSentPlan`).
-    private func sendFlightPlanSnapshotIfChanged(now: Date) {
-        guard sendHandler != nil, connectionState == .connected,
-              let plan = flightPlanManager?.activeFlightPlan else { return }
-        let snapshot = Self.flightPlanSnapshot(of: plan)
-        let due = lastPlanSentAt.map { now.timeIntervalSince($0) >= CompanionTiming.snapshotRefresh } ?? true
-        guard snapshot != lastSentPlan || due else { return }
-        do {
-            let payload = try JSONEncoder().encode(snapshot)
-            sendMessage(CompanionMessage(type: .flightPlanUpdate, payload: payload))
-            lastSentPlan = snapshot
-            lastPlanSentAt = now
-        } catch {
-            AppLog.companion.debugLine("Failed to encode flight plan: \(error)")
-        }
-    }
 
     // MARK: - Data Creation Helpers
 
@@ -2358,38 +2010,6 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         return encoder
     }()
 
-    /// Master: snapshot the current checklist phase + its visible items + highlight, for the viewer to
-    /// show and drive. (companion v2 — synced checklist)
-    private func createChecklistSnapshot() -> CompanionChecklistSnapshot? {
-        guard let appState else { return nil }
-        return Self.checklistSnapshot(of: appState, mayStreamItemText: streamsItemText)
-    }
-
-    /// Whether the checklist's words go to the current viewer right now. (SA-26, S9-30)
-    var streamsItemText: Bool {
-        Self.mayStreamItemText(masterIsEntitled: entitlementProvider?() ?? false,
-                               viewerClaimsEntitlement: peerLink?.claimsEntitlement ?? false,
-                               connectionAllowed: peerLink?.authorization == .allowed,
-                               remoteAircraftSelected: appState?.activeAircraftIsPremium ?? true)
-    }
-
-    /// SA-26: the bundled aircraft's words always go out; a Pro aircraft's only from an iPad itself
-    /// entitled to them, and then to a viewer that says it is subscribed or that the pilot allowed
-    /// for this connection. (The reasoning is at the call in `checklistSnapshot`.)
-    ///
-    /// S9-30: this used to follow the viewer's claim alone, `CompanionViewerHello.isSubscribed`, a
-    /// boolean nothing verifies, so a rebuilt viewer that said true on any iPad read the whole
-    /// premium checklist. The iPad's own entitlement is now required, since it is the one thing here
-    /// the iPad can check: one whose subscription lapsed streams no premium text whatever the viewer
-    /// says. The claim still counts on an entitled iPad, so the subscriber's own iPhone (same Apple
-    /// ID) needs no prompt; an unsubscribed phone gets the text once the pilot allows its connection
-    /// (a Don't Allow keeps it off for that connection). A lying phone still needs a subscriber's
-    /// iPad and the subscriber's pairing, and the subscriber has Forget (S9-09).
-    nonisolated static func mayStreamItemText(masterIsEntitled: Bool, viewerClaimsEntitlement: Bool,
-                                              connectionAllowed: Bool, remoteAircraftSelected: Bool) -> Bool {
-        guard remoteAircraftSelected else { return true }
-        return masterIsEntitled && (viewerClaimsEntitlement || connectionAllowed)
-    }
 
     /// The snapshot itself, apart from the connection, so the SA-26 redaction can be tested against a
     /// real checklist.
@@ -2400,17 +2020,9 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         let learning = appState.effectiveLearningMode
         let visible = appState.activeChecklist.visibleItems(for: phase, learningMode: learning)
 
-        // SA-26: stream the actual challenge/response text only when it may go (see
-        // `mayStreamItemText`: this iPad's own entitlement, and the viewer's claim or the pilot's
-        // Allow, since S9-30). Pairing is one system sheet plus one confirmation code, after which
-        // the devices reconnect automatically in proximity.
-        // The viewer still gets the phase title, progress counters and highlight, so the
-        // second-screen layout is intact; only the words are withheld. (Driving the checklist needs
-        // the pilot's per-connection answer on top, SEC-C40.)
-        //
-        // Bundled/free aircraft always stream in full. `isUsingRemoteAircraft` is the conservative
-        // signal available here — today every remote aircraft is premium, and if a free one ever
-        // ships, withholding its text from an unentitled peer is the harmless direction to err.
+        // SA-26: the actual challenge/response text only when it may go (`CompanionTextRule`). The viewer
+        // still gets the phase title, progress counters and highlight, so the second-screen layout is
+        // intact; only the words are withheld.
         //
         // Defence in depth, NOT a server gap: the paid content is legitimately on the paying
         // device, which is the one deciding.
@@ -2477,25 +2089,6 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         )
     }
 
-    /// Master: stream the current checklist to the viewer (sent each tick alongside flight data — the
-    /// payload is small and the viewer needs it to stay in sync as items/phase advance), when it changed
-    /// or is due again (see `lastSentChecklist`).
-    private func sendChecklistSnapshot(now: Date = Date()) {
-        guard sendHandler != nil, connectionState == .connected, currentRole == .master,
-              let snapshot = createChecklistSnapshot() else { return }
-        // Skip the encode + radio send when nothing changed since the last send (CompanionChecklistSnapshot
-        // is Equatable) and the refresh is not due. (efficiency)
-        let due = lastChecklistSentAt.map { now.timeIntervalSince($0) >= CompanionTiming.snapshotRefresh } ?? true
-        guard snapshot != lastSentChecklist || due else { return }
-        do {
-            let payload = try JSONEncoder().encode(snapshot)
-            sendMessage(CompanionMessage(type: .checklistUpdate, payload: payload))
-            lastSentChecklist = snapshot
-            lastChecklistSentAt = now
-        } catch {
-            AppLog.companion.debugLine("Failed to encode checklist: \(error)")
-        }
-    }
 
     private func createCompanionFlightData(appState: AppState, locationManager: LocationManager, flightPlanManager: FlightPlanManager) -> CompanionFlightData {
         let location = locationManager.currentLocation
@@ -2570,7 +2163,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// as a good signal, so a Wi-Fi position sent from a phone indoors would turn a GPS-less iPad green.
     /// (6.1.1, Wi-Fi iPads)
     private func sendPeerGPSIfAvailable() {
-        guard currentRole == .viewer, sendHandler != nil, connectionState == .connected,
+        guard hasViewerConnection, connectionState == .connected,
               let loc = locationManager?.currentLocation, LocationManager.isSatelliteFix(loc) else { return }
         let accuracy = loc.horizontalAccuracy
         guard gpsElection.isValid(accuracy: accuracy, age: Date().timeIntervalSince(loc.timestamp)) else { return }
@@ -2712,5 +2305,110 @@ extension CompanionFrequency {
     init(_ item: PhaseFrequency) {
         self.init(station: item.stationWithNote, frequency: item.freq, listen: item.listen ? true : nil,
                   due: item.due ? true : nil, dueLeft: item.due ? item.dueLeft : nil)
+    }
+}
+
+// MARK: - The leader's session, and this app (6.12.0)
+
+extension CompanionConnectivityManager: CompanionLeaderHost {
+    /// The flight in progress, as the pilot's answers count flights.
+    var currentFlightID: UUID? {
+        guard let appState, appState.isFlightActive else { return nil }
+        return appState.currentFlight?.id
+    }
+
+    func companionFlightData() -> CompanionFlightData? {
+        guard let appState, let locationManager, let flightPlanManager else { return nil }
+        return createCompanionFlightData(appState: appState, locationManager: locationManager,
+                                         flightPlanManager: flightPlanManager)
+    }
+
+    func companionPlan() -> CompanionFlightPlanSnapshot? {
+        flightPlanManager?.activeFlightPlan.map(Self.flightPlanSnapshot)
+    }
+
+    func companionChecklist(for access: CompanionLinkStatus.Access) -> CompanionChecklistSnapshot? {
+        guard let appState else { return nil }
+        let mayStream = CompanionTextRule.streams(to: access, leaderIsEntitled: entitlementProvider?() ?? false,
+                                                  isPremium: appState.activeAircraftIsPremium,
+                                                  isFlightActive: appState.isFlightActive)
+        return Self.checklistSnapshot(of: appState, mayStreamItemText: mayStream)
+    }
+
+    func isOwnDevice(_ deviceID: UInt64) -> Bool { alwaysAllowedDevices.contains(deviceID) }
+    func makeOwnDevice(_ deviceID: UInt64) { alwaysAllowedDevices.allow(deviceID) }
+
+    func perform(_ command: CompanionCommand, from follower: CompanionFollower) {
+        guard let flightPlanManager else { return }
+        // A memory check shown on the phone as a list (6.1.0 device check): one way that happens is a
+        // hold on the phone's hidden-items placeholder, which reveals on both devices until the next
+        // check. Logged, so a capture can tell it from a lost update.
+        if case .revealHiddenItems = command {
+            lifecycle("Master: a follower revealed the hidden items of the current check", detail: follower.name)
+        }
+        Self.apply(command, appState: appState, flightPlanManager: flightPlanManager,
+                   airports: airportDataService, radio: cockpitRadio)
+    }
+
+    /// Feed the borrowed fix into the flight pipeline the moment it lands (once per received fix), but only
+    /// while the peer is elected. `injectCompanionLocation` does nothing if our own GPS is live. (shared-GPS)
+    func companionFixArrived() {
+        takeFreshestFix()
+        updateEffectiveGPSSource()
+        if effectiveGPSSource == .peer, let borrowed = effectiveLocation {
+            locationManager?.injectCompanionLocation(borrowed)
+        }
+    }
+
+    /// The freshest position among the pilot's own devices; none once the device that sent it has gone.
+    private func takeFreshestFix() {
+        let freshest = session.freshestFix
+        guard freshest?.receivedAt != lastPeerGPSReceivedAt else { return }
+        receivedPeerGPS = freshest?.fix
+        lastPeerGPSReceivedAt = freshest?.receivedAt
+    }
+
+    func followersChanged() {
+        if followers != session.followers { followers = session.followers }
+        let names = followers.map { $0.name ?? L10n.Companion.companionDevice }
+        let shown = names.isEmpty ? nil : names.formatted(.list(type: .and))
+        if connectedDeviceName != shown { connectedDeviceName = shown }
+        takeFreshestFix()
+        refreshPendingAuthorization()
+    }
+
+    /// One follower less. The others keep their links and the listener that made them: starting another
+    /// would cancel the task every accepted connection runs in. (SEC11-01)
+    func followerEnded(_ follower: CompanionFollower, reason: CompanionFollowerEnd, remaining: Int) {
+        lifecycle("Master: a follower is gone, \(reason.text); \(remaining) still connected", detail: follower.name)
+        if remaining == 0 { listenAgain() }
+    }
+}
+
+extension CompanionFollowerEnd {
+    /// For the log: fixed text, never a device name.
+    var text: String {
+        switch self {
+        case .left: return "it left"
+        case .silence(let seconds): return "nothing heard for \(seconds) s"
+        case .idle(let minutes): return "idle \(minutes) min with no flight"
+        case .refused: return "not this flight"
+        case .forgotten: return "the device was forgotten"
+        case .flooding: return "it sent too much"
+        case .madeWay: return "it made way for a device already let in"
+        case .connectionLost: return "its connection went"
+        }
+    }
+}
+
+private extension CompanionAnswer {
+    /// For the log: fixed text.
+    var text: String {
+        switch self {
+        case .look: return "a guest who looks, for this flight"
+        case .work: return "a guest who works, for this flight"
+        case .own: return "the pilot's own device"
+        case .notThisFlight: return "not this flight"
+        }
     }
 }

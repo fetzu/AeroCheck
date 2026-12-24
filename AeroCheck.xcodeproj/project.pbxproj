@@ -176,6 +176,7 @@
 		C0F7A6000000000000000012 /* CompanionNavScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F7A6000000000000000002 /* CompanionNavScreenTests.swift */; };
 		A5C0117E111111110000002 /* CompanionLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C0117E111111110000001 /* CompanionLinkTests.swift */; };
 		C612A0010000000000000004 /* CompanionSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0010000000000000003 /* CompanionSessionTests.swift */; };
+		C612A0020000000000000004 /* CompanionSeveralFollowersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */; };
 		A5L10N01111111110000002 /* LocalizationCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5L10N01111111110000001 /* LocalizationCatalogTests.swift */; };
 		A50000B1111111110000002 /* PrivacyUsageDescriptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50000B1111111110000001 /* PrivacyUsageDescriptionTests.swift */; };
 		A5000031111111110000002 /* OpenAIPTileAuthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5000031111111110000001 /* OpenAIPTileAuthTests.swift */; };
@@ -494,6 +495,7 @@
 		NM0000012111111100000001 /* Notam.swift in Sources */ = {isa = PBXBuildFile; fileRef = NM0000011111111100000001 /* Notam.swift */; };
 		EC22E3A0DBAD43EA911E2321 /* CompanionConnectivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A08F72FE734613BD614D58 /* CompanionConnectivityManager.swift */; };
 		C612A0010000000000000002 /* CompanionSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0010000000000000001 /* CompanionSession.swift */; };
+		C612A0020000000000000002 /* CompanionOutbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0020000000000000001 /* CompanionOutbox.swift */; };
 		62889D5E704D465089384ECD /* CompanionConnectivityData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58FBA25D932544A8A504A2CD /* CompanionConnectivityData.swift */; };
 		0F1AFE06661D409A94896CE5 /* CompanionConnectivityData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58FBA25D932544A8A504A2CD /* CompanionConnectivityData.swift */; };
 		3C226443148C497A84702219 /* CompanionFlightView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3A1E39F906E4080982C26BB /* CompanionFlightView.swift */; };
@@ -723,6 +725,7 @@
 		C0F7A6000000000000000002 /* CompanionNavScreenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionNavScreenTests.swift; sourceTree = "<group>"; };
 		A5C0117E111111110000001 /* CompanionLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionLinkTests.swift; sourceTree = "<group>"; };
 		C612A0010000000000000003 /* CompanionSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionSessionTests.swift; sourceTree = "<group>"; };
+		C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionSeveralFollowersTests.swift; sourceTree = "<group>"; };
 		A5L10N01111111110000001 /* LocalizationCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationCatalogTests.swift; sourceTree = "<group>"; };
 		A50000B1111111110000001 /* PrivacyUsageDescriptionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyUsageDescriptionTests.swift; sourceTree = "<group>"; };
 		A5000031111111110000001 /* OpenAIPTileAuthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIPTileAuthTests.swift; sourceTree = "<group>"; };
@@ -1040,6 +1043,7 @@
 		NM0000011111111100000001 /* Notam.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notam.swift; sourceTree = "<group>"; };
 		92A08F72FE734613BD614D58 /* CompanionConnectivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionConnectivityManager.swift; sourceTree = "<group>"; };
 		C612A0010000000000000001 /* CompanionSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionSession.swift; sourceTree = "<group>"; };
+		C612A0020000000000000001 /* CompanionOutbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionOutbox.swift; sourceTree = "<group>"; };
 		58FBA25D932544A8A504A2CD /* CompanionConnectivityData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionConnectivityData.swift; sourceTree = "<group>"; };
 		D3A1E39F906E4080982C26BB /* CompanionFlightView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionFlightView.swift; sourceTree = "<group>"; };
 		E4FA2F1A98E04367ABB300EF /* CompanionPairingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionPairingView.swift; sourceTree = "<group>"; };
@@ -1244,6 +1248,7 @@
 				A50000CD111111110000001 /* CompanionDivertTests.swift */,
 				A5C0117E111111110000001 /* CompanionLinkTests.swift */,
 				C612A0010000000000000003 /* CompanionSessionTests.swift */,
+				C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */,
 				C0F7A6000000000000000002 /* CompanionNavScreenTests.swift */,
 				A5L10N01111111110000001 /* LocalizationCatalogTests.swift */,
 				A50000B1111111110000001 /* PrivacyUsageDescriptionTests.swift */,
@@ -1620,6 +1625,7 @@
 				A3000001111111110000001 /* WatchConnectivityManager.swift */,
 				92A08F72FE734613BD614D58 /* CompanionConnectivityManager.swift */,
 				C612A0010000000000000001 /* CompanionSession.swift */,
+				C612A0020000000000000001 /* CompanionOutbox.swift */,
 				B3000001111111110000001 /* SubscriptionManager.swift */,
 				B3000001111111110000002 /* AircraftDataService.swift */,
 				E1000001111111110000002 /* AirportDataService.swift */,
@@ -2095,6 +2101,7 @@
 				A50000CD111111110000002 /* CompanionDivertTests.swift in Sources */,
 				A5C0117E111111110000002 /* CompanionLinkTests.swift in Sources */,
 				C612A0010000000000000004 /* CompanionSessionTests.swift in Sources */,
+				C612A0020000000000000004 /* CompanionSeveralFollowersTests.swift in Sources */,
 				C0F7A6000000000000000012 /* CompanionNavScreenTests.swift in Sources */,
 				A5L10N01111111110000002 /* LocalizationCatalogTests.swift in Sources */,
 				A50000B1111111110000002 /* PrivacyUsageDescriptionTests.swift in Sources */,
@@ -2285,6 +2292,7 @@
 				A1000001211111110000909 /* SigmetViews.swift in Sources */,
 				EC22E3A0DBAD43EA911E2321 /* CompanionConnectivityManager.swift in Sources */,
 				C612A0010000000000000002 /* CompanionSession.swift in Sources */,
+				C612A0020000000000000002 /* CompanionOutbox.swift in Sources */,
 				62889D5E704D465089384ECD /* CompanionConnectivityData.swift in Sources */,
 				3C226443148C497A84702219 /* CompanionFlightView.swift in Sources */,
 				8E583809D3E14BD5A518010F /* CompanionPairingView.swift in Sources */,

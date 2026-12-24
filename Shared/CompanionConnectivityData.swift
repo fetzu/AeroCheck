@@ -498,11 +498,9 @@ struct CompanionPeerGPS: Codable, Equatable {
 /// device. A legitimate single user's iPhone shares the subscriber's Apple ID and reports
 /// `isSubscribed: true`, so the normal second-screen workflow is unaffected.
 ///
-/// Since the 2026-09 review (S9-30) the claim alone no longer decides: a bare boolean the peer
-/// states about itself proves nothing, so the master also requires its OWN entitlement, and takes
-/// either this claim or the pilot's Allow for the connection (see
-/// `CompanionConnectivityManager.mayStreamItemText`). A master on 6.0 or older gates on the claim
-/// alone, so the viewer keeps sending it, truthfully.
+/// The claim decides nothing since 6.12.0: a boolean the peer states about itself proves nothing, so the
+/// words follow the pilot's answer and the leading device's own entitlement (`CompanionTextRule`). An iPad
+/// before that still reads it, so the viewer keeps sending it, truthfully.
 struct CompanionViewerHello: Codable, Equatable {
     /// Whether the viewer device itself holds a premium entitlement.
     let isSubscribed: Bool

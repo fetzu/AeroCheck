@@ -2521,27 +2521,36 @@ struct FlightInfoSheet: View {
     /// follows another: it doesn't during its own flight. (6.4.0; its own card, 6.12.0)
     @ViewBuilder private var companionCard: some View {
         let onTheGround = CompanionAskRule.asksAtOnce(isFlightActive: appState.isFlightActive, phase: appState.currentPhase)
-        if !isDryRun, companion.deviceRole == .master,
-           companion.hasPairedDevices || (companion.isWiFiAwareSupported && onTheGround) {
+        let leads = companion.deviceRole == .master
+        let invites = onTheGround && companion.canInvitePassenger
+        if !isDryRun, invites || (leads && companion.hasPairedDevices) {
             settingsCard(title: L10n.Companion.companionMode) {
-                // Mirrors the main settings toggle: enabling auto-connects to a paired device, disabling
-                // tears down.
-                toggleRow(L10n.Companion.enableCompanionMode, Binding(
-                    get: { appState.settings.enableCompanionMode },
-                    set: { on in
-                        appState.settings.enableCompanionMode = on
-                        appState.saveSettings()
-                        if on { companion.autoConnectIfReady() } else { companion.disconnect() }
-                    }
-                ))
-                rowDivider
-                NavigationLink {
-                    CompanionFollowersPage(manager: companion)
-                } label: {
-                    followersRow
+                if leads {
+                    // Mirrors the main settings toggle: enabling auto-connects to a paired device, disabling
+                    // tears down.
+                    toggleRow(L10n.Companion.enableCompanionMode, Binding(
+                        get: { appState.settings.enableCompanionMode },
+                        set: { on in
+                            appState.settings.enableCompanionMode = on
+                            appState.saveSettings()
+                            if on { companion.autoConnectIfReady() } else { companion.disconnect() }
+                        }
+                    ))
+                    rowDivider
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("menu.followers")
+                // Its own place whichever side this device is on: the tap makes an iPhone lead, with the pairing
+                // screen on its way up.
+                if invites { CompanionLetPassengerFollow(manager: companion) }
+                if leads {
+                    if invites { rowDivider }
+                    NavigationLink {
+                        CompanionFollowersPage(manager: companion)
+                    } label: {
+                        followersRow
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("menu.followers")
+                }
             }
         }
     }

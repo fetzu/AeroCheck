@@ -175,6 +175,27 @@ enum CompanionPairingCompletion {
     }
 }
 
+/// "Let a passenger follow", from the tap until the passenger's device is paired: the pilot's yes, given before the
+/// device has an identity to give it to. (6.12.0)
+struct CompanionPassengerInvitation: Equatable {
+    /// The system pairing records there were at the tap: a new one is the passenger's.
+    let baseline: Set<UInt64>
+    let mayKeep: Bool
+    /// Companion mode and the side before the tap, for when nobody is paired in the end.
+    var modeBefore = false
+    var followsBefore: Bool?
+    /// Set as the pairing screen goes: the record can land a moment after it.
+    var closesAt: Date?
+
+    static let grace: TimeInterval = 20
+
+    /// The records to let in: none once it closed, or while there is nothing new.
+    func invited(among current: Set<UInt64>, now: Date) -> Set<UInt64> {
+        if let closesAt, now >= closesAt { return [] }
+        return current.subtracting(baseline)
+    }
+}
+
 /// The paired devices the pilot told AéroCheck to forget. (S9-09)
 ///
 /// Wi-Fi Aware has no API to remove a system pairing (`WAPairedDevice` only lists them), so this is
@@ -284,7 +305,10 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// by THIS, not the fix's embedded timestamp, which carries the peer's clock and would be unsafe to
     /// compare across devices. The viewer already validated the fix's own-clock age before sending. (shared-GPS)
     private var lastPeerGPSReceivedAt: Date?
-    @Published var pairedDevices: [CompanionPairedDevice] = []
+    @Published var pairedDevices: [CompanionPairedDevice] = [] {
+        didSet { letTheInvitedPassengerIn() }
+    }
+    private(set) var passengerInvitation: CompanionPassengerInvitation?
     @Published var isWiFiAwareSupported: Bool = false
 
     /// Rolling, newest-first log of companion lifecycle events (advertise/browse/connect/disconnect/
@@ -1128,11 +1152,56 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// Not `@Published`: no view shows it, so none has to re-render for it.
     private(set) var isPairing = false
 
+    /// "Let a passenger follow": Companion mode on, and the device paired next is let in to look for this flight, with
+    /// no second question. The pairing screen comes up right after. (6.12.0)
+    func invitePassenger(mayKeep: Bool) {
+        guard let appState else { return }
+        passengerInvitation = CompanionPassengerInvitation(baseline: pairedDeviceIDs, mayKeep: mayKeep,
+                                                           modeBefore: appState.settings.enableCompanionMode,
+                                                           followsBefore: appState.settings.followsAnotherDevice)
+        leadThePassenger()
+        lifecycle("Master: a passenger is invited, may keep the flight: \(mayKeep)")
+    }
+
+    /// Whether "Let a passenger follow" has a place in Menu: a device that leads, or an iPhone, the following side by
+    /// default, that has nothing to follow. One paired with the pilot's iPad keeps its side.
+    var canInvitePassenger: Bool { isWiFiAwareSupported && (deviceRole == .master || !hasPairedDevices) }
+
+    private func leadThePassenger() {
+        guard let appState, !appState.settings.enableCompanionMode || deviceRole == .viewer else { return }
+        appState.settings.enableCompanionMode = true
+        if deviceRole == .viewer { appState.settings.followsAnotherDevice = false }
+        appState.saveSettings()
+    }
+
+    /// Apple's screen closed and nothing is paired at all: Companion mode and the side as they were.
+    private func undoTheInvitation(_ invitation: CompanionPassengerInvitation) {
+        guard let appState, !hasPairedDevices else { return }
+        appState.settings.enableCompanionMode = invitation.modeBefore
+        appState.settings.followsAnotherDevice = invitation.followsBefore
+        appState.saveSettings()
+    }
+
+    /// One passenger per tap. A device paired before adds no record, so it asks as it always did.
+    private func letTheInvitedPassengerIn(now: Date = Date()) {
+        guard let invitation = passengerInvitation else { return }
+        let invited = invitation.invited(among: pairedDeviceIDs, now: now)
+        guard !invited.isEmpty else { return }
+        passengerInvitation = nil
+        leadThePassenger()   // the record came after the pairing screen, and that was undone
+        session.invite(invited, keep: invitation.mayKeep, now: now)
+        lifecycle("Master: the invited passenger is paired, let in to look")
+        refreshPendingAuthorization()
+        autoConnectIfReady()
+    }
+
     /// The pairing screen appeared: stop whatever of ours runs on the service and hold auto-connect.
     /// A connected peer is told, as on Disconnect, and comes back on its own next auto-connect.
     func beginPairing() {
         guard !isPairing else { return }
         isPairing = true
+        // Left from a pairing that came to nothing: this one is for another device.
+        if passengerInvitation?.closesAt != nil { passengerInvitation = nil }
         let running = sessionOnTheService
         endSession()
         lifecycle("Pairing mode on: \(running.map { "\($0) stopped" } ?? "nothing of ours was running"), auto-connect on hold")
@@ -1143,6 +1212,10 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     func endPairing() {
         guard isPairing else { return }
         isPairing = false
+        if let invitation = passengerInvitation {
+            passengerInvitation?.closesAt = Date().addingTimeInterval(CompanionPassengerInvitation.grace)
+            undoTheInvitation(invitation)
+        }
         autoConnectIfReady()
         lifecycle("Pairing mode off: \(sessionOnTheService.map { "\($0) resumed" } ?? "nothing to resume")")
     }

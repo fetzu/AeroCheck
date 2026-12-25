@@ -671,6 +671,52 @@
         }
       }
     },
+    "companion.letPassengerFollow": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passagier folgen lassen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let a passenger follow"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laisser un passager suivre"
+          }
+        }
+      }
+    },
+    "companion.letPassengerFollowHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dem Koppeln stimmen Sie für diesen Flug zu. Das Gerät sieht den Flug und kann nichts ändern."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing their device is your yes for this flight. It sees the flight and can't change anything."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appairer son appareil vaut votre accord pour ce vol. Il voit le vol et ne peut rien modifier."
+          }
+        }
+      }
+    },
     "companion.lookAndWork": {
       "extractionState": "manual",
       "localizations": {
@@ -1091,19 +1137,42 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Während des Koppelns verlieren die Geräte, die folgen, kurz die Verbindung."
+            "value": "Für Ihren eigenen zweiten Bildschirm. Bei jedem Koppeln verlieren die Geräte, die folgen, kurz die Verbindung."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The devices that follow drop for a moment while you pair."
+            "value": "For a second screen of your own. Whenever you pair, the devices that follow drop for a moment."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les appareils qui suivent se déconnectent un instant pendant l’appairage."
+            "value": "Pour votre propre deuxième écran. À chaque appairage, les appareils qui suivent se déconnectent un instant."
+          }
+        }
+      }
+    },
+    "companion.pairingPassengerDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem anderen Gerät: «Ich bin Passagier», dann «Gerät des Piloten suchen». Dort dieses Gerät wählen und den Code auf beiden bestätigen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On their device: “I'm a passenger”, then “Find the pilot's device”. They choose this device, and you confirm the code on both."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur son appareil : « Je suis passager », puis « Chercher l'appareil du pilote ». Votre passager choisit cet appareil, et vous confirmez le code sur les deux."
           }
         }
       }
@@ -1390,19 +1459,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitten Sie den Piloten, in AéroCheck Menü › Begleitmodus › Neues Gerät koppeln zu öffnen, und halten Sie beide Geräte nahe beieinander."
+            "value": "Bitten Sie den Piloten, im Menü von AéroCheck auf «Passagier folgen lassen» zu tippen. Suchen Sie dann hier das Gerät des Piloten und bestätigen Sie den Code auf beiden."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask the pilot to open Menu › Companion Mode › Pair New Device in AéroCheck, and keep both devices close together."
+            "value": "Ask the pilot to tap “Let a passenger follow” in AéroCheck's Menu. Then find their device here, and confirm the code on both."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Demandez au pilote d'ouvrir Menu › Mode compagnon › Appairer un nouvel appareil dans AéroCheck, et gardez les deux appareils proches."
+            "value": "Demandez au pilote de toucher « Laisser un passager suivre » dans le Menu d'AéroCheck. Cherchez ensuite son appareil ici, et confirmez le code sur les deux."
           }
         }
       }
@@ -60094,19 +60163,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beginnen Sie hier: Tippen Sie auf «Sichtbar machen» und lassen Sie das Fenster, das sich öffnet, auf dem Bildschirm. Auf dem anderen Gerät tippt ein Passagier auf «Gerät des Piloten suchen», ein Pilot auf «Neues Gerät koppeln», wobei «Einem anderen Gerät folgen» eingeschaltet ist. Tippen Sie dort dann auf «Nach Geräten suchen», wählen Sie dieses Gerät und bestätigen Sie den Code auf beiden."
+            "value": "Beginnen Sie hier: Tippen Sie auf «Sichtbar machen» und lassen Sie das Fenster, das sich öffnet, auf dem Bildschirm. Tippen Sie auf dem anderen Gerät, wenn «Einem anderen Gerät folgen» eingeschaltet ist, auf «Neues Gerät koppeln», dann auf «Nach Geräten suchen». Wählen Sie dort dieses Gerät und bestätigen Sie den Code auf beiden."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start here: tap \"Make discoverable\" and keep the window that opens on screen. On the other device, a passenger taps \"Find the pilot's device\"; a pilot taps \"Pair New Device\", with \"Follow Another Device\" on. Then tap \"Scan for Devices\" there, choose this device and confirm the code on both."
+            "value": "Start here: tap \"Make discoverable\" and keep the window that opens on screen. On the other device, with \"Follow Another Device\" on, tap \"Pair New Device\", then \"Scan for Devices\". Choose this device there and confirm the code on both."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commencez ici : touchez « Rendre détectable » et gardez à l’écran la fenêtre qui s’ouvre. Sur l’autre appareil, un passager touche « Chercher l’appareil du pilote » ; un pilote touche « Appairer un nouvel appareil », avec « Suivre un autre appareil » activé. Touchez-y ensuite « Rechercher des appareils », choisissez cet appareil et confirmez le code sur les deux."
+            "value": "Commencez ici : touchez « Rendre détectable » et gardez à l’écran la fenêtre qui s’ouvre. Sur l’autre appareil, avec « Suivre un autre appareil » activé, touchez « Appairer un nouvel appareil », puis « Rechercher des appareils ». Choisissez-y cet appareil et confirmez le code sur les deux."
           }
         }
       }

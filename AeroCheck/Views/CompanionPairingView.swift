@@ -16,6 +16,8 @@ import WiFiAware
 struct CompanionPairingCover: ViewModifier {
     @Binding var isPresented: Bool
     @ObservedObject var manager: CompanionConnectivityManager
+    /// "Let a passenger follow": Apple's screen comes up by itself. (6.12.0)
+    var isForAPassenger = false
     /// The system pairing records when the pairing screen opened (`CompanionPairingCompletion`).
     @State private var baseline: Set<UInt64> = []
 
@@ -29,7 +31,9 @@ struct CompanionPairingCover: ViewModifier {
                 manager.logPairing("Pairing: a new pairing record, closing the pairing screen")
                 isPresented = false
             }
-            .fullScreenCover(isPresented: $isPresented) { CompanionPairingView(role: manager.deviceRole) }
+            .fullScreenCover(isPresented: $isPresented) {
+                CompanionPairingView(role: manager.deviceRole, isForAPassenger: isForAPassenger)
+            }
     }
 }
 
@@ -49,6 +53,7 @@ struct CompanionPairingView: View {
     @Environment(\.dismiss) var dismiss
 
     let role: CompanionRole
+    var isForAPassenger = false
 
     /// Access the shared manager DIRECTLY (not `@EnvironmentObject`), so this view does NOT re-render on
     /// the manager's `@Published` churn. The `.wifiAware(.connecting(...))` provider passed to
@@ -117,6 +122,7 @@ struct CompanionPairingView: View {
             guard let top = Self.frontViewController(), !top.isBeingPresented else { continue }
             guard let cover else {
                 cover = top   // the first settled look: the cover itself, nothing over it yet
+                if isForAPassenger, role == .master { showTheSystemScreen() }
                 continue
             }
             let systemScreenUp = top !== cover
@@ -134,6 +140,12 @@ struct CompanionPairingView: View {
                 return
             }
         }
+    }
+
+    private func showTheSystemScreen() {
+        #if canImport(DeviceDiscoveryUI)
+        if #available(iOS 26.0, *), CompanionAdvertiserPresenter.isSupported { CompanionAdvertiserPresenter.present() }
+        #endif
     }
 
     /// The front-most view controller of the key window: this cover's, or whatever is presented over it.
@@ -211,12 +223,12 @@ struct CompanionPairingView: View {
 
             companionIcon("antenna.radiowaves.left.and.right")
 
-            Text(L10n.Companion.pairAFollower)
+            Text(isForAPassenger ? L10n.Companion.letPassengerFollow : L10n.Companion.pairAFollower)
                 .font(.aero(.title3).weight(.semibold))
                 .foregroundColor(.primaryText)
 
             // The iPad goes first: Make discoverable, sheet kept up while the iPhone scans.
-            Text(L10n.Companion.pairingMasterDescription)
+            Text(isForAPassenger ? L10n.Companion.pairingPassengerDescription : L10n.Companion.pairingMasterDescription)
                 .font(.aero(.subheadline))
                 .foregroundColor(.secondaryText)
                 .multilineTextAlignment(.center)
@@ -272,7 +284,7 @@ struct CompanionPairingView: View {
                 .padding(.horizontal, 40)
 
             // In its own sub-view that SwiftUI skips when this screen redraws: see `CompanionPickerButton`.
-            CompanionPickerButton()
+            CompanionPickerButton(look: .pairing)
                 .equatable()
                 .padding(.top, 6)
 
@@ -326,6 +338,15 @@ struct CompanionPairingView: View {
 struct PassengerAppCode: View {
     static let url = URL(string: "https://aerocheck.app/passenger")!
 
+    /// Under Menu: the cockpit's sizes and colours, as wide as the page.
+    var isInCockpit = false
+    @Environment(\.cockpitTheme) private var theme
+
+    private var titleFont: Font { isInCockpit ? .aero(size: CockpitType.label, weight: .semibold) : .aero(.subheadline).weight(.semibold) }
+    private var textFont: Font { isInCockpit ? .aero(size: CockpitType.label) : .aero(.footnote) }
+    private var titleColor: Color { isInCockpit ? theme.textPrimary : .primaryText }
+    private var textColor: Color { isInCockpit ? theme.textSecondary : .secondaryText }
+
     var body: some View {
         HStack(spacing: 16) {
             if let image = Self.image {
@@ -338,16 +359,16 @@ struct PassengerAppCode: View {
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text(L10n.Door.codeTitle).font(.aero(.subheadline).weight(.semibold)).foregroundColor(.primaryText)
-                Text(L10n.Door.codeText).font(.aero(.footnote)).foregroundColor(.secondaryText)
-                Text(verbatim: "aerocheck.app/passenger").font(.aero(.footnote)).foregroundColor(.secondaryText)
+                Text(L10n.Door.codeTitle).font(titleFont).foregroundColor(titleColor)
+                Text(L10n.Door.codeText).font(textFont).foregroundColor(textColor)
+                Text(verbatim: "aerocheck.app/passenger").font(textFont).foregroundColor(textColor)
             }
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
-        .frame(maxWidth: 440)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color.cardBackground))
-        .padding(.horizontal, 24)
+        .frame(maxWidth: isInCockpit ? .infinity : 440, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16).fill(isInCockpit ? theme.card : Color.cardBackground))
+        .padding(.horizontal, isInCockpit ? 0 : 24)
         .accessibilityElement(children: .combine)
     }
 
@@ -377,7 +398,11 @@ enum CompanionPairingSession {
 /// pairing in progress doesn't survive. There is no UIKit picker for Wi-Fi Aware to use instead
 /// (`DDDevicePickerViewController` takes an `NWBrowser.Descriptor`, which has no Wi-Fi Aware case). (6.1.0)
 @available(iOS 26.0, *)
-private struct CompanionPickerButton: View, Equatable {
+struct CompanionPickerButton: View, Equatable {
+    enum Look { case pairing, door }
+    /// Where it stands. Fixed for as long as it is there.
+    let look: Look
+
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool { true }
 
     var body: some View {
@@ -394,7 +419,10 @@ private struct CompanionPickerButton: View, Equatable {
             CompanionPairingSession.devicePicked = true
             CompanionConnectivityManager.shared.logPairing("Pairing: iPhone picked a device, waiting for the pairing to finish")
         } label: {
-            CompanionPairingView.pairButtonLabel(icon: "magnifyingglass", title: L10n.Companion.scanForDevices)
+            switch look {
+            case .pairing: CompanionPairingView.pairButtonLabel(icon: "magnifyingglass", title: L10n.Companion.scanForDevices)
+            case .door: DoorButtonLabel(title: L10n.Door.findDevice)
+            }
         } fallback: {
             CompanionPairingView.unavailableContent
         }

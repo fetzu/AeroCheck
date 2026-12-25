@@ -114,7 +114,7 @@ struct JoinFlightView: View {
             VStack(spacing: 10) {
                 switch stage {
                 case .pair:
-                    DoorButton(title: L10n.Door.findDevice) { isPairing = true }.accessibilityIdentifier("door.pair")
+                    DoorPicker(manager: manager).accessibilityIdentifier("door.pair")
                 case .look:
                     DoorButton(title: L10n.Door.findDevice) { manager.followAsPassenger() }.accessibilityIdentifier("door.look")
                 case .looking:
@@ -126,8 +126,30 @@ struct JoinFlightView: View {
             }
         }
         .modifier(CompanionPairingCover(isPresented: $isPairing, manager: manager))
+        .onChange(of: manager.pairedDevices.isEmpty) { _, isEmpty in
+            guard !isEmpty, !isPairing else { return }   // the first pilot: paired from this page
+            manager.endPairing()
+            manager.followAsPassenger()
+        }
         .onChange(of: isPairing) { _, shown in if !shown, !manager.pairedDevices.isEmpty { manager.followAsPassenger() } }
         .accessibilityIdentifier("door.join")
+    }
+}
+
+/// Apple's picker on the page itself, for a device with no pilot yet: one tap less than through the pairing screen, which
+/// stays for another pilot. The page keeps pairing mode for as long as it is there; with nothing paired nothing of ours
+/// ran anyway.
+private struct DoorPicker: View {
+    let manager: CompanionConnectivityManager
+
+    var body: some View {
+        Group {
+            #if canImport(DeviceDiscoveryUI)
+            if #available(iOS 26.0, *) { CompanionPickerButton(look: .door).equatable() }
+            #endif
+        }
+        .onAppear { manager.beginPairing() }
+        .onDisappear { manager.endPairing() }
     }
 }
 
@@ -226,16 +248,24 @@ private struct DoorButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.aero(.headline))
-                .foregroundColor(isQuiet ? .primaryText : .onAccent)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .background(RoundedRectangle(cornerRadius: 14).fill(isQuiet ? Color.cardBackground : Color.aviationGold))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        Button(action: action) { DoorButtonLabel(title: title, isQuiet: isQuiet) }
+            .buttonStyle(.plain)
+    }
+}
+
+/// The look alone, for Apple's picker, which is its own button.
+struct DoorButtonLabel: View {
+    let title: String
+    var isQuiet = false
+
+    var body: some View {
+        Text(title)
+            .font(.aero(.headline))
+            .foregroundColor(isQuiet ? .primaryText : .onAccent)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(RoundedRectangle(cornerRadius: 14).fill(isQuiet ? Color.cardBackground : Color.aviationGold))
+            .contentShape(Rectangle())
     }
 }

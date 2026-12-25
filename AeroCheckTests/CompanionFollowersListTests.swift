@@ -126,6 +126,115 @@ final class CompanionFollowersListTests: XCTestCase {
         XCTAssertEqual(held.count, 2)
     }
 
+    // MARK: - "Let a passenger follow"
+
+    private func pair(_ id: UInt64, on manager: CompanionConnectivityManager) {
+        manager.pairedDevices.append(CompanionPairedDevice(name: "Passenger's iPhone", pairingName: nil, deviceIDs: [id]))
+    }
+
+    /// One tap: Companion mode comes on, and the device paired next looks without a second question.
+    func testThePassengerJustPairedIsLetInWithoutAQuestion() throws {
+        let (manager, appState, held) = makeLeader()
+        appState.settings.enableCompanionMode = false
+        manager.invitePassenger(mayKeep: true)
+        XCTAssertTrue(appState.settings.enableCompanionMode)
+        manager.beginPairing()
+        pair(9, on: manager)
+        manager.endPairing()
+        manager.currentRole = .master
+        try connect(9, to: manager)
+        XCTAssertNil(manager.pendingAuthorization)
+        XCTAssertEqual(manager.followers.map(\.access), [.look], "it looks, and can't change anything")
+        XCTAssertEqual(manager.followers.map(\.keep), [true])
+
+        try connect(7, to: manager)
+        XCTAssertEqual(manager.followers.map(\.access), [.look, .waiting], "a device paired before asks as it always did")
+        XCTAssertEqual(held.count, 2)
+    }
+
+    /// The yes is one device's, for one flight.
+    func testTheInvitationIsForOneDeviceAndOneFlight() throws {
+        let (manager, appState, held) = makeLeader()
+        appState.settings.selectedRemoteAircraftId = nil
+        appState.settings.selectedAircraft = .wt9Dynamic
+        manager.invitePassenger(mayKeep: false)
+        pair(9, on: manager)
+        pair(10, on: manager)
+        appState.startFlight()
+        try connect(9, to: manager)
+        try connect(10, to: manager)
+        XCTAssertEqual(manager.followers.map(\.access), [.look, .waiting])
+
+        appState.cancelFlight()
+        appState.startFlight()
+        try connect(9, to: manager)
+        XCTAssertEqual(manager.followers.first { $0.key == .device(9) }?.access, .waiting, "the next flight asks")
+        XCTAssertEqual(held.count, 2)
+    }
+
+    /// Apple's screen closed on nothing, then another pairing from Settings: that device asks.
+    func testACancelledInvitationLetsNobodyIn() throws {
+        let (manager, _, held) = makeLeader()
+        manager.invitePassenger(mayKeep: false)
+        manager.beginPairing()
+        manager.endPairing()
+        manager.beginPairing()
+        pair(9, on: manager)
+        manager.endPairing()
+        manager.currentRole = .master
+        try connect(9, to: manager)
+        XCTAssertEqual(manager.followers.map(\.access), [.waiting])
+        XCTAssertEqual(held.count, 2)
+    }
+
+    /// An iPhone follows by default. With nothing paired it can lead a passenger, and a cancelled try leaves no trace.
+    func testAnIPhoneWithNothingPairedCanLeadAPassenger() throws {
+        let (manager, appState, held) = makeLeader()
+        manager.isWiFiAwareSupported = true
+        appState.settings.followsAnotherDevice = true
+        appState.settings.enableCompanionMode = false
+        XCTAssertFalse(manager.canInvitePassenger, "paired with the pilot's iPad, it keeps its side")
+        manager.pairedDevices = []
+        XCTAssertTrue(manager.canInvitePassenger)
+
+        manager.invitePassenger(mayKeep: false)
+        XCTAssertEqual(manager.deviceRole, .master, "Apple's screen must open on the leading side")
+        manager.beginPairing()
+        manager.endPairing()
+        XCTAssertEqual(manager.deviceRole, .viewer)
+        XCTAssertFalse(appState.settings.enableCompanionMode)
+
+        // The record of a pairing that did work, a moment after the screen went.
+        pair(9, on: manager)
+        XCTAssertEqual(manager.deviceRole, .master)
+        XCTAssertTrue(appState.settings.enableCompanionMode)
+        manager.currentRole = .master
+        try connect(9, to: manager)
+        XCTAssertEqual(manager.followers.map(\.access), [.look])
+        XCTAssertEqual(held.count, 2)
+    }
+
+    /// The record can land just after the screen has gone, not long after.
+    func testTheInvitationClosesShortlyAfterThePairingScreen() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var invitation = CompanionPassengerInvitation(baseline: [7], mayKeep: false)
+        XCTAssertEqual(invitation.invited(among: [7], now: now), [])
+        XCTAssertEqual(invitation.invited(among: [7, 9], now: now), [9])
+        invitation.closesAt = now.addingTimeInterval(CompanionPassengerInvitation.grace)
+        XCTAssertEqual(invitation.invited(among: [7, 9], now: now.addingTimeInterval(5)), [9])
+        XCTAssertEqual(invitation.invited(among: [7, 9], now: now.addingTimeInterval(21)), [])
+    }
+
+    /// An app from before 6.12.0 can't be a guest: it waits, whatever the pilot tapped.
+    func testAnOlderAppThatIsInvitedStillWaits() throws {
+        let (manager, _, held) = makeLeader()
+        manager.invitePassenger(mayKeep: false)
+        pair(9, on: manager)
+        try connect(9, to: manager, proto: nil)
+        XCTAssertEqual(manager.followers.map(\.access), [.waiting])
+        XCTAssertEqual(held.count, 2)
+    }
+
     /// Close says "later": the question doesn't come back by itself, and Settings brings it back.
     func testAQuestionClosedWaitsUntilItIsAskedFor() throws {
         let (manager, _, held) = makeLeader()

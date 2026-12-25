@@ -647,6 +647,17 @@ final class CompanionLeaderSession {
         return true
     }
 
+    /// The pilot just paired a passenger's device, which is their yes for this flight: it may look, nobody is asked. It
+    /// usually isn't connected yet, and sees nothing until its hello says a version that can be a guest.
+    func invite(_ deviceIDs: Set<UInt64>, keep: Bool, now: Date = Date()) {
+        followFlight(now: now)
+        for id in deviceIDs.sorted() where host?.isOwnDevice(id) != true {
+            if index(of: .device(id)) != nil, answer(.device(id), .look(keep: keep), now: now) { continue }
+            roster.admit(id, as: CompanionFlightRoster.Guest(works: false, keep: keep, awaitsHello: true))
+        }
+        host?.followersChanged()
+    }
+
     /// The pilot no longer calls these devices their own: connected ones ask again.
     func noLongerOwn(_ deviceIDs: [UInt64], now: Date = Date()) {
         reconsider(now: now) { follower in

@@ -19,6 +19,9 @@ import UserNotifications
 /// Besides them, one notice, once per request (6.3.0): an aircraft whose checklist the pilot sent from
 /// the app is in AéroCheck. It is read when the app comes to the foreground (no background work), so
 /// it mostly shows with the app open, and the rule for banners in flight applies to it as to the rest.
+///
+/// And one for a flight left open, once per flight (6.12.0): thirty minutes after the device went to rest with it
+/// (`FlightRestKeeper`). A tap opens the app, which is on that flight.
 @MainActor
 final class NotificationService: NSObject, ObservableObject {
     static let shared = NotificationService()
@@ -47,6 +50,7 @@ final class NotificationService: NSObject, ObservableObject {
         static func fplClose(_ threadId: UUID) -> String { "thread.\(threadId.uuidString).fplClose" }
         static func preparation(_ threadId: UUID) -> String { "thread.\(threadId.uuidString).prepare" }
         static func aircraftRequestLive(_ ticket: String) -> String { "aircraftRequest.\(ticket).live" }
+        static let openFlight = "flight.leftOpen"
     }
 
     private enum Category {
@@ -233,6 +237,37 @@ final class NotificationService: NSObject, ObservableObject {
             AppLog.general.debugLine("Failed to post the aircraft request notice: \(error.localizedDescription)")
         }
     }
+
+    /// A flight left open, `delay` after the device went to rest with it. (6.12.0)
+    func scheduleOpenFlightReminder(aircraft: String, delay: TimeInterval) {
+        openFlightReminders += 1
+        let number = openFlightReminders
+        Task {
+            guard await hasPermission(), number == openFlightReminders else { return }
+            let content = UNMutableNotificationContent()
+            content.title = L10n.OpenFlight.reminderTitle(aircraft)
+            content.body = L10n.OpenFlight.reminderBody
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: Identifier.openFlight, content: content, trigger: trigger))
+            // Woken while it was being handed over.
+            if number != openFlightReminders { removeOpenFlightReminder() }
+        }
+    }
+
+    func cancelOpenFlightReminder() {
+        guard !isInert else { return }
+        openFlightReminders += 1
+        removeOpenFlightReminder()
+    }
+
+    private func removeOpenFlightReminder() {
+        center.removePendingNotificationRequests(withIdentifiers: [Identifier.openFlight])
+        center.removeDeliveredNotifications(withIdentifiers: [Identifier.openFlight])
+        held.removeAll { $0.identifier == Identifier.openFlight }
+    }
+
+    private var openFlightReminders = 0
 
     // MARK: - Cancellation
 
@@ -423,11 +458,11 @@ private struct HeldRequest: @unchecked Sendable {
 /// When a notification may interrupt the pilot with the app open. (6.2.0, the author, 7 Oct)
 enum NotificationPresentationRule {
     /// On the ground with the engine off, before the flight and after it: nothing to take the pilot's
-    /// attention from.
+    /// attention from. A flight left open that the device rests with is as calm, whatever its phase. (6.12.0)
     static let calmPhases: Set<ChecklistPhase> = [.preflight, .hangar]
 
-    static func mayInterrupt(isFlightActive: Bool, phase: ChecklistPhase) -> Bool {
-        !isFlightActive || calmPhases.contains(phase)
+    static func mayInterrupt(isFlightActive: Bool, phase: ChecklistPhase, isResting: Bool = false) -> Bool {
+        !isFlightActive || isResting || calmPhases.contains(phase)
     }
 }
 

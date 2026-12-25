@@ -62,6 +62,7 @@ struct AeroCheckApp: App {
     /// A code was scanned while a flight ran here: said, not swallowed.
     @State private var ownFlightKeepsScreen = false
     @State private var isInitialized = false
+    @State private var restKeeper: FlightRestKeeper?
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -218,6 +219,14 @@ struct AeroCheckApp: App {
                         flightPlanManager: flightPlanManager,
                         airportDataService: airportDataService
                     )
+                    let reminders = NotificationService.shared
+                    let keeper = FlightRestKeeper(appState: appState, location: locationManager,
+                                                  companion: companionConnectivityManager,
+                                                  reminders: .init(schedule: reminders.scheduleOpenFlightReminder,
+                                                                   cancel: reminders.cancelOpenFlightReminder),
+                                                  defaults: UserDefaults.standard)
+                    restKeeper = keeper
+                    keeper.flightChanged()   // a flight restored at this launch
                     // A passenger who is back: their pilot's device is looked for at once. (6.12.0, p4 A)
                     if appState.deviceUse == .passenger, appState.hasSeenPassengerNotice { companionConnectivityManager.followAsPassenger() }
                     // This device's OWN entitlement: the master needs it before streaming premium
@@ -288,7 +297,7 @@ struct AeroCheckApp: App {
                         // A dry run is flown as a flight: its phases hold the banners as a real one's. (6.4.0)
                         let flying = DryRunCenter.shared.session?.world.appState ?? appState
                         return NotificationPresentationRule.mayInterrupt(isFlightActive: flying.isFlightActive,
-                                                                         phase: flying.currentPhase)
+                                                                         phase: flying.currentPhase, isResting: flying.isResting)
                     }
                     // An aircraft request live: the notice opens the Aircraft tab, where the aircraft now
                     // is; the list is fetched again so it is there. (6.3.0)
@@ -423,10 +432,16 @@ struct AeroCheckApp: App {
                         .environmentObject(offlineMapManager)
                 }
                 .onChange(of: appState.isFlightActive) { _, isActive in
+                    restKeeper?.flightChanged()
                     handleFlightStateChange(isActive: isActive)
                     NotificationService.shared.releaseHeld()
                 }
-                .onChange(of: appState.currentPhase) { _, _ in NotificationService.shared.releaseHeld() }
+                .onChange(of: appState.currentPhase) { _, _ in
+                    restKeeper?.noteUse()   // from the Watch too
+                    NotificationService.shared.releaseHeld()
+                }
+                .onChange(of: appState.isResting) { _, _ in NotificationService.shared.releaseHeld() }
+                .background(TouchWatch { restKeeper?.noteUse() })
                 // A purchase, a restore or a lapse moves the pilot's map's allowance too. (6.8.0)
                 .onReceive(subscriptionManager.$subscriptionStatus) { _ in
                     PilotMapDownloads.shared.setPro(subscriptionManager.shouldAllowPremiumAccess())
@@ -438,6 +453,8 @@ struct AeroCheckApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { companionConnectivityManager.appWentToBackground() }
                     guard phase == .active else { return }
+                    // VoiceOver's taps are no touches: the app in front is its use.
+                    if UIAccessibility.isVoiceOverRunning { restKeeper?.noteUse() }
                     dataStatusManager.recompute()
                     // Settings › Offline data's switch: on Wi-Fi, never in flight, every kind of data (the author's
                     // answer 6 A, 30 Oct 2026). (6.8.0)

@@ -53,6 +53,8 @@ final class CompanionSessionTests: XCTestCase {
         var isEntitled = true
         var isPremium = false
         var plan: CompanionFlightPlanSnapshot?
+        var flown: Set<UUID> = []
+        func flightWasFlown(_ id: UUID) -> Bool { flown.contains(id) }
         private(set) var performed: [String] = []
         private(set) var fixes = 0
         private(set) var ended: [(UInt64?, CompanionFollowerEnd, Int)] = []
@@ -317,6 +319,32 @@ final class CompanionSessionTests: XCTestCase {
         host.currentFlightID = UUID()
         leader.tick(now: at(31))
         XCTAssertEqual(leader.followers.first?.access, .waiting, "nor does it come back with the next flight")
+    }
+
+    /// Guests are let go with the flight, and until the next one they are told that it ended: not after an abandoned one, nor
+    /// whoever the pilot had sent away or never let in.
+    func testTheFlightsEndIsSaidToItsGuestsUntilTheNext() {
+        for flown in [true, false] {
+            let (leader, host) = makeLeader()
+            for device: UInt64 in [2, 3] { connect(device, to: leader) }
+            leader.answer(.device(2), .look(keep: false), now: at(1))
+            let flight = host.currentFlightID!
+            if flown { host.flown = [flight] }
+            leader.receive(CompanionMessage(type: .disconnect, payload: Data()), on: 2, now: at(2))
+            host.currentFlightID = nil
+            leader.tick(now: at(10))
+            // Dropped at that very moment: it hears it when it is back.
+            let back = connect(2, to: leader, connection: 22, at: at(20))
+            XCTAssertEqual(back.link?.access, .waiting)
+            XCTAssertEqual(back.data?.link?.over, flown ? true : nil)
+            let asking = connect(3, to: leader, connection: 33, at: at(21))
+            XCTAssertNil(asking.data?.link?.over, "never let in")
+            leader.tick(now: at(300))
+            XCTAssertEqual(back.data?.link?.over, flown ? true : nil)
+            host.currentFlightID = UUID()
+            leader.tick(now: at(302))
+            XCTAssertNil(back.data?.link?.over)
+        }
     }
 
     func testAnAnswerReachesTheDeviceItWasGivenToAndNoOther() {

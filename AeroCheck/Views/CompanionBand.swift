@@ -159,6 +159,8 @@ struct CompanionActBand: View {
     var access: CompanionLinkStatus.Access = .own
     var isLost = false
     var actions = CompanionBandActions()
+    /// A guest who looks, on the pilot's pages: back to the passenger's screen.
+    var onPassengerView: () -> Void = {}
     var scale: CockpitScale = .current
     /// For the tests: each slot as laid out.
     var onPlace: ((Int, CGRect) -> Void)? = nil
@@ -179,7 +181,7 @@ struct CompanionActBand: View {
                     ForEach(roles.indices, id: \.self) { index in slot(roles[index]) }
                 }
             } else {
-                lookingStrip.frame(height: metrics.bandHeight)
+                passengerViewButton
             }
         }
         .environment(\.actSlotHeight, metrics.height)
@@ -194,18 +196,18 @@ struct CompanionActBand: View {
                           isOwn: access == .own, isLost: isLost, actions: actions, scale: scale)
     }
 
-    /// A guest who looks: nothing here takes a tap, and it says so. The four buttons come in its place when the
-    /// pilot lets them work.
-    private var lookingStrip: some View {
-        Text(L10n.Companion.lookingOnly)
-            .font(.aero(size: CockpitType.label(for: scale)))
-            .foregroundColor(theme.textSecondary)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(RoundedRectangle(cornerRadius: 18)
-                .strokeBorder(theme.panelStroke, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
-            .accessibilityIdentifier("companion.looking")
+    /// A guest who looks has none of the four: one button, a row tall, and the room goes to the page above.
+    private var passengerViewButton: some View {
+        Button(action: onPassengerView) {
+            Text(L10n.Passenger.passengerView)
+                .font(.aero(size: CockpitType.label(for: scale), weight: .semibold))
+                .foregroundColor(theme.action)
+                .frame(maxWidth: .infinity, minHeight: CockpitTarget.row(scale))
+                .background(RoundedRectangle(cornerRadius: 14).fill(theme.action.opacity(0.12)))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("companion.passengerView")
     }
 }
 

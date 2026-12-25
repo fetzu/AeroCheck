@@ -147,6 +147,10 @@ struct ShareCardFigures {
     // MARK: - The tuned card's figures (6.1)
 
     /// Block time as logged, "0:42"; nil without a block off and a block on in order.
+    /// A passenger's flight comes from the stream, which has the times in the air alone: no block time is said, not an
+    /// empty one. A flight of this device's own has its engine start. (6.12.0)
+    var saysBlockTime: Bool { flight.blockMinutes != nil || flight.engineStartTime != nil || flight.engineShutdownTime != nil }
+
     var blockTime: String? { flight.blockMinutes.map(Self.formattedDuration(minutes:)) }
 
     /// The highest ground speed of the track, in whole knots. CoreLocation's -1 ("unknown") and

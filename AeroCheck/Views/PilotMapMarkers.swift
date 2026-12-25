@@ -64,7 +64,7 @@ final class PilotMapMarkers {
         syncVector(map, on: mapView)
         syncTags(map, on: mapView)
         let content = map.shownProcedures
-        let plan = map.shownPlan
+        let plan = map.features.contains(.waypointPins) ? map.shownPlan : nil
         let planned = map.shownPlannedRoute
         let revision = ReportingPointAnnotation.labelRevision
         let wanted = Self.wanted(map: map, content: content, plan: plan, planned: planned, revision: revision)

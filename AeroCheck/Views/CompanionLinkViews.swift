@@ -42,7 +42,7 @@ struct CompanionLinkBar: View {
                 Text(text(at: context.date))
                     .font(.aero(size: CockpitType.label, weight: .bold))
                     .multilineTextAlignment(.leading)
-                    .lineLimit(2)
+                    .lineLimit(3)   // German's words, beside the way out
                     .minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

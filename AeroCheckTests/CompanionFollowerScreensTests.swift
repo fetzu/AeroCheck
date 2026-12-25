@@ -254,6 +254,32 @@ final class CompanionFollowerScreensTests: XCTestCase {
         XCTAssertEqual(Set(titles).count, titles.count)
     }
 
+    /// A guest who looks, a flight flown and ended on the leader: what its screen then has. The leader lets its guests go
+    /// with the flight, so the end has to be said, or it reads as being sent away. (6.12.0, g7)
+    func testTheEndOfTheFlightReachesAGuest() async throws {
+        for (ends, name) in [(true, "ended"), (false, "abandoned")] {
+            let pair = makePair()
+            XCTAssertTrue(pair.connect())
+            let asks = try await eventually { pair.leader.pendingAuthorization?.canBeGuest == true }
+            XCTAssertTrue(asks, name)
+            XCTAssertTrue({ pair.leader.answer(.device(pair.id), .look(keep: false)); return true }(), name)
+            let onTheGround = try await eventually { pair.follower.lastReceivedData?.isFlightActive == true }
+            XCTAssertTrue(onTheGround, name)
+            pair.flight.lineUpTime = Date().addingTimeInterval(-1_800)
+            pair.flight.landingTime = Date()
+            let landed = try await eventually { pair.follower.passengerRecord.isFlown }
+            XCTAssertTrue(landed, name)
+            XCTAssertNil(pair.follower.passengerClosing, name)
+            if ends { pair.flight.endFlight() } else { pair.flight.cancelFlight() }
+            let over = try await eventually { pair.follower.lastReceivedData?.isFlightActive == false }
+            XCTAssertTrue(over, name)
+            XCTAssertEqual(pair.follower.passengerClosing != nil, ends, name)
+            XCTAssertEqual(pair.follower.lastReceivedData?.aircraftRegistration, "", "\(name): and nothing more of the flight")
+            // The pilot who has just parked is not asked about the devices the flight let go.
+            XCTAssertNil(pair.leader.pendingAuthorization, name)
+        }
+    }
+
     /// Connects, waits, is let in, is ended: each on the follower's side.
     func testAFollowerHearsTheAnswerAndTheEnd() async throws {
         let pair = makePair()

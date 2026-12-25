@@ -363,6 +363,8 @@ enum CompanionFollowerEnd: Equatable {
 protocol CompanionLeaderHost: AnyObject {
     /// The flight in progress; nil when there is none.
     var currentFlightID: UUID? { get }
+    /// The flight is in the logbook: ended, not abandoned.
+    func flightWasFlown(_ id: UUID) -> Bool
     /// The stream's content as it stands. The session adds what is each follower's own.
     func companionFlightData() -> CompanionFlightData?
     func companionPlan() -> CompanionFlightPlanSnapshot?
@@ -426,6 +428,13 @@ final class CompanionLeaderSession {
     private(set) var droppedFrames = 0
     /// In the order they connected.
     private var peers: [Peer] = []
+
+    /// The guests a flight's end let go, and until when they are told that it ended. By device: one that drops at that
+    /// moment hears it when it is back.
+    private var farewells: [CompanionFollowerKey: Date] = [:]
+    /// As long as a link is held with no flight: the link has no resend, and a guest's phone may be in a pocket when the
+    /// aircraft is parked. The next flight ends it.
+    static let farewellTime = idleLimit
 
     init(host: (any CompanionLeaderHost)? = nil, app: String?, ceiling: Int = CompanionLeaderSession.mostFollowers,
          roster: CompanionFlightRoster = CompanionFlightRoster()) {
@@ -646,7 +655,14 @@ final class CompanionLeaderSession {
     /// Follow the flight in progress. When one ends, its guests are asked about again, and the devices kept
     /// out of it may ask.
     func followFlight(now: Date = Date()) {
+        let ending = roster.flightID
+        if let current = host?.currentFlightID, current != ending { farewells = [:] }
+        let guests = Set(roster.guests.keys.map(CompanionFollowerKey.device) + peers.map(\.follower).filter(\.access.isGuest).map(\.key))
         guard roster.follow(flightID: host?.currentFlightID) else { return }
+        // Before they are let go: the first thing they hear says why.
+        if let ending, host?.flightWasFlown(ending) == true {
+            for key in guests { farewells[key] = now.addingTimeInterval(Self.farewellTime) }
+        }
         reconsider(now: now) { $0.access.isGuest }
     }
 
@@ -756,7 +772,9 @@ final class CompanionLeaderSession {
             } ?? true
             guard due else { return }
             let reason: CompanionLinkStatus.Access = peers[index].follower.version == .older ? .update : .waiting
-            send(CompanionFlightData.withheld(reason, app: app, at: now), as: .flightData, on: peers[index].transport)
+            var data = CompanionFlightData.withheld(reason, app: app, at: now)
+            if let until = farewells[peers[index].follower.key], now < until { data.link?.over = true }
+            send(data, as: .flightData, on: peers[index].transport)
             peers[index].withheldSentAt = now
             return
         }

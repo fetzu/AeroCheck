@@ -59,6 +59,10 @@ final class CompanionSessionTests: XCTestCase {
             CompanionFlightSummary(flightId: id, date: Date(), registration: "HB-TST", type: "Test", from: "LSZQ", to: nil, blockOff: nil,
                                    takeOff: nil, landing: nil, blockOn: nil, landings: 1, touchAndGoes: 0)
         }
+        func companionReview(of id: UUID, withLine: Bool) -> CompanionFlightReview? {
+            CompanionFlightReview(takeOff: nil, landing: nil, distanceMetres: 1_000, highestMetres: nil, fastestMPS: nil,
+                                  line: withLine ? CompanionFlightLine(start: Date(), step: 1, points: []) : nil)
+        }
         private(set) var performed: [String] = []
         private(set) var fixes = 0
         private(set) var ended: [(UInt64?, CompanionFollowerEnd, Int)] = []
@@ -349,6 +353,11 @@ final class CompanionSessionTests: XCTestCase {
             let keeper = connect(4, to: leader, connection: 44, at: at(22))
             XCTAssertEqual(keeper.data?.summary?.flightId, flown ? flight : nil)
             XCTAssertNil(back.data?.summary)
+            // The figures go to every guest of the flight; its line, which shows where the pilot flew, with the tick only.
+            XCTAssertEqual(back.data?.review?.distanceMetres, flown ? 1_000 : nil)
+            XCTAssertNil(back.data?.review?.line)
+            XCTAssertEqual(keeper.data?.review?.line != nil, flown)
+            XCTAssertNil(asking.data?.review)
             XCTAssertNil(asking.data?.summary)
             leader.tick(now: at(300))
             XCTAssertEqual(back.data?.link?.over, flown ? true : nil)

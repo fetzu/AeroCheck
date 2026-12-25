@@ -450,20 +450,24 @@ struct PassengerClosing: View {
                     .foregroundColor(theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("passenger.closing")
-                if record.points.count >= 2 {
-                    PassengerFlownMap(track: record.points)
+                if record.line.count >= 2 {
+                    PassengerFlownMap(track: record.line)
+                        // The whole line can come a moment after the screen: framed again.
+                        .id(record.review?.line?.path)
                         .frame(height: CockpitType.size(kneeboard: 360, phone: 210))
                         .clipShape(RoundedRectangle(cornerRadius: 18))
                         .accessibilityHidden(true)
                 }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                     if let minutes = record.minutesInTheAir { cell(L10n.Passenger.inTheAir, PassengerScreen.duration(minutes)) }
-                    // Of a flight joined on the way these would be a part's, said as the whole's.
-                    if record.isWhole {
-                        cell(L10n.Passenger.distance, distance)
-                        let highest = PassengerFigure.height(feet: record.highestMetres.map { $0 * CompanionNav.feetPerMetre }, pilotFirst: pilotUnitsFirst)
+                    // Each only of the whole flight: a part's would be said as the whole's.
+                    if let metres = record.wholeDistanceMetres { cell(L10n.Passenger.distance, distance(metres)) }
+                    if let metres = record.wholeHighestMetres {
+                        let highest = PassengerFigure.height(feet: metres * CompanionNav.feetPerMetre, pilotFirst: pilotUnitsFirst)
                         cell(L10n.Passenger.highest, "\(highest.first) \(highest.firstUnit)")
-                        let fastest = PassengerFigure.speed(metresPerSecond: record.fastestMPS, pilotFirst: pilotUnitsFirst)
+                    }
+                    if let speed = record.wholeFastestMPS {
+                        let fastest = PassengerFigure.speed(metresPerSecond: speed, pilotFirst: pilotUnitsFirst)
                         cell(L10n.Passenger.fastest, "\(fastest.first) \(fastest.firstUnit)")
                     }
                 }
@@ -514,8 +518,8 @@ struct PassengerClosing: View {
         }
     }
 
-    private var distance: String {
-        let kilometres = record.distanceMetres / 1000
+    private func distance(_ metres: Double) -> String {
+        let kilometres = metres / 1000
         return pilotUnitsFirst ? "\(PassengerFigure.grouped((kilometres / 1.852).rounded())) NM"
             : "\(PassengerFigure.grouped(kilometres.rounded())) km"
     }

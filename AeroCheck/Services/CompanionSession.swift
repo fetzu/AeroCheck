@@ -373,6 +373,8 @@ protocol CompanionLeaderHost: AnyObject {
     func flightWasFlown(_ id: UUID) -> Bool
     /// That flight as the logbook has it now, for a guest who may keep it.
     func companionSummary(of id: UUID) -> CompanionFlightSummary?
+    /// The same flight in figures, with its line for a guest who may keep it.
+    func companionReview(of id: UUID, withLine: Bool) -> CompanionFlightReview?
     /// The stream's content as it stands. The session adds what is each follower's own.
     func companionFlightData() -> CompanionFlightData?
     func companionPlan() -> CompanionFlightPlanSnapshot?
@@ -793,6 +795,7 @@ final class CompanionLeaderSession {
             var data = CompanionFlightData.withheld(reason, app: app, at: now)
             if let farewell = farewells[peers[index].follower.key], now < farewell.until {
                 data.link?.over = true
+                data.review = host?.companionReview(of: farewell.flight, withLine: farewell.keep)
                 // Read each time: the landing's aerodrome can be found a moment after END FLIGHT.
                 if farewell.keep {
                     data.link?.keep = true

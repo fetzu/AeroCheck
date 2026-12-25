@@ -70,7 +70,8 @@ final class CockpitActBandTests: XCTestCase {
 
     func testTheMapWithARouteHasMARKAndDivert() {
         XCTAssertEqual(ActBandRoles.make(page: .map, phase: .cruise, hasRoute: true),
-                       [.checkSlot, .mark, .divert(enabled: true, diverting: false), .more(withDivert: false)])
+                       [.checkSlot, .mark, .divert(enabled: true, diverting: false), .more(withDivert: true)],
+                       "in More too: its place there is learnt once (6.12.0)")
         XCTAssertEqual(ActBandRoles.make(page: .map, phase: .cruise, hasRoute: true, diverting: true)[2],
                        .divert(enabled: true, diverting: true), "amber while diverting")
         // On the ground too, as the map's bottom row had them in flight.

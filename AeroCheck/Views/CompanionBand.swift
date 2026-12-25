@@ -189,6 +189,7 @@ struct CompanionActBand: View {
         .padding(.vertical, scale == .phone ? 10 : 12)
         .background { theme.panel.ignoresSafeArea(edges: .bottom) }
         .overlay(alignment: .top) { Rectangle().fill(theme.panelStroke).frame(height: 1) }
+        .marksTheActBand()
     }
 
     private func slot(_ role: CompanionSlotRole) -> some View {
@@ -282,6 +283,8 @@ struct CompanionSlotView: View {
             CompanionDivertButton(isEnabled: enabled)
         case .more:
             CompanionMoreMenu(plan: nav.plan, flightData: flightData, isOwn: isOwn, isLost: isLost,
+                              isDivertOffered: CompanionDivertButton.isOffered(
+                                plan: companionConnectivityManager.lastFlightPlanSnapshot, currentWaypointIndex: flightData?.currentWaypointIndex),
                               deferredSummary: checklist.map {
                                   L10n.Deferred.summary(checks: $0.deferredChecks.count, items: $0.deferredItemCount)
                               },

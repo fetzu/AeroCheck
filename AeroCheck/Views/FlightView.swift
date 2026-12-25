@@ -960,6 +960,8 @@ extension FlightView {
         .modifier(CockpitRadioFollower(radio: radio))
         // OFF ROUTE on every fix, whatever page shows. (6.2, MAP's chrome)
         .modifier(CockpitMapFollower(mapState: chartState))
+        // More's panel, over the page and beside the band. (6.12.0)
+        .modifier(CockpitMoreHost())
         .environment(navState)
         .environment(radio)
         .environment(chartState)

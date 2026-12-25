@@ -195,6 +195,7 @@ struct CompanionFlightView: View {
                 if appState.deviceUse == .passenger { IAmAPilotButton(manager: companionConnectivityManager) }
             }
         }
+        .modifier(CockpitMoreHost())
         .modifier(sheets)
         .fullScreenCover(isPresented: $showsSafetyNotice) {
             DisclaimerView(mode: .gate, onBack: { showsSafetyNotice = false }) {

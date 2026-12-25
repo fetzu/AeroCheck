@@ -469,6 +469,13 @@ enum L10n {
     }
 
     // MARK: - Border crossing (v5.0.0)
+    /// More's panel in the Cockpit. (6.12.0)
+    enum CockpitMore {
+        static let sigmets = String(localized: "cockpitMore.sigmets")
+        static let none = String(localized: "cockpitMore.none")
+        static let confirmReset = String(localized: "cockpitMore.confirmReset")
+    }
+
     /// What isn't one of `BorderWords`' sentences, whose keys come from the registry's codes.
     enum Border {
         static let openOfficial = String(localized: "Official rules")
@@ -3668,10 +3675,6 @@ enum L10n {
         }
 
         // More's items for the chart, on MAP.
-        /// The SIGMETs in range, whose chip left the chart: "Hazards (2)".
-        static func hazards(_ count: Int, language: String? = nil) -> String {
-            String(format: text("mapChrome.more.hazards", "Hazards (%lld)", language), count)
-        }
         /// The whole route framed, as the off-screen route's pill did.
         static func wholeRoute(language: String? = nil) -> String {
             text("mapChrome.more.wholeRoute", "Show the whole route", language)

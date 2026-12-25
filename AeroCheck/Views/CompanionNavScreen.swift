@@ -641,16 +641,17 @@ extension CompanionMarkSlot {
     }
 }
 
-/// More: the leg timer started again after a pause, or reset to zero; the nav log. Every action is the
-/// iPad's, sent.
+/// More, in the Cockpit's panel: Divert first on the pilot's own device, what is deferred, the nav log, the leg timer started
+/// again after a pause and, apart, its reset. Every action is the other device's, sent.
 ///
-/// The leg timer is the pilot's own device's; the nav log and the deferred list are a guest's too, when they work
+/// Divert and the leg timer are the pilot's own device's; the nav log and the deferred list are a guest's too, when they work
 /// with the pilot. While the link is lost only the nav log opens. (6.12.0)
 struct CompanionMoreMenu: View {
     let plan: FlightPlan?
     let flightData: CompanionFlightData?
     var isOwn = true
     var isLost = false
+    var isDivertOffered = false
     /// "2 deferred items", and what opens their list. Nil with none, or none this follower can open.
     var deferredSummary: String? = nil
     var onShowDeferred: (() -> Void)? = nil
@@ -658,40 +659,48 @@ struct CompanionMoreMenu: View {
     @EnvironmentObject private var companionConnectivityManager: CompanionConnectivityManager
     @Environment(\.cockpitTheme) private var theme
     @State private var showNavLog = false
+    @State private var showDivert = false
 
-    var body: some View {
+    private var rows: [CockpitMoreRow] {
         let running = flightData?.chronometerStartTime != nil
         let started = running || (flightData?.chronometerElapsed ?? 0) > 0.5
-        Menu {
-            if isOwn && !isLost && plan != nil && started {
-                if !running {
-                    Button { companionConnectivityManager.sendCommand(.startChronometer) } label: {
-                        Label(L10n.Nav.startChronometer, systemImage: "play.fill")
-                    }
-                }
-                Button(role: .destructive) { companionConnectivityManager.sendCommand(.resetChronometer) } label: {
-                    Label(L10n.Nav.resetChronometer, systemImage: "arrow.counterclockwise")
-                }
-            }
-            if let onShowDeferred, let deferredSummary, !isLost {
-                Button(action: onShowDeferred) {
-                    Label(deferredSummary, systemImage: "clock.arrow.circlepath")
-                }
-            }
-            Button { showNavLog = true } label: {
-                Label(L10n.Nav.navLog, systemImage: "list.clipboard")
-            }
-            .disabled(plan == nil)
-        } label: {
-            ActNarrowLabel(icon: "ellipsis.circle", title: L10n.Nav.more, tint: theme.action)
+        var rows: [CockpitMoreRow] = []
+        if isOwn && !isLost && isDivertOffered {
+            rows.append(.init(id: "divert", title: L10n.Act.divert, icon: "arrow.triangle.turn.up.right.diamond.fill", tone: .caution) { showDivert = true })
         }
-        .accessibilityLabel(L10n.Nav.more)
-        .accessibilityIdentifier("companion.more")
-        .sheet(isPresented: $showNavLog) {
-            CompanionNavLogSheet(onClose: { showNavLog = false })
-                .environment(\.cockpitTheme, theme)
-                .preferredColorScheme(.dark)
+        if let onShowDeferred, let deferredSummary, !isLost {
+            rows.append(.init(id: "deferred", title: deferredSummary, icon: "clock.arrow.circlepath", action: onShowDeferred))
         }
+        rows.append(.init(id: "navLog", title: L10n.Nav.navLog, icon: "list.clipboard", isEnabled: plan != nil) { showNavLog = true })
+        if isOwn && !isLost && plan != nil && started {
+            if !running {
+                rows.append(.init(id: "legTimer", title: L10n.Nav.startChronometer, icon: "play.fill") {
+                    companionConnectivityManager.sendCommand(.startChronometer)
+                })
+            }
+            rows.append(.init(id: "resetLegTimer", title: L10n.Nav.resetChronometer, icon: "arrow.counterclockwise", tone: .danger,
+                              confirm: L10n.CockpitMore.confirmReset) {
+                companionConnectivityManager.sendCommand(.resetChronometer)
+            })
+        }
+        return rows
+    }
+
+    var body: some View {
+        CockpitMoreButton(identifier: "companion.more", rows: { rows })
+            .sheet(isPresented: $showNavLog) {
+                CompanionNavLogSheet(onClose: { showNavLog = false })
+                    .environment(\.cockpitTheme, theme)
+                    .preferredColorScheme(.dark)
+            }
+            // On a view of its own: two sheets on one don't both open.
+            .background {
+                Color.clear.sheet(isPresented: $showDivert) {
+                    CompanionDivertPicker(onClose: { showDivert = false })
+                        .environment(\.cockpitTheme, theme)
+                        .preferredColorScheme(.dark)
+                }
+            }
     }
 }
 

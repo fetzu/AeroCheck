@@ -57,7 +57,8 @@ struct ContentView: View {
                                                                    bottomInset: geometry.safeAreaInsets.bottom)
 
             ZStack {
-                switch appState.firstScreen(showsCompanion: showsCompanionScreen) {
+                switch appState.firstScreen(showsCompanion: showsCompanionScreen,
+                                            isJoining: companionConnectivityManager.joinedCode != nil) {
                 case .whoFlies:
                     WhoFliesView { use in withAnimation { appState.setDeviceUse(use) } }
                         .transition(.opacity)

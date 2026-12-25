@@ -190,6 +190,7 @@ struct CompanionKeepTick: View {
                         .foregroundColor(theme.textSecondary)
                 }
                 .font(.aero(size: CockpitType.label))
+                .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
@@ -203,29 +204,22 @@ struct CompanionKeepTick: View {
     }
 }
 
-/// The short way in for a passenger: one tap brings Apple's screen up, and pairing is the pilot's yes for this flight. On the
-/// ground only, as any pairing: it takes the service for itself, so the link of those who follow drops. (6.12.0)
+/// The short way in for a passenger: this flight's code, to scan. It drops nobody, so it is there in flight too. (6.12.0)
 struct CompanionLetPassengerFollow: View {
     @ObservedObject var manager: CompanionConnectivityManager
-    @State private var mayKeep = false
-    @State private var isPairing = false
+    @State private var showsCode = false
     @Environment(\.cockpitTheme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            CompanionChoiceButton(title: L10n.Companion.letPassengerFollow) {
-                manager.invitePassenger(mayKeep: mayKeep)
-                isPairing = true
-            }
-            .disabled(manager.followingCount >= manager.mostFollowers)
-            .accessibilityIdentifier("companion.letPassengerFollow")
-            CompanionKeepTick(isOn: $mayKeep)
+            CompanionChoiceButton(title: L10n.Companion.letPassengerFollow) { showsCode = true }
+                .accessibilityIdentifier("companion.letPassengerFollow")
             Text(L10n.Companion.letPassengerFollowHint)
                 .font(.aero(size: CockpitType.label))
                 .foregroundColor(theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .modifier(CompanionPairingCover(isPresented: $isPairing, manager: manager, isForAPassenger: true))
+        .fullScreenCover(isPresented: $showsCode) { PassengerCodeView(manager: manager) }
     }
 }
 
@@ -256,11 +250,10 @@ struct CompanionFollowersPage: View {
                 }
                 ForEach(rows) { row in card(row) }
                 note(L10n.Companion.whatAFollowerSees)
+                if manager.canInvitePassenger { CompanionLetPassengerFollow(manager: manager) }
                 // Pairing takes the service for itself, so the link of those who follow drops: on the ground only.
                 if manager.isWiFiAwareSupported,
                    CompanionAskRule.asksAtOnce(isFlightActive: appState.isFlightActive, phase: appState.currentPhase) {
-                    CompanionLetPassengerFollow(manager: manager)
-                    PassengerAppCode(isInCockpit: true)
                     CompanionChoiceButton(title: L10n.Companion.pairNewDevice) { isPairing = true }
                         .accessibilityIdentifier("companion.pair")
                     note(L10n.Companion.pairingDropsFollowers)

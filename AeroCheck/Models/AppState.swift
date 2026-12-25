@@ -3934,10 +3934,11 @@ class AppState {
     }
 
     /// What the app opens on.
-    func firstScreen(showsCompanion: Bool) -> FirstScreen {
+    func firstScreen(showsCompanion: Bool, isJoining: Bool = false) -> FirstScreen {
         FirstScreen.make(use: deviceUse, needsSafetyNotice: needsDisclaimerAcceptance,
                          isNew: acceptedDisclaimerVersion == 0 && !hasSeenOnboarding, hasSeenOnboarding: hasSeenOnboarding,
-                         hasSeenPassengerNotice: hasSeenPassengerNotice, showsCompanion: showsCompanion, isFlightActive: isFlightActive)
+                         hasSeenPassengerNotice: hasSeenPassengerNotice, showsCompanion: showsCompanion, isFlightActive: isFlightActive,
+                         isJoining: isJoining)
     }
 
     /// Mark onboarding finished on THIS device (the gate) and record completion in the synced settings.

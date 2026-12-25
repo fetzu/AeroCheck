@@ -423,7 +423,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     var askingCount: Int { followers.filter(\.isAsking).count }
     /// Master: how many follow, and how many can.
     var followingCount: Int { followers.filter(\.access.follows).count }
-    var mostFollowers: Int { session.ceiling }
+    var mostFollowers: Int { CompanionLeaderSession.mostFollowers }
 
     /// Master: numbers the connections taken. Its own count: `connectionGeneration` also cancels what is
     /// pending (a re-arm, a retry), which a device turned away must not do.
@@ -945,7 +945,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         updateEffectiveGPSSource()   // the state goes out as the connection opens
         guard session.open(connection: number, identity: identity,
                            transport: makeOutbox(generation: number, send: send, onClosed: onClosed)) else {
-            lifecycle(session.isFull ? "Master: turned a device away, \(session.followers.count) follow already"
+            lifecycle(session.isFull(byCode: identity?.isByCode == true) ? "Master: turned a device away, \(session.followers.count) follow already"
                                      : "Master: turned a device away, not this flight", detail: identity?.name)
             return nil
         }
@@ -1401,14 +1401,14 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         lifecycle("Master: a passenger is invited, may keep the flight: \(mayKeep)")
     }
 
-    /// Whether "Let a passenger follow" has a place in Menu: a device that leads, or an iPhone, the following side by
-    /// default, that has nothing to follow. One paired with the pilot's iPad keeps its side.
-    var canInvitePassenger: Bool { isWiFiAwareSupported && (deviceRole == .master || !hasPairedDevices) }
+    /// Whether "Let a passenger follow" has a place in Menu: on any device that runs a flight, an iPhone paired with the
+    /// pilot's iPad included, since the code changes neither its settings nor its side.
+    var canInvitePassenger: Bool { joinedCode == nil }
 
     private func leadThePassenger() {
-        guard let appState, !appState.settings.enableCompanionMode || deviceRole == .viewer else { return }
+        guard let appState, !appState.settings.enableCompanionMode || settledRole == .viewer else { return }
         appState.settings.enableCompanionMode = true
-        if deviceRole == .viewer { appState.settings.followsAnotherDevice = false }
+        if settledRole == .viewer { appState.settings.followsAnotherDevice = false }
         appState.saveSettings()
     }
 

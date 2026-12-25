@@ -408,7 +408,7 @@ final class CompanionLeaderSession {
     /// The most followers at once. The system may take fewer.
     nonisolated static let mostFollowers = 3
     /// A link up this long with no flight is let go: the radio is kept busy for nothing.
-    static let idleLimit: TimeInterval = 600
+    nonisolated static let idleLimit: TimeInterval = 600
 
     private struct Peer {
         let connection: Int
@@ -454,7 +454,7 @@ final class CompanionLeaderSession {
     }
     /// As long as a link is held with no flight: the link has no resend, and a guest's phone may be in a pocket when the
     /// aircraft is parked. The next flight ends it.
-    static let farewellTime = idleLimit
+    nonisolated static let farewellTime = idleLimit
 
     init(host: (any CompanionLeaderHost)? = nil, app: String?, ceiling: Int = CompanionLeaderSession.mostFollowers,
          roster: CompanionFlightRoster = CompanionFlightRoster()) {
@@ -471,7 +471,11 @@ final class CompanionLeaderSession {
 
     var followers: [CompanionFollower] { peers.map(\.follower) }
     var isEmpty: Bool { peers.isEmpty }
-    var isFull: Bool { peers.count >= ceiling }
+    /// `ceiling` is the paired devices', the most Wi-Fi Aware connects on this device. Those who came in by code are on another
+    /// link: they count towards the three only.
+    func isFull(byCode: Bool = false) -> Bool {
+        peers.count >= Self.mostFollowers || (!byCode && peers.filter { !$0.follower.isByCode }.count >= ceiling)
+    }
 
     func isConnected(_ connection: Int) -> Bool { index(of: connection) != nil }
     func follower(on connection: Int) -> CompanionFollower? { index(of: connection).map { peers[$0].follower } }
@@ -505,7 +509,7 @@ final class CompanionLeaderSession {
         }
         let access = standingAccess(of: deviceID)
         let isLetIn = access.follows || deviceID.map { roster.guests[$0] != nil } == true
-        if isFull {
+        if isFull(byCode: identity?.isByCode == true) {
             guard isLetIn, let waiting = longestWaiting else {
                 turnAway(transport, .full, now: now)
                 return false

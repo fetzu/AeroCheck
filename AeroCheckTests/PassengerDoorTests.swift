@@ -100,14 +100,30 @@ final class PassengerDoorTests: XCTestCase {
 
     // MARK: - The code
 
-    /// What a camera reads off the pilot's screen is the address, and nothing else.
-    func testTheCodeLeadsToThePassengersPage() throws {
-        let image = try XCTUnwrap(PassengerAppCode.image?.cgImage)
+    /// What a camera reads off the pilot's screen is this flight's code, and it leads to the passenger's page.
+    func testTheCodeOnScreenIsTheFlightsOwn() throws {
+        let code = CompanionCode.fresh()
+        let image = try XCTUnwrap(PassengerCodeView.image(of: code.url)?.cgImage)
         let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
         // On white, as it is shown: a code needs its margin.
-        let code = CIImage(cgImage: image)
-        let page = CIImage(color: .white).cropped(to: code.extent.insetBy(dx: -40, dy: -40))
-        let read = detector?.features(in: code.composited(over: page)).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
-        XCTAssertEqual(read, ["https://aerocheck.app/passenger"])
+        let onScreen = CIImage(cgImage: image)
+        let page = CIImage(color: .white).cropped(to: onScreen.extent.insetBy(dx: -40, dy: -40))
+        let read = detector?.features(in: onScreen.composited(over: page)).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+        let url = try XCTUnwrap(read?.first.flatMap(URL.init))
+        XCTAssertTrue(url.absoluteString.hasPrefix("https://aerocheck.app/passenger#"))
+        XCTAssertEqual(CompanionCode(url: url), code)
+    }
+
+    /// A pilot who scans a friend's code sees the search, and never in place of a flight, a notice or the setup.
+    func testAPilotWhoScannedACodeSeesTheSearch() {
+        func screen(accepted: Bool = true, onboarded: Bool = true, companion: Bool = false, flying: Bool = false) -> FirstScreen {
+            FirstScreen.make(use: .pilot, needsSafetyNotice: !accepted, isNew: false, hasSeenOnboarding: onboarded, hasSeenPassengerNotice: false,
+                             showsCompanion: companion, isFlightActive: flying, isJoining: true)
+        }
+        XCTAssertEqual(screen(), .joinFlight)
+        XCTAssertEqual(screen(companion: true), .companion)
+        XCTAssertEqual(screen(flying: true), .app)
+        XCTAssertEqual(screen(accepted: false), .safetyNotice)
+        XCTAssertEqual(screen(onboarded: false), .onboarding)
     }
 }

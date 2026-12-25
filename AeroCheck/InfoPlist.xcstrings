@@ -8,19 +8,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AéroCheck verwendet die Kamera, um die Checkliste Ihres Flugzeugs zu erfassen, wenn Sie sie uns senden. Die Seiten gehen erst an AéroCheck, wenn Sie die Anfrage senden."
+            "value" : "AéroCheck verwendet die Kamera, um den Code eines Piloten zu scannen, dessen Flug Sie folgen, und die Checkliste Ihres Flugzeugs, wenn Sie sie uns senden. Die Seiten gehen erst an AéroCheck, wenn Sie die Anfrage senden."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "AéroCheck uses the camera to scan your aircraft’s checklist when you send it to us. The pages go to AéroCheck only when you send the request."
+            "value" : "AéroCheck uses the camera to scan a pilot’s code when you follow their flight, and your aircraft’s checklist when you send it to us. The pages go to AéroCheck only when you send the request."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AéroCheck utilise l’appareil photo pour numériser la checklist de votre avion quand vous nous l’envoyez. Les pages ne partent vers AéroCheck que lorsque vous envoyez la demande."
+            "value" : "AéroCheck utilise l’appareil photo pour scanner le code d’un pilote dont vous suivez le vol, et pour numériser la checklist de votre avion quand vous nous l’envoyez. Les pages ne partent vers AéroCheck que lorsque vous envoyez la demande."
           }
         }
       }

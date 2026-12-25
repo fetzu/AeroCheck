@@ -2520,9 +2520,8 @@ struct FlightInfoSheet: View {
     /// one can be paired from the list. Never in a dry run, whose Companion is off (D8), nor on a device that
     /// follows another: it doesn't during its own flight. (6.4.0; its own card, 6.12.0)
     @ViewBuilder private var companionCard: some View {
-        let onTheGround = CompanionAskRule.asksAtOnce(isFlightActive: appState.isFlightActive, phase: appState.currentPhase)
         let leads = companion.deviceRole == .master
-        let invites = onTheGround && companion.canInvitePassenger
+        let invites = companion.canInvitePassenger
         if !isDryRun, invites || (leads && companion.hasPairedDevices) {
             settingsCard(title: L10n.Companion.companionMode) {
                 if leads {

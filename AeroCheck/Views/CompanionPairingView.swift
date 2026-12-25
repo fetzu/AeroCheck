@@ -1,6 +1,5 @@
 import SwiftUI
 import UIKit
-import CoreImage.CIFilterBuiltins
 #if canImport(DeviceDiscoveryUI)
 import DeviceDiscoveryUI
 #endif
@@ -251,9 +250,6 @@ struct CompanionPairingView: View {
 
             pairingPausesLinkNote
 
-            PassengerAppCode()
-                .padding(.top, 8)
-
             wifiAwareFootnote
 
             Spacer()
@@ -333,55 +329,6 @@ struct CompanionPairingView: View {
     #endif
 }
 
-/// For a friend without the app: a code their camera reads, to the page that leads to the App Store. The address is the
-/// website's, so that where it leads can change without a release. (p5 A, 6.12.0)
-struct PassengerAppCode: View {
-    static let url = URL(string: "https://aerocheck.app/passenger")!
-
-    /// Under Menu: the cockpit's sizes and colours, as wide as the page.
-    var isInCockpit = false
-    @Environment(\.cockpitTheme) private var theme
-
-    private var titleFont: Font { isInCockpit ? .aero(size: CockpitType.label, weight: .semibold) : .aero(.subheadline).weight(.semibold) }
-    private var textFont: Font { isInCockpit ? .aero(size: CockpitType.label) : .aero(.footnote) }
-    private var titleColor: Color { isInCockpit ? theme.textPrimary : .primaryText }
-    private var textColor: Color { isInCockpit ? theme.textSecondary : .secondaryText }
-
-    var body: some View {
-        HStack(spacing: 16) {
-            if let image = Self.image {
-                Image(uiImage: image)
-                    .interpolation(.none)
-                    .resizable()
-                    .frame(width: 116, height: 116)
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(L10n.Door.codeTitle).font(titleFont).foregroundColor(titleColor)
-                Text(L10n.Door.codeText).font(textFont).foregroundColor(textColor)
-                Text(verbatim: "aerocheck.app/passenger").font(textFont).foregroundColor(textColor)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(14)
-        .frame(maxWidth: isInCockpit ? .infinity : 440, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16).fill(isInCockpit ? theme.card : Color.cardBackground))
-        .padding(.horizontal, isInCockpit ? 0 : 24)
-        .accessibilityElement(children: .combine)
-    }
-
-    static let image: UIImage? = {
-        let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(url.absoluteString.utf8)
-        filter.correctionLevel = "M"
-        guard let output = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)),
-              let image = CIContext().createCGImage(output, from: output.extent) else { return nil }
-        return UIImage(cgImage: image)
-    }()
-}
-
 /// What the pairing screen needs to know of the system picker it hosts. Not observed: the cover's body must
 /// not redraw on it (see `CompanionPairingView`). (6.1.0)
 @MainActor
@@ -421,7 +368,7 @@ struct CompanionPickerButton: View, Equatable {
         } label: {
             switch look {
             case .pairing: CompanionPairingView.pairButtonLabel(icon: "magnifyingglass", title: L10n.Companion.scanForDevices)
-            case .door: DoorButtonLabel(title: L10n.Door.findDevice)
+            case .door: DoorButtonLabel(title: L10n.Door.pairInstead, isQuiet: true)
             }
         } fallback: {
             CompanionPairingView.unavailableContent

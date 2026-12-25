@@ -37,7 +37,7 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>AéroCheck uses the camera to scan your aircraft’s checklist when you send it to us. The pages go to AéroCheck only when you send the request.</string>
+	<string>AéroCheck uses the camera to scan a pilot’s code when you follow their flight, and your aircraft’s checklist when you send it to us. The pages go to AéroCheck only when you send the request.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_aerocheck-fly._tcp</string>

@@ -193,7 +193,6 @@ final class CompanionFollowersListTests: XCTestCase {
         manager.isWiFiAwareSupported = true
         appState.settings.followsAnotherDevice = true
         appState.settings.enableCompanionMode = false
-        XCTAssertFalse(manager.canInvitePassenger, "paired with the pilot's iPad, it keeps its side")
         manager.pairedDevices = []
         XCTAssertTrue(manager.canInvitePassenger)
 

@@ -1,0 +1,22 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "H2N329D9U8.com.fetzu.aerocheck"
+        ],
+        "components": [
+          {
+            "/": "/passenger*",
+            "#": "?*",
+            "comment": "The pilot's code: only an address that carries one opens the app"
+          },
+          {
+            "/": "/*/passenger*",
+            "#": "?*"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -224,6 +224,8 @@ struct CompanionFlightData: Codable {
     var proto: Int? = nil
     var app: String? = nil
     var link: CompanionLinkStatus? = nil
+    /// The flight just ended, for a guest who may keep it (`link.over`). (6.12.0)
+    var summary: CompanionFlightSummary? = nil
 
     /// What a device gets before the pilot's yes, or instead of it: every field at its default, so no
     /// position, no route, no registration and no phase, and the reason. An older build shows it as no
@@ -349,6 +351,64 @@ extension CompanionFlightData {
         proto = (try? c.decodeIfPresent(Int.self, forKey: .proto)) ?? nil
         app = CompanionProtocol.text((try? c.decodeIfPresent(String.self, forKey: .app)) ?? nil)
         link = (try? c.decodeIfPresent(CompanionLinkStatus.self, forKey: .link)) ?? nil
+        summary = (try? c.decodeIfPresent(CompanionFlightSummary.self, forKey: .summary)) ?? nil
+    }
+}
+
+/// What a guest may keep of the flight: what a logbook line needs, and no track. (t6 B, 6.12.0)
+struct CompanionFlightSummary: Codable, Equatable {
+    var flightId: UUID
+    /// When it started: the line's date where no block time is known.
+    var date: Date
+    var registration: String
+    var type: String
+    /// The aerodromes' idents, once found.
+    var from: String?
+    var to: String?
+    var blockOff: Date?
+    var takeOff: Date?
+    var landing: Date?
+    var blockOn: Date?
+    var landings: Int
+    /// Of those, the touch-and-goes.
+    var touchAndGoes: Int?
+
+    /// No flight takes off and lands more often in a day.
+    static let mostLandings = 200
+    /// No flight of a light aircraft is longer.
+    static let longest: TimeInterval = 86_400
+
+    init(flightId: UUID, date: Date, registration: String, type: String, from: String?, to: String?, blockOff: Date?,
+         takeOff: Date?, landing: Date?, blockOn: Date?, landings: Int, touchAndGoes: Int?) {
+        (self.flightId, self.date, self.registration, self.type) = (flightId, date, registration, type)
+        (self.from, self.to) = (from, to)
+        (self.blockOff, self.takeOff, self.landing, self.blockOn) = (blockOff, takeOff, landing, blockOn)
+        (self.landings, self.touchAndGoes) = (landings, touchAndGoes)
+    }
+
+    /// The peer is a trust boundary, and this one is written into a logbook: the texts are cut to length, a time a day
+    /// away from the flight's is left out, the landings are bounded.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        flightId = try c.decode(UUID.self, forKey: .flightId)
+        let date = try c.decode(Date.self, forKey: .date)
+        self.date = date
+        func text(_ key: CodingKeys) -> String? { CompanionProtocol.text((try? c.decodeIfPresent(String.self, forKey: key)) ?? nil) }
+        func time(_ key: CodingKeys) -> Date? {
+            ((try? c.decodeIfPresent(Date.self, forKey: key)) ?? nil)
+                .flatMap { abs($0.timeIntervalSince(date)) <= Self.longest ? $0 : nil }
+        }
+        registration = text(.registration) ?? ""
+        type = text(.type) ?? ""
+        from = text(.from)
+        to = text(.to)
+        blockOff = time(.blockOff)
+        takeOff = time(.takeOff)
+        landing = time(.landing)
+        blockOn = time(.blockOn)
+        let count = { (key: CodingKeys) in CompanionWireLimits.bounded((try? c.decodeIfPresent(Int.self, forKey: key)) ?? nil, in: 0...Self.mostLandings) }
+        landings = count(.landings) ?? 0
+        touchAndGoes = count(.touchAndGoes).map { [landings] in min($0, landings) }
     }
 }
 
@@ -989,6 +1049,9 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
     /// The phase list, on the pilot's own device; and this device takes `jumpToPhase` and `nextPhase`. Nil for a
     /// guest, and from a device before 6.12.0.
     let phaseList: CompanionPhaseList?
+    /// A Pro aircraft's checklist, whose words a guest reads thanks to the pilot's AéroCheck Pro: the guest's screen says
+    /// so. (t5 A, 6.12.0)
+    let shownByPro: Bool
 
     init(phaseTitle: String, phaseRawValue: Int, highlightedIndex: Int, visibleCount: Int,
          completedCount: Int, items: [CompanionChecklistItem], hiddenItemCount: Int,
@@ -998,7 +1061,7 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
          supportsMemoryConfirm: Bool = false, memoryCheckNextRawValue: Int? = nil,
          checkSlotData: Data? = nil, landedCard: CompanionLandedCard? = nil, supportsFlightCues: Bool = false,
          offersNewCircuit: Bool = false, supportsItemBoundCheck: Bool = false,
-         phaseList: CompanionPhaseList? = nil) {
+         phaseList: CompanionPhaseList? = nil, shownByPro: Bool = false) {
         self.phaseTitle = phaseTitle
         self.phaseRawValue = phaseRawValue
         self.highlightedIndex = highlightedIndex
@@ -1022,6 +1085,7 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
         self.offersNewCircuit = offersNewCircuit
         self.supportsItemBoundCheck = supportsItemBoundCheck
         self.phaseList = phaseList
+        self.shownByPro = shownByPro
     }
 
     /// Tolerant decoder: every field defaults so a field skew between independently-updated builds never
@@ -1060,5 +1124,6 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
         // Absent from an iPad before 6.11.1: the bare CHECK and DEFER. (review ST11-02)
         supportsItemBoundCheck = (try? c.decodeIfPresent(Bool.self, forKey: .supportsItemBoundCheck)) ?? false
         phaseList = (try? c.decodeIfPresent(CompanionPhaseList.self, forKey: .phaseList)) ?? nil
+        shownByPro = (try? c.decodeIfPresent(Bool.self, forKey: .shownByPro)) ?? false
     }
 }

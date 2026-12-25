@@ -769,19 +769,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Zeile für sein Flugbuch, am Ende des Flugs."
+            "value": "Eine Zeile für sein Flugbuch und ein Bild mit der Route, am Ende des Flugs."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A line for its logbook, when the flight ends."
+            "value": "A line for its logbook and a picture with the route, when the flight ends."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une ligne pour son carnet de vol, à la fin du vol."
+            "value": "Une ligne pour son carnet de vol et une image avec la route, à la fin du vol."
           }
         }
       }
@@ -1154,6 +1154,29 @@
         }
       }
     },
+    "companion.shownByPro": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checkliste der %@, gezeigt dank AéroCheck Pro des Piloten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s checklist, shown by the pilot's AéroCheck Pro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checklist de %@, affichée grâce à l'AéroCheck Pro du pilote"
+          }
+        }
+      }
+    },
     "companion.thisDevice": {
       "extractionState": "manual",
       "localizations": {
@@ -1407,6 +1430,52 @@
         }
       }
     },
+    "passenger.addToLogbook": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In mein Flugbuch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to my logbook"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter à mon carnet de vol"
+          }
+        }
+      }
+    },
+    "passenger.aircraft": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flugzeug"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aircraft"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avion"
+          }
+        }
+      }
+    },
     "passenger.altitude": {
       "extractionState": "manual",
       "localizations": {
@@ -1495,6 +1564,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "En croisière"
+          }
+        }
+      }
+    },
+    "passenger.date": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date"
           }
         }
       }
@@ -1591,6 +1683,29 @@
         }
       }
     },
+    "passenger.fromTo": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von, nach"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From, to"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De, à"
+          }
+        }
+      }
+    },
     "passenger.getTheMap": {
       "extractionState": "manual",
       "localizations": {
@@ -1679,6 +1794,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "En vol"
+          }
+        }
+      }
+    },
+    "passenger.inTheLogbook": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Ihrem Flugbuch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In your logbook"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans votre carnet de vol"
+          }
+        }
+      }
+    },
+    "passenger.keepFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Flug konnte auf diesem Gerät nicht gespeichert werden. Bitte versuchen Sie es erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flight couldn't be saved on this device. Please try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le vol n'a pas pu être enregistré sur cet appareil. Veuillez réessayer."
+          }
+        }
+      }
+    },
+    "passenger.keepHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn Sie als Pilot mitgeflogen sind: die Zeiten und die Landungen, ohne Track."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you flew along as a pilot: the times and the landings, no track."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si vous avez volé comme pilote : les temps et les atterrissages, sans la trace."
           }
         }
       }
@@ -1794,6 +1978,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Atterrissage. Un peu de silence, merci."
+          }
+        }
+      }
+    },
+    "passenger.landings": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landings"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atterrissages"
           }
         }
       }
@@ -2281,6 +2488,29 @@
         }
       }
     },
+    "passenger.timesAreUTC": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeiten in UTC."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Times are UTC."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heures en UTC."
+          }
+        }
+      }
+    },
     "passenger.toGo": {
       "extractionState": "manual",
       "localizations": {
@@ -2300,6 +2530,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "restantes"
+          }
+        }
+      }
+    },
+    "passenger.yourRole": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was war Ihre Funktion auf diesem Flug?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What were you on this flight?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelle était votre fonction sur ce vol ?"
           }
         }
       }

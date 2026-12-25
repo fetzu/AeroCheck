@@ -262,7 +262,7 @@ final class CompanionFollowerScreensTests: XCTestCase {
             XCTAssertTrue(pair.connect())
             let asks = try await eventually { pair.leader.pendingAuthorization?.canBeGuest == true }
             XCTAssertTrue(asks, name)
-            XCTAssertTrue({ pair.leader.answer(.device(pair.id), .look(keep: false)); return true }(), name)
+            XCTAssertTrue({ pair.leader.answer(.device(pair.id), .look(keep: ends)); return true }(), name)
             let onTheGround = try await eventually { pair.follower.lastReceivedData?.isFlightActive == true }
             XCTAssertTrue(onTheGround, name)
             pair.flight.lineUpTime = Date().addingTimeInterval(-1_800)
@@ -274,10 +274,30 @@ final class CompanionFollowerScreensTests: XCTestCase {
             let over = try await eventually { pair.follower.lastReceivedData?.isFlightActive == false }
             XCTAssertTrue(over, name)
             XCTAssertEqual(pair.follower.passengerClosing != nil, ends, name)
+            if ends {
+                // The line, as the logbook has it: the aircraft, and the landing.
+                let summary = try XCTUnwrap(pair.follower.passengerClosing?.summary)
+                XCTAssertEqual(summary, CompanionFlightSummary(flight: try XCTUnwrap(pair.flight.flights.first)))
+                XCTAssertNotNil(summary.landing)
+                XCTAssertTrue(pair.ownState.keepFollowedFlight(summary, as: .coPilot, pilotInCommand: "A. Pilot"))
+                XCTAssertEqual(pair.ownState.flights.count, 1)
+            }
             XCTAssertEqual(pair.follower.lastReceivedData?.aircraftRegistration, "", "\(name): and nothing more of the flight")
             // The pilot who has just parked is not asked about the devices the flight let go.
             XCTAssertNil(pair.leader.pendingAuthorization, name)
         }
+    }
+
+    /// With no route to name it, the aircraft is the flight's own: a follower read "---".
+    func testAFlightWithoutARouteStillNamesItsAircraft() async throws {
+        let pair = makePair()
+        let registration = try XCTUnwrap(pair.flight.currentFlight?.aircraftRegistration)
+        XCTAssertFalse(registration.isEmpty)
+        pair.connect()
+        _ = try await eventually { pair.leader.followers.first?.version == .current }
+        pair.leader.answer(.device(7), .look(keep: false))
+        let named = try await eventually { pair.follower.lastReceivedData?.aircraftRegistration == registration }
+        XCTAssertTrue(named)
     }
 
     /// Connects, waits, is let in, is ended: each on the follower's side.

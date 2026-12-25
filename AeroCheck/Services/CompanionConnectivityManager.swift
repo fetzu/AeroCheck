@@ -260,6 +260,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     private(set) var passengerRecord = PassengerRecord()
     /// The record is a guest's who looks: one who works has the pilot's pages.
     private var passengerLooks = false
+    /// The flight whose closing screen was closed last.
+    private var closedFlight: UUID?
     /// The flight just flown, shown to a passenger until it is closed.
     @Published private(set) var passengerClosing: PassengerRecord?
     /// The master's current checklist (phase + items + highlight), mirrored to the viewer so the iPhone
@@ -1998,19 +2000,36 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         } else {
             // The guests are let go with the flight: told that it ended, or it was abandoned, or this device was sent
             // away, and then nothing of it stays.
-            if flightData.link?.over == true { closePassengerRecord() }
+            if flightData.link?.over == true { flightEnded(summary: flightData.summary) }
             if passengerRecord != PassengerRecord() { passengerRecord = PassengerRecord() }
         }
     }
 
-    /// The closing screen, for a flight that landed. An abandoned one has nothing to show.
+    /// Viewer: the leader says that the flight ended, again and again. The first time opens the closing screen; the
+    /// next ones only bring what was missing, and nothing comes back once it was closed.
+    private func flightEnded(summary: CompanionFlightSummary?) {
+        if let summary {
+            guard summary.flightId != closedFlight else { return }
+            if passengerClosing != nil {
+                if passengerClosing?.summary != summary { passengerClosing?.summary = summary }
+                return
+            }
+            passengerRecord.summary = summary
+        }
+        passengerRecord.hasEnded = true
+        closePassengerRecord()
+    }
+
+    /// The closing screen: a passenger's once the flight has landed, and any guest's who may keep it, the one who worked
+    /// or came back late included. An abandoned flight has nothing to show.
     private func closePassengerRecord() {
-        guard passengerRecord.isFlown, passengerLooks else { return }
+        guard passengerRecord.summary != nil || (passengerRecord.isFlown && passengerLooks) else { return }
         passengerClosing = passengerRecord
     }
 
     /// Viewer: the closing screen, closed.
     func dismissPassengerClosing() {
+        closedFlight = passengerClosing?.summary?.flightId ?? closedFlight
         passengerClosing = nil
         if lastReceivedData?.isFlightActive != true || connectionState == .disconnected { passengerRecord = PassengerRecord() }
     }
@@ -2236,7 +2255,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
 
     /// The snapshot itself, apart from the connection, so the SA-26 redaction can be tested against a
     /// real checklist.
-    static func checklistSnapshot(of appState: AppState, mayStreamItemText: Bool) -> CompanionChecklistSnapshot {
+    static func checklistSnapshot(of appState: AppState, mayStreamItemText: Bool,
+                                  shownByPro: Bool = false) -> CompanionChecklistSnapshot {
         let phase = appState.currentPhase
         // Effective learning mode includes a hold-to-reveal, so revealing on either device streams the
         // hidden items to the viewer (and vice-versa). (companion v2 — hidden-content parity)
@@ -2312,8 +2332,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
             phaseList: CompanionPhaseList(
                 statuses: ChecklistPhase.allCases.map { appState.getPhaseStatus($0).rawValue },
                 undone: appState.phasesToCheck.map(\.rawValue),
-                leavingUntouched: appState.checkIsUntouched(phase), asks: appState.settings.stepByStepHighlighting)
-        )
+                leavingUntouched: appState.checkIsUntouched(phase), asks: appState.settings.stepByStepHighlighting),
+            shownByPro: shownByPro)
     }
 
 
@@ -2356,8 +2376,11 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
             currentWaypointIndex: flightPlanManager.activeFlightPlan?.currentWaypointIndex ?? 0,
             chronometerStartTime: flightPlanManager.activeFlightPlan?.chronometerStartTime,
             chronometerElapsed: flightPlanManager.chronometerElapsed,
-            aircraftRegistration: flightPlanManager.activeFlightPlan?.aircraftRegistration ?? "",
-            aircraftType: flightPlanManager.activeFlightPlan?.aircraftModelName ?? "",
+            // The route's aircraft, or the flight's own: with no route a follower read "---".
+            aircraftRegistration: [flightPlanManager.activeFlightPlan?.aircraftRegistration, appState.currentFlight?.aircraftRegistration]
+                .compactMap { $0 }.first { !$0.isEmpty } ?? "",
+            aircraftType: [flightPlanManager.activeFlightPlan?.aircraftModelName, appState.currentFlight?.aircraftType]
+                .compactMap { $0 }.first { !$0.isEmpty } ?? "",
             timestamp: Date(),
             // The Cockpit's NOW and NEXT, the phone's NOW line. (6.2.0)
             nowFrequency: cockpitRadio?.now.map(CompanionFrequency.init),
@@ -2546,6 +2569,10 @@ extension CompanionConnectivityManager: CompanionLeaderHost {
 
     func flightWasFlown(_ id: UUID) -> Bool { appState?.flights.contains { $0.id == id } ?? false }
 
+    func companionSummary(of id: UUID) -> CompanionFlightSummary? {
+        appState?.flights.first { $0.id == id }.map(CompanionFlightSummary.init(flight:))
+    }
+
     func companionFlightData() -> CompanionFlightData? {
         guard let appState, let locationManager, let flightPlanManager else { return nil }
         return createCompanionFlightData(appState: appState, locationManager: locationManager,
@@ -2561,7 +2588,9 @@ extension CompanionConnectivityManager: CompanionLeaderHost {
         let mayStream = CompanionTextRule.streams(to: access, leaderIsEntitled: entitlementProvider?() ?? false,
                                                   isPremium: appState.activeAircraftIsPremium,
                                                   isFlightActive: appState.isFlightActive)
-        return Self.checklistSnapshot(of: appState, mayStreamItemText: mayStream)
+        return Self.checklistSnapshot(
+            of: appState, mayStreamItemText: mayStream,
+            shownByPro: CompanionTextRule.saysWhosePro(to: access, isPremium: appState.activeAircraftIsPremium, streams: mayStream))
     }
 
     func isOwnDevice(_ deviceID: UInt64) -> Bool { alwaysAllowedDevices.contains(deviceID) }

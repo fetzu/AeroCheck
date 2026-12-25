@@ -627,6 +627,14 @@ struct CompanionFlightView: View {
                             companionConnectivityManager.sendCommand(Self.checkCommand(for: cl))
                         }
                     }
+                    if cl.shownByPro {
+                        Text(L10n.Companion.shownByPro(flightData?.aircraftRegistration ?? ""))
+                            .font(.aero(size: CockpitType.label)).foregroundColor(theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 14).padding(.vertical, 6)
+                            .accessibilityIdentifier("companion.shownByPro")
+                    }
                 }
             } else {
                 VStack(spacing: 8) {

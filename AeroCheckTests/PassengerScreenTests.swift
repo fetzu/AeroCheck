@@ -270,6 +270,98 @@ final class PassengerScreenTests: XCTestCase {
         XCTAssertEqual(record.points.count, before + 1)
     }
 
+    // MARK: - The logbook line (t6)
+
+    private func summary(landings: Int = 3, touchAndGoes: Int? = 2) -> CompanionFlightSummary {
+        CompanionFlightSummary(flightId: UUID(uuidString: "6F2B1C4E-0D1A-4B7C-9E55-0123456789AB")!, date: t0, registration: "HB-TST", type: "Test",
+                               from: "LSZQ", to: "LSZB", blockOff: t0, takeOff: t0.addingTimeInterval(600),
+                               landing: t0.addingTimeInterval(2_400), blockOn: t0.addingTimeInterval(2_700), landings: landings,
+                               touchAndGoes: touchAndGoes)
+    }
+
+    /// The guest's line is the pilot's: the same places, times, minutes and landings.
+    func testTheKeptLineReadsAsThePilots() throws {
+        var pilots = Flight(aircraftRegistration: "HB-TST", aircraftType: "Test", startTime: t0, stopTime: t0.addingTimeInterval(2_760),
+                            lineUpTime: t0.addingTimeInterval(660), landingTime: t0.addingTimeInterval(2_400))
+        (pilots.blockOffTime, pilots.blockOnTime) = (t0.addingTimeInterval(30), t0.addingTimeInterval(2_710))
+        (pilots.departureAirportIdent, pilots.arrivalAirportIdent) = ("LSZQ", "LSZB")
+        (pilots.touchAndGoCount, pilots.fullStopCount) = (2, 1)
+        pilots.gpsTrack = [GPSPoint(latitude: 47, longitude: 7, altitude: 500), GPSPoint(latitude: 47.1, longitude: 7, altitude: 600)]
+
+        let sent = try JSONDecoder().decode(CompanionFlightSummary.self, from: JSONEncoder().encode(CompanionFlightSummary(flight: pilots)))
+        let kept = sent.keptFlight(as: .instructor, pilotInCommand: "")
+        var mine = LogbookLineBuilder.build(flight: kept, overrides: kept.logbook)
+        let theirs = LogbookLineBuilder.build(flight: pilots)
+        XCTAssertEqual(mine.function, .instructor)
+        (mine.function, mine.functionLabel) = (theirs.function, theirs.functionLabel)
+        XCTAssertEqual(mine, theirs)
+        XCTAssertEqual(kept.flightMinutes, pilots.flightMinutes)
+        XCTAssertTrue(kept.gpsTrack.isEmpty, "no track")
+        XCTAssertNotEqual(kept.id, pilots.id, "on one iCloud account the two would merge")
+        XCTAssertEqual(kept.id, sent.keptFlight(as: .pic, pilotInCommand: "").id)
+    }
+
+    /// A second pilot's line names who was in command. Without the name it would name them.
+    func testTheLineNamesWhoWasInCommand() {
+        for role in LogbookFunction.allCases {
+            let kept = summary().keptFlight(as: role, pilotInCommand: " A. Pilot ")
+            let line = LogbookLineBuilder.build(flight: kept, overrides: kept.logbook, defaultPilotName: "Me")
+            XCTAssertEqual(line.function, role)
+            XCTAssertEqual(line.picName, role.namesAnotherPilot ? "A. Pilot" : "Me", "\(role)")
+        }
+    }
+
+    func testAFlightIsKeptOnceAndStays() async throws {
+        let datastore = makeTestDatastore()
+        let state = makeTestAppState(datastore: datastore)
+        XCTAssertFalse(state.hasKept(summary()))
+        XCTAssertTrue(state.keepFollowedFlight(summary(), as: .coPilot, pilotInCommand: "A. Pilot"))
+        XCTAssertTrue(state.keepFollowedFlight(summary(), as: .pic, pilotInCommand: ""), "there already")
+        XCTAssertEqual(state.flights.map(\.logbook?.function), [.coPilot])
+        let again = makeTestAppState(datastore: datastore)
+        for _ in 0..<150 where !again.hasKept(summary()) { try await Task.sleep(for: .milliseconds(20)) }   // the logbook loads on its own
+        XCTAssertTrue(again.hasKept(summary()), "on disk")
+    }
+
+    /// Another device's words go into a logbook: bounded, and a broken one keeps nothing.
+    func testAKeptLineTakesNothingImplausible() throws {
+        var wild = summary(landings: 1_000_000, touchAndGoes: 999)
+        wild.registration = String(repeating: "X", count: 5_000)
+        wild.blockOn = t0.addingTimeInterval(9_000_000)
+        let read = try JSONDecoder().decode(CompanionFlightSummary.self, from: JSONEncoder().encode(wild))
+        XCTAssertEqual(read.landings, 0)
+        XCTAssertEqual(read.registration.count, CompanionProtocol.maxTextLength)
+        XCTAssertNil(read.blockOn)
+        XCTAssertEqual(read.blockOff, t0)
+        var data = data()
+        data.summary = summary()
+        XCTAssertEqual(try JSONDecoder().decode(CompanionFlightData.self, from: JSONEncoder().encode(data)).summary, summary())
+        let broken = Data(#"{"isFlightActive":true,"summary":{"flightId":"no"}}"#.utf8)
+        let kept = try JSONDecoder().decode(CompanionFlightData.self, from: broken)
+        XCTAssertNil(kept.summary)
+        XCTAssertTrue(kept.isFlightActive, "the rest is still read")
+    }
+
+    /// The line reaches a guest who worked and one who came back late, is completed by the next message, and doesn't
+    /// come back once closed.
+    func testTheLineIsOfferedToEveryGuestWhoMayKeepIt() throws {
+        for access in [CompanionLinkStatus.Access.look, .work, .waiting] {
+            let (follower, send) = follower()
+            if access != .waiting { try fly(send, access: access) }
+            var end = theEnd
+            end.summary = summary()
+            end.summary?.to = nil
+            try send(end)
+            XCTAssertEqual(follower.passengerClosing?.summary?.from, "LSZQ", "\(access)")
+            end.summary = summary()
+            try send(end)
+            XCTAssertEqual(follower.passengerClosing?.destination, "LSZB", "\(access): the aerodrome found meanwhile")
+            follower.dismissPassengerClosing()
+            try send(end)
+            XCTAssertNil(follower.passengerClosing, "\(access): closed is closed")
+        }
+    }
+
     // MARK: - Over the link
 
     private func follower() -> (CompanionConnectivityManager, (CompanionFlightData) throws -> Void) {
@@ -321,10 +413,20 @@ final class PassengerScreenTests: XCTestCase {
         XCTAssertNil(follower.passengerClosing, "this device left")
     }
 
-    func testNoClosingScreenWithoutALandingNorForAnyoneElse() throws {
-        for (access, landing) in [(CompanionLinkStatus.Access.look, nil), (.own, 1_800), (.work, 1_800)] as [(CompanionLinkStatus.Access, TimeInterval?)] {
+    /// Ended with the landing never noticed: it was flown all the same, with no time in the air to say.
+    func testAnEndedFlightWithoutALandingIsClosedToo() throws {
+        let (follower, send) = follower()
+        try fly(send, landing: nil)
+        try send(theEnd)
+        XCTAssertNotNil(follower.passengerClosing)
+        XCTAssertNil(follower.passengerClosing?.minutesInTheAir)
+        XCTAssertEqual(follower.passengerClosing?.offersPicture, false)
+    }
+
+    func testNoClosingScreenForAnAbandonedFlightNorForAnyoneElse() throws {
+        for access in [CompanionLinkStatus.Access.own, .work] {
             let (follower, send) = follower()
-            try fly(send, access: access, landing: landing)
+            try fly(send, access: access)
             try send(theEnd)
             XCTAssertNil(follower.passengerClosing, "\(access)")
         }

@@ -496,10 +496,16 @@ final class CompanionServiceContractTests: XCTestCase {
         XCTAssertTrue(appState.isFlightActive)
         for access: CompanionLinkStatus.Access in [.own, .work, .look] { XCTAssertEqual(words(access), all) }
         XCTAssertEqual(words(.waiting), [])
+        // A guest's screen says whose Pro shows them. (t5 A)
+        func saysPro(_ access: CompanionLinkStatus.Access) -> Bool? {
+            manager.companionChecklist(for: access)?.limited(to: access).shownByPro
+        }
+        XCTAssertEqual([.look, .work, .own, .waiting].map(saysPro), [true, true, false, false])
 
         manager.entitlementProvider = { false }
         for access: CompanionLinkStatus.Access in [.own, .work, .look] {
             XCTAssertEqual(words(access), [], "without a subscription here, no Pro words to anyone")
+            XCTAssertEqual(saysPro(access), false, "nothing shown, nothing claimed")
         }
         appState.cancelFlight()
 

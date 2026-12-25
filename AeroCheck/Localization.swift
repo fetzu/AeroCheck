@@ -897,6 +897,20 @@ enum L10n {
         static let envelopeHint = String(localized: "Corners of the AFM envelope, in order around it")
     }
 
+    /// A flight left open, which the device rests with. (6.12.0)
+    enum OpenFlight {
+        static func reminderTitle(_ aircraft: String) -> String {
+            String(format: String(localized: "openFlight.reminder.title"), aircraft)
+        }
+        static let reminderBody = String(localized: "openFlight.reminder.body")
+        static func card(_ reason: FlightRest.Reason, time: String) -> String {
+            switch reason {
+            case .engineStopped: return String(format: String(localized: "openFlight.card.engineStopped"), time)
+            case .landed: return String(format: String(localized: "openFlight.card.landed"), time)
+            }
+        }
+    }
+
     // MARK: - Flight Thread (v5.0.0)
     // Literal-keyed strings: English renders immediately; FR translations are added in the
     // localization pass (xcstrings), like the other newer UI strings in this file.

@@ -33,12 +33,13 @@ struct FlightLiveActivity: Widget {
                         if context.isStale {
                             notRecording.font(.subheadline.weight(.bold))
                         } else {
-                            Text(context.state.phaseName)
+                            Text(context.state.restText ?? context.state.phaseName)
                                 .font(.subheadline.weight(.bold))
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.7)
                         }
                         Spacer()
-                        if let waypoint = context.state.nextWaypointName {
+                        if context.state.restText == nil, let waypoint = context.state.nextWaypointName {
                             nextWaypoint(waypoint)
                                 .font(.caption2)
                         }
@@ -73,13 +74,14 @@ struct FlightLiveActivity: Widget {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.7))
                     .lineLimit(1)
-                Text(context.state.phaseName)
+                Text(context.state.restText ?? context.state.phaseName)
                     .font(.headline.weight(.bold))
                     .foregroundStyle(.white.opacity(context.isStale ? 0.5 : 1))
-                    .lineLimit(1)
+                    .lineLimit(context.state.restText == nil ? 1 : 2)
+                    .minimumScaleFactor(0.8)
                 if context.isStale {
                     notRecording.font(.caption.weight(.semibold))
-                } else if let waypoint = context.state.nextWaypointName {
+                } else if context.state.restText == nil, let waypoint = context.state.nextWaypointName {
                     nextWaypoint(waypoint)
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.7))
@@ -129,6 +131,11 @@ struct FlightLiveActivity: Widget {
             Text("--:--")
                 .font(font)
                 .foregroundStyle(Self.caution)
+        } else if let start = context.state.startTime, let stopped = context.state.clockStoppedAt, stopped > start {
+            // The flight is left open: what it had when the engine stopped, or at the landing. (6.12.0)
+            Text(timerInterval: start...stopped, pauseTime: stopped, countsDown: false)
+                .font(font)
+                .multilineTextAlignment(.trailing)
         } else if let start = context.state.startTime {
             Text(timerInterval: start...Date(timeIntervalSinceNow: 24 * 60 * 60), countsDown: false)
                 .font(font)

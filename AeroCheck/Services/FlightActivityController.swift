@@ -80,7 +80,8 @@ final class FlightActivityController {
 
     private func content(_ state: FlightActivityAttributes.ContentState)
         -> ActivityContent<FlightActivityAttributes.ContentState> {
-        ActivityContent(state: state, staleDate: Date().addingTimeInterval(Self.staleAfter))
+        // At rest nothing is recorded and nothing updates: what it says stays true. (6.12.0)
+        ActivityContent(state: state, staleDate: state.restText == nil ? Date().addingTimeInterval(Self.staleAfter) : nil)
     }
 
     private static func isLive(_ state: ActivityState) -> Bool {
@@ -127,13 +128,16 @@ final class FlightActivityController {
         }
         reconcile(for: flight.id)
 
+        let rest = appState.isResting ? appState.rest?.reason : nil
         let state = FlightActivityAttributes.ContentState(
             phaseName: appState.currentPhase.title,
             startTime: appState.engineStartTime ?? flight.startTime,
             nextWaypointName: nextWaypointProvider?(),
             touchAndGoCount: flight.touchAndGoCount,
             fullStopCount: flight.fullStopCount,
-            isCircuitMode: appState.isCircuitMode
+            isCircuitMode: appState.isCircuitMode,
+            restText: rest.map { L10n.OpenFlight.card($0, time: appState.formatTime($0.time)) },
+            clockStoppedAt: rest?.time
         )
 
         if let activity {

@@ -126,7 +126,8 @@ final class DryRunWorldTests: XCTestCase {
                 "CompanionConnectivityManager.shared": (1, "the app's manager; the world has an inert one"),
                 "EETCalibrationStore.shared": (3, "the app's store, following the app's AppState only"),
                 "FlightActivityController.shared": (2, "the app's Live Activity; the world's AppState has none"),
-                "NotificationService.shared": (10, "the app's handlers: a reminder tapped waits for the dry run's end, banners are held as in flight"),
+                "UserDefaults.standard": (1, "the reminder of a flight left open: the app's own flight only, a dry run never rests"),
+                "NotificationService.shared": (12, "the app's handlers: a reminder tapped waits for the dry run's end, banners are held as in flight"),
                 "WatchConnectivityManager.shared": (1, "the app's Watch, fed by the app's AppState only"),
             ],
             "Models/AppState.swift": [

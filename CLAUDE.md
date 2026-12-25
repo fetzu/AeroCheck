@@ -69,6 +69,7 @@ Classic Xcode groups, not synchronized folders: a new source file needs four `pr
 - iCloud (`SyncManager`, CKSyncEngine) validates inbound records and MERGES them (newer `modifiedAt` for metadata, the richer side for tracks and landings).
 - What the app opens on is `FirstScreen.make` (pure): a new install asks "I'm a pilot" or "I'm a passenger" (`AppState.deviceUse`, device-local), the pilot's safety notice stands before everything a pilot does, and a passenger, who has a short notice of their own, never flies or works along without it (`CompanionFlightView.shownAccess`). `aerocheck.app/passenger` is in released apps' QR code: never move it.
 - `FlightLauncher` is the one flight-start sequence (buttons, widget, deep link): never start a flight around it.
+- A flight left open lets the device rest (`FlightRestRule`, `FlightRestKeeper`, 6.12.0): the screen may lock, the GPS keeps a coarse watch that records nothing, the followers are told goodbye. The flight stays open with its times. A touch, a phase change or the aircraft moving wakes it. Without the ENGINE SHUTDOWN tap it needs a fresh fix that says the aircraft stands: a landing followed by silence may be a take-off nobody saw.
 - In flight the checklist is the flight's own aircraft (`AppState.flightAircraft`, taken at START FLIGHT), never the selection, which iCloud can change mid-flight: read `activeChecklist` / `activeAircraftIsPremium`.
 - `learningMode == true` shows every check (default since 6.0); the Settings switch is its inverse, "Hide memory items" / "Masquer les éléments mémoire" ("Memory test" until 6.4.0).
 - `AirportType.fixedWing` keeps heliports, seaplane bases, balloonports and closed fields out of planning; the nav map's airport layer has its own list.
@@ -124,7 +125,7 @@ Community sources, credited in About › Data sources, never presented as offici
 The thread carries the admin around a flight (PLAN, PREPARE, CLOSE); FLY, the 16-phase flight, stays untouched.
 - A thread is OPTIONAL and stays so: a flight without one starts and ends as it always did. END FLIGHT resolves it (`threadToCloseOut(…)`) BEFORE `deactivateFlightPlan()`; `nil` means nothing below runs, and `FlightLauncher`'s guards never depend on one.
 - `ThreadTaskEngine` is pure. A task stores a key, never words (`ThreadTaskPresentation`), and `ThreadTaskKey`'s raw value is persisted: add a case, never rename one.
-- The close-flight-plan reminder is the one that matters (Zurich RCC alerts 30 min after the ETA): only when "flight plan filed" was ticked, red, no auto-dismiss. `NotificationService` sends it and a T−24 h nudge, plus one notice per aircraft request sent from the app, when the app reads it live (6.3.0; read on foreground, no background work); nothing else.
+- The close-flight-plan reminder is the one that matters (Zurich RCC alerts 30 min after the ETA): only when "flight plan filed" was ticked, red, no auto-dismiss. `NotificationService` sends it and a T−24 h nudge, plus one notice per aircraft request sent from the app, when the app reads it live (6.3.0; read on foreground, no background work), and one per flight left open (6.12.0); nothing else.
 - Reminders and links, never integrations: skybriefing and DABS are opened, then ticked.
 - `FlightThreadManager` takes `defaults:` (the test host shares the app's bundle id).
 

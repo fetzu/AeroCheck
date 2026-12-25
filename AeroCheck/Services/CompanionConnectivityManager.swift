@@ -681,6 +681,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
             AppLog.companion.publicLine("Master: listener held, pairing in progress")
             return
         }
+        guard !isResting else { return }
         let previous = listenerTask
         stopListening()
 
@@ -1165,6 +1166,29 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         }
     }
 
+    // MARK: - At rest with a flight left open (6.12.0)
+
+    private(set) var isResting = false
+
+    /// The followers are told goodbye and nothing listens. Who may follow, and the flight's code, are kept for `wake()`.
+    func rest() {
+        guard !isResting, currentRole != .viewer else { return }
+        isResting = true
+        codeListener?.stop()
+        codeListener = nil
+        if currentRole == .master {
+            lifecycle("Master: at rest, the flight is left open")
+            endSession()
+        }
+    }
+
+    func wake() {
+        guard isResting else { return }
+        isResting = false
+        startCodeListener()
+        autoConnectIfReady()
+    }
+
     // MARK: - A passenger by code (6.12.0)
 
     private static let flightCodeKey = "companionFlightCode", joinedCodeKey = "companionJoinedCode"
@@ -1200,7 +1224,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     }
 
     private func startCodeListener() {
-        guard usesWiFiAware, let code = flightCode?.code, codeListener?.code != code else { return }
+        guard usesWiFiAware, !isResting, let code = flightCode?.code, codeListener?.code != code else { return }
         codeListener?.stop()
         let listener = CompanionCodeListener(code: code)
         listener.onEvent = { [weak self] in self?.lifecycle("Master: \($0)") }

@@ -976,6 +976,12 @@ class AppState {
     var isFlightActive: Bool = false
     var currentFlight: Flight?
 
+    /// The device rests with this flight left open (`FlightRestKeeper`). Never written to disk: a launch wakes it. (6.12.0)
+    var rest: FlightRest? {
+        didSet { if rest != oldValue { liveActivity?.sync(from: self) } }
+    }
+    var isResting: Bool { isFlightActive && rest != nil && rest?.flightId == currentFlight?.id }
+
     /// What the flight says is due, and what it has passed with the check still open, this leg: set by
     /// the detector's cues (`noteFlightCue`), read by the check slot and the phase bar. (6.1, cues from
     /// the flight)

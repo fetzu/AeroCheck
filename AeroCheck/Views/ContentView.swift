@@ -889,7 +889,7 @@ private extension ContentView {
         ScreenAwakeRule.keepsAwake(isFlightActive: appState.isFlightActive,
                                    companionRole: companionConnectivityManager.currentRole,
                                    companionState: companionConnectivityManager.connectionState,
-                                   isDryRunning: dryRuns.isRunning)
+                                   isDryRunning: dryRuns.isRunning, isResting: appState.isResting)
     }
 }
 
@@ -897,11 +897,12 @@ private extension ContentView {
 /// lock mid-approach and one on the desk should (v6.0 · P7). And on a Companion iPhone while it shows the
 /// iPad's flight (`.connected`, or `.reconnecting` within the grace after a drop): it runs no flight of
 /// its own, so it locked after its auto-lock delay, was suspended, and the link went with it. (6.2.0)
-/// And during a dry run, flown as a flight is. (6.4.0)
+/// And during a dry run, flown as a flight is. (6.4.0) Not with a flight left open, once the device rests. (6.12.0)
 enum ScreenAwakeRule {
     static func keepsAwake(isFlightActive: Bool, companionRole: CompanionRole,
-                           companionState: CompanionConnectionState, isDryRunning: Bool = false) -> Bool {
-        if isFlightActive || isDryRunning { return true }
+                           companionState: CompanionConnectionState, isDryRunning: Bool = false,
+                           isResting: Bool = false) -> Bool {
+        if (isFlightActive && !isResting) || isDryRunning { return true }
         return companionRole == .viewer && (companionState == .connected || companionState == .reconnecting)
     }
 }

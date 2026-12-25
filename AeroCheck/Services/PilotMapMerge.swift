@@ -279,6 +279,13 @@ enum Proto {
             return Data(data[offset..<offset + length])
         }
 
+        /// Eight bytes, the lowest first: a double.
+        mutating func fixed64() throws -> UInt64 {
+            let start = offset
+            try advance(8)
+            return data[start..<offset].reversed().reduce(0) { $0 << 8 | UInt64($1) }
+        }
+
         mutating func skip(_ wire: Int) throws {
             switch wire {
             case 0: _ = try varint()

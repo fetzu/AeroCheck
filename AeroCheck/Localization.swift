@@ -4418,6 +4418,63 @@ enum L10n {
         static let icaoFlightPlanCopied = String(localized: "nav.icaoFlightPlanCopied")
     }
 
+    // MARK: - A passenger's screen (6.12.0)
+
+    enum Passenger {
+        static let pilotView = String(localized: "passenger.pilotView")
+        static let passengerView = String(localized: "passenger.passengerView")
+        static let takeOffSoon = String(localized: "passenger.takeOffSoon")
+        static let plannedFlight = String(localized: "passenger.plannedFlight")
+        static let onTheGround = String(localized: "passenger.onTheGround")
+        static let toGo = String(localized: "passenger.toGo")
+        static let sinceTakeOff = String(localized: "passenger.sinceTakeOff")
+        static let altitude = String(localized: "passenger.altitude")
+        static let aboveGround = String(localized: "passenger.aboveGround")
+        static let speed = String(localized: "passenger.speed")
+        static let swapUnits = String(localized: "passenger.swapUnits")
+        static let backToAircraft = String(localized: "passenger.backToAircraft")
+        static let mapReady = String(localized: "passenger.mapReady")
+        static let mapFailed = String(localized: "passenger.mapFailed")
+        static let landedTitle = String(localized: "passenger.landedTitle")
+        static let inTheAir = String(localized: "passenger.inTheAir")
+        static let distance = String(localized: "passenger.distance")
+        static let highest = String(localized: "passenger.highest")
+        static let fastest = String(localized: "passenger.fastest")
+        static let makePicture = String(localized: "passenger.makePicture")
+        static func moment(_ moment: PassengerMoment) -> String {
+            switch moment {
+            case .gettingReady: return String(localized: "passenger.gettingReady")
+            case .taxiing: return String(localized: "passenger.taxiing")
+            case .takingOff: return String(localized: "passenger.takingOff")
+            case .climbing: return String(localized: "passenger.climbing")
+            case .cruising: return String(localized: "passenger.cruising")
+            case .descending: return String(localized: "passenger.descending")
+            case .landingSoon: return String(localized: "passenger.landingSoon")
+            case .landed: return String(localized: "passenger.landed")
+            case .flying: return String(localized: "passenger.flying")
+            }
+        }
+        static func newDestination(_ place: String) -> String { String(format: String(localized: "passenger.newDestination"), place) }
+        static func landing(_ place: String) -> String { String(format: String(localized: "passenger.landing"), place) }
+        static func about(_ time: String) -> String { String(format: String(localized: "passenger.about"), time) }
+        static func landedIn(_ place: String) -> String { String(format: String(localized: "passenger.landedIn"), place) }
+        static func getTheMap(_ size: String) -> String { String(format: String(localized: "passenger.getTheMap"), size) }
+        static func mapComing(_ percent: Int) -> String { String(format: String(localized: "passenger.mapComing"), percent) }
+        /// "4 km, on the left"; "just below"; without a track the distance alone.
+        static func place(_ place: NearbyName) -> String {
+            let km = Int(place.kilometres.rounded())
+            switch place.side {
+            case .ahead: return String(format: String(localized: "passenger.side.ahead"), km)
+            case .aheadLeft: return String(format: String(localized: "passenger.side.aheadLeft"), km)
+            case .left: return String(format: String(localized: "passenger.side.left"), km)
+            case .aheadRight: return String(format: String(localized: "passenger.side.aheadRight"), km)
+            case .right: return String(format: String(localized: "passenger.side.right"), km)
+            case .below: return String(localized: "passenger.side.below")
+            case nil: return "\(km) km"
+            }
+        }
+    }
+
     // MARK: - Companion Mode
     enum Companion {
         // A device asks to follow (SEC-C40; 6.12.0)
@@ -4476,7 +4533,6 @@ enum L10n {
         // On the device that follows (6.12.0)
         static let guestTag = String(localized: "companion.guestTag")
         static let thisDevice = String(localized: "companion.thisDevice")
-        static let lookingOnly = String(localized: "companion.lookingOnly")
         static let pilotGoesOn = String(localized: "companion.pilotGoesOn")
         static let notSent = String(localized: "companion.notSent")
         static func noData(seconds: Int) -> String { String(format: String(localized: "companion.noData"), seconds) }

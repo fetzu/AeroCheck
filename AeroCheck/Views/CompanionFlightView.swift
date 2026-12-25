@@ -7,7 +7,8 @@ import SwiftUI
 /// - The pages, with the Cockpit's picker: CHECKLIST on the ground, MAP once airborne, ROUTE; a pick holds until the
 ///   flight suggests another. CHECKLIST is the same hero and rows as the Cockpit's; MAP its chart, on this device's
 ///   own layers (`CompanionMapPage`); ROUTE its legs and radio (`CompanionNavScreen.swift`).
-/// - At the foot of both, the Cockpit's four frames (`CompanionActBand`), or a quiet strip for a guest who looks.
+/// - At the foot of both, the Cockpit's four frames (`CompanionActBand`).
+/// - A guest who looks has a passenger's screen instead (`PassengerScreen`), these pages one tap away.
 ///
 /// While nothing is heard from the other device the whole screen says so: its age across the top, the page dimmed,
 /// NOT SENT on what would send (UX11-15); the figures and the aircraft go on from this device's GPS if it has a fix
@@ -24,6 +25,8 @@ struct CompanionFlightView: View {
     @State private var pageChoice: CockpitPageChoice
     /// The position and the plan MAP reads.
     @StateObject private var followed = FollowedFlight()
+    /// A guest who looks asked for the pilot's pages. (g2 A)
+    @State private var showsPilotView = false
     /// This screen started this device's GPS, and stops it.
     @State private var startedOwnGPS = false
 
@@ -77,6 +80,8 @@ struct CompanionFlightView: View {
     private var access: CompanionLinkStatus.Access { status?.access ?? .waiting }
     /// The pilot's own device: the phase, the route and the radio too.
     private var isOwn: Bool { access == .own }
+    /// A guest who looks, on the passenger's screen.
+    private var isPassenger: Bool { access == .look && !showsPilotView }
     /// It may work the checklist, and the link takes it now.
     private var worksNow: Bool { (isOwn || access == .work) && !isLost }
 
@@ -105,6 +110,8 @@ struct CompanionFlightView: View {
                 CompanionTurnedAwayScreen(turnedAway: turnedAway,
                                           onAskAgain: { companionConnectivityManager.askToFollowAgain() },
                                           onClose: { companionConnectivityManager.closeTurnedAway() })
+            } else if let record = companionConnectivityManager.passengerClosing {
+                PassengerClosing(record: record) { companionConnectivityManager.dismissPassengerClosing() }
             } else {
                 GeometryReader { geometry in
                     screen(isWide: CockpitLayout.make(width: geometry.size.width, height: geometry.size.height) == .wide)
@@ -145,7 +152,13 @@ struct CompanionFlightView: View {
         VStack(spacing: 0) {
             headerBar
                 .overlay { if isLost && flightData != nil { linkBar } }
-            if isFlightActive && access.follows {
+            if isFlightActive && isPassenger {
+                SeparateView {
+                    PassengerScreen(flight: followed, record: companionConnectivityManager.passengerRecord,
+                                    data: flightData?.positioned(followed.position, ownFix: ownFix), snapshot: flightPlan,
+                                    onPilotView: { showsPilotView = true })
+                }
+            } else if isFlightActive && access.follows {
                 SeparateView { readBand(isWide: isWide) }
                     .opacity(isLost && !isOnOwnGPS ? CompanionLinkAge.opacity : 1)
                 pagePicker(isWide: isWide)
@@ -164,6 +177,9 @@ struct CompanionFlightView: View {
             } else {
                 CompanionPlainScreen(reason: CompanionNoFlight(status: status, isConnected: isConnected),
                                      device: otherDevice)
+                if isConnected, access == .waiting || access == .look {
+                    PassengerMapOffer(route: [], here: ownFix?.coordinate).padding(16)
+                }
             }
         }
         .modifier(sheets)
@@ -272,7 +288,8 @@ struct CompanionFlightView: View {
                                        andNext: checklist.memoryCheckNextRawValue != nil)
                 },
                 next: { if let checklist { requestNextPhase(checklist) } },
-                showDeferred: checklist.map(opensDeferredList) == true ? { showDeferredList = true } : nil))
+                showDeferred: checklist.map(opensDeferredList) == true ? { showDeferredList = true } : nil),
+            onPassengerView: { showsPilotView = false })
     }
 
     // MARK: - The sheets
@@ -385,20 +402,24 @@ struct CompanionFlightView: View {
                 Text(flightData.flatMap { $0.aircraftRegistration.isEmpty ? nil : $0.aircraftRegistration } ?? "---")
                     .font(.aero(size: CockpitType.label, weight: .bold, design: .monospaced))
                     .foregroundColor(theme.textPrimary)
-                    .opacity(access.follows ? 1 : 0)   // nothing of the flight before the pilot's yes
-                    .accessibilityHidden(!access.follows)
+                    .opacity(access.follows && !isPassenger ? 1 : 0)   // nothing of the flight before the pilot's yes
+                    .accessibilityHidden(!access.follows || isPassenger)
             }
 
             Spacer()
 
             VStack(alignment: .trailing, spacing: 5) {
-                gpsChip
-                    .opacity(access.follows ? 1 : 0)
-                    .accessibilityHidden(!access.follows)
+                if !isPassenger {
+                    gpsChip
+                        .opacity(access.follows ? 1 : 0)
+                        .accessibilityHidden(!access.follows)
+                }
                 connectionStatusRow
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
+        // A passenger's has one line: the link's bar over it still needs the room of two.
+        .frame(minHeight: 54, alignment: .top)
         .background(theme.background.opacity(0.95))
     }
 

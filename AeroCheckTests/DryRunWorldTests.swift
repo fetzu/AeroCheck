@@ -188,6 +188,7 @@ final class DryRunWorldTests: XCTestCase {
                 "NotificationService.shared": (1, "the Aircraft tab, never under a dry run"),
             ],
             "Views/CompanionPairingView.swift": ["CompanionConnectivityManager.shared": (2, "Settings, and the in-flight menu's Companion card, neither under a dry run")],
+            "Views/PassengerScreen.swift": ["@AppStorage": (2, "a guest's units first, on another device's flight: a dry run is this device's own")],
             "Views/FlightLogView.swift": ["@AppStorage": (3, "the share card's look, the pilot's own choice wherever it is made, the dry run's logbook included")],
             "Services/FirstFlightPermissions.swift": [
                 "CMAltimeter()": (1, "asks iOS once, behind `isInert` and `AeroTips.quiet`: never under a dry run"),

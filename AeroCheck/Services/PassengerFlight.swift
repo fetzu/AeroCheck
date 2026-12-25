@@ -1,0 +1,218 @@
+import CoreLocation
+import Foundation
+
+// What a passenger wants to know of the flight they are on: where they are, when they land, how high and how fast.
+// (6.12.0, the author's answers of 25 Dec 2026)
+//
+// A guest who looks is most often a friend with an iPhone, not a pilot. The figures come from the stream alone and are
+// kept in memory only: nothing of the flight is written on a guest's device.
+
+/// What is happening, in a passenger's words. From the pilot's checklist phase, and the take-off and landing once known,
+/// which correct it: a phase left behind never says "Climbing" on the ground.
+enum PassengerMoment: Equatable {
+    case gettingReady, taxiing, takingOff, climbing, cruising, descending, landingSoon, landed
+    /// In the air with the checklist still on a ground phase.
+    case flying
+
+    /// How long after the line-up the cabin is asked for quiet, the phase being CLIMB by then.
+    static let quietAfterTakeOff: TimeInterval = 120
+
+    /// Slower than this after a landing, the aircraft is on the ground. In circuits the first landing's time stays set
+    /// for the rest of the flight, so the time alone doesn't say it.
+    static let rollingMPS = 20.0
+
+    init(phaseRawValue: Int, lineUp: Date?, landing: Date?, speedMPS: Double?, now: Date) {
+        let phase = ChecklistPhase(rawValue: phaseRawValue) ?? .preflight
+        let isSlow = speedMPS.map { $0 < Self.rollingMPS } ?? false
+        if landing != nil, phase.rawValue >= ChecklistPhase.afterLanding.rawValue
+            || (isSlow && phase.rawValue > ChecklistPhase.lineUp.rawValue) {
+            self = .landed
+            return
+        }
+        guard let lineUp else {
+            switch phase {
+            case .lineUp: self = .takingOff
+            case .taxi, .runup, .beforeDeparture: self = .taxiing
+            default: self = .gettingReady
+            }
+            return
+        }
+        switch phase {
+        case .lineUp: self = .takingOff
+        // The next circuit, on its way to the runway again.
+        case .taxi, .runup, .beforeDeparture: self = landing == nil ? .flying : .taxiing
+        case .climb: self = landing == nil && now.timeIntervalSince(lineUp) < Self.quietAfterTakeOff ? .takingOff : .climbing
+        case .cruise: self = .cruising
+        case .descent: self = .descending
+        case .approach, .landing: self = .landingSoon
+        default: self = .flying
+        }
+    }
+
+    /// The pilot needs quiet: take-off, approach and landing.
+    var asksForQuiet: Bool { self == .takingOff || self == .landingSoon }
+    /// Still on the ground at the departure: the map can be fetched, the planned time is what there is to say.
+    var isBeforeTakeOff: Bool { self == .gettingReady || self == .taxiing }
+    /// Nothing to point at out of the window yet, or any more.
+    var isOnTheGround: Bool { isBeforeTakeOff || self == .landed }
+}
+
+/// When the flight lands and how far along it is, as the DEST line has it (`DestinationEstimator`), said to a passenger.
+struct PassengerArrival: Equatable {
+    /// The aerodrome's ident, or the last waypoint's name.
+    let ident: String
+    let isDiversion: Bool
+    /// Whole minutes still to fly, the last one started counting as one. Nil when nobody can say.
+    let minutes: Int?
+    let time: Date?
+    /// 0 to 1.
+    let progress: Double?
+
+    init?(nav: CompanionNav, flownNM: Double?, now: Date) {
+        guard let estimate = nav.destination(now: now) else { return nil }
+        ident = estimate.ident
+        isDiversion = estimate.kind == .diversion
+        let isThere = estimate.kind == .completed
+        // The live estimate, else the plan's time while it is still ahead: a plan's time gone by says nothing.
+        let arrival = isThere ? nil : estimate.eta ?? estimate.plannedETO.flatMap { $0 > now ? $0 : nil }
+        time = arrival
+        minutes = arrival.map { max(1, Int(($0.timeIntervalSince(now) / 60).rounded(.up))) }
+        if isThere {
+            progress = 1
+        } else if let left = estimate.remainingNM, left.isFinite, left >= 0 {
+            // Along the plan; to a field diverted to, along what was flown, since no plan leads there.
+            let total = isDiversion ? flownNM.map { $0 + left } : nav.plan.map(Self.routeNM)
+            progress = total.flatMap { $0 > 0 ? min(1, max(0, 1 - left / $0)) : nil }
+        } else {
+            progress = nil
+        }
+    }
+
+    private static func routeNM(_ plan: FlightPlan) -> Double {
+        plan.waypoints.indices.compactMap { plan.legArriving(at: $0)?.distance }.reduce(0, +)
+    }
+}
+
+/// The flight as this device heard it, for the closing screen and the picture: in memory, gone with the screen.
+struct PassengerRecord: Equatable {
+    private(set) var registration = ""
+    private(set) var type = ""
+    private(set) var plan: CompanionFlightPlanSnapshot?
+    private(set) var takeOff: Date?
+    private(set) var landing: Date?
+    /// "May keep the flight", as the pilot last left it.
+    private(set) var mayKeep = false
+    private(set) var points: [GPSPoint] = []
+    private(set) var distanceMetres = 0.0
+    private(set) var highestMetres: Double?
+    private(set) var fastestMPS: Double?
+    /// This device was there before the take-off, and never lost the flight for long.
+    private(set) var isWhole = false
+
+    private var sawTheGround = false
+
+    /// Closer than this in time, and a fix adds nothing to a line on a map: 3 h are 3,600 points.
+    static let minimumInterval: TimeInterval = 3
+    /// A hole longer than this leaves the distance and the line guesses.
+    static let longestGap: TimeInterval = 120
+
+    static func == (a: PassengerRecord, b: PassengerRecord) -> Bool {
+        a.takeOff == b.takeOff && a.landing == b.landing && a.points.count == b.points.count
+            && a.registration == b.registration && a.mayKeep == b.mayKeep && a.isWhole == b.isWhole
+    }
+
+    /// One update: the stream's, or this device's own position while the link is lost (`positioned`).
+    mutating func add(_ data: CompanionFlightData, plan: CompanionFlightPlanSnapshot?, at arrived: Date) {
+        guard data.isFlightActive else { return }
+        registration = data.aircraftRegistration
+        type = data.aircraftType
+        mayKeep = data.link?.keep == true
+        if let plan { self.plan = plan }
+        guard let lineUp = data.lineUpTime else {
+            // Before the take-off, or the take-off taken back: a rejected one starts the flight again.
+            sawTheGround = true
+            if landing == nil { reset() }
+            return
+        }
+        if takeOff == nil { isWhole = sawTheGround }
+        // The first take-off and the last landing: a flight in circuits is one flight.
+        if landing == nil { takeOff = lineUp }
+        if let last = data.landingTime { landing = last }
+        // Not the taxi in; the next circuit again.
+        guard landing == nil || (data.speedMPS ?? 0) >= PassengerMoment.rollingMPS else { return }
+        guard let latitude = data.latitude, let longitude = data.longitude else { return }
+        let metres = data.altitudeFeet.map { $0 / CompanionNav.feetPerMetre }
+        if let metres { highestMetres = max(highestMetres ?? metres, metres) }
+        if let speed = data.speedMPS { fastestMPS = max(fastestMPS ?? speed, speed) }
+        let point = GPSPoint(latitude: latitude, longitude: longitude, altitude: metres ?? points.last?.altitude ?? 0,
+                             timestamp: arrived, speed: data.speedMPS ?? 0, course: data.courseDegrees ?? 0)
+        if let last = points.last {
+            let gap = arrived.timeIntervalSince(last.timestamp)
+            guard gap >= Self.minimumInterval else { return }
+            if gap > Self.longestGap { isWhole = false }
+            distanceMetres += CLLocation(latitude: last.latitude, longitude: last.longitude)
+                .distance(from: CLLocation(latitude: latitude, longitude: longitude))
+        }
+        points.append(point)
+    }
+
+    private mutating func reset() {
+        (takeOff, landing, highestMetres, fastestMPS) = (nil, nil, nil, nil)
+        points = []
+        distanceMetres = 0
+        isWhole = false
+    }
+
+    /// There is something to look back on: a take-off and a landing. An abandoned flight has none.
+    var isFlown: Bool { takeOff != nil && landing != nil }
+
+    /// Minutes in the air as a logbook writes them, from the pilot's own times.
+    var minutesInTheAir: Int? {
+        guard let takeOff, let landing, landing >= takeOff else { return nil }
+        return Flight.loggedMinutes(from: takeOff, to: landing)
+    }
+
+    /// A picture shows where the pilot flew: only with their yes, and only of a flight seen from start to end.
+    var offersPicture: Bool { isFlown && mayKeep && isWhole && points.count >= 2 }
+
+    /// The flight the share card draws, titled `name`. Never saved.
+    func flight(name: String = "") -> Flight {
+        Flight(name: name, airplane: type, aircraftRegistration: registration.isEmpty ? nil : registration,
+               aircraftType: type.isEmpty ? nil : type, flightPlan: plan.map { FlightPlan(companion: $0) },
+               startTime: takeOff, stopTime: landing, lineUpTime: takeOff, landingTime: landing, gpsTrack: points)
+    }
+}
+
+/// A passenger's figures: metres and km/h, with the pilot's feet and knots beside them, so both can talk of the same
+/// number; or the other way round. (g3 A)
+struct PassengerFigure: Equatable {
+    let first: String
+    let firstUnit: String
+    let second: String
+    let secondUnit: String
+
+    static let unknown = "---"
+
+    /// To the nearest 10 m and 100 ft: a last digit that never stands still says nothing.
+    static func height(feet: Double?, pilotFirst: Bool) -> PassengerFigure {
+        make(metric: feet.map { grouped(($0 / CompanionNav.feetPerMetre / 10).rounded() * 10) }, "m",
+             pilot: feet.map { grouped(($0 / 100).rounded() * 100) }, "ft", pilotFirst: pilotFirst)
+    }
+
+    static func speed(metresPerSecond: Double?, pilotFirst: Bool) -> PassengerFigure {
+        make(metric: metresPerSecond.map { grouped(($0 * 3.6 / 5).rounded() * 5) }, "km/h",
+             pilot: metresPerSecond.map { grouped(($0 * CompanionNav.knotsPerMetrePerSecond).rounded()) }, "kt",
+             pilotFirst: pilotFirst)
+    }
+
+    private static func make(metric: String?, _ metricUnit: String, pilot: String?, _ pilotUnit: String,
+                             pilotFirst: Bool) -> PassengerFigure {
+        let m = metric ?? unknown, p = pilot ?? unknown
+        return pilotFirst ? PassengerFigure(first: p, firstUnit: pilotUnit, second: m, secondUnit: metricUnit)
+            : PassengerFigure(first: m, firstUnit: metricUnit, second: p, secondUnit: pilotUnit)
+    }
+
+    static func grouped(_ value: Double) -> String {
+        Int(value).formatted(.number.grouping(.automatic))
+    }
+}

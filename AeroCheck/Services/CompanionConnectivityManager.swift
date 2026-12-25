@@ -245,13 +245,21 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
 
     // MARK: - Published State
 
-    @Published var connectionState: CompanionConnectionState = .disconnected
+    @Published var connectionState: CompanionConnectionState = .disconnected {
+        // The other device gone after the landing: the flight was flown, whoever ended it.
+        didSet { if connectionState == .disconnected, currentRole == .viewer { closePassengerRecord() } }
+    }
     @Published var currentRole: CompanionRole = .none
     @Published var connectedDeviceName: String?
     @Published var lastReceivedData: CompanionFlightData? {
         didSet { lastReceivedDataAt = lastReceivedData == nil ? nil : Date() }
     }
     @Published var lastFlightPlanSnapshot: CompanionFlightPlanSnapshot?
+    /// A guest's flight as heard so far, in memory only: the line on its map and the closing screen's figures. Here and
+    /// not in the view: the view goes when the link does. (6.12.0)
+    private(set) var passengerRecord = PassengerRecord()
+    /// The flight just flown, shown to a passenger until it is closed.
+    @Published private(set) var passengerClosing: PassengerRecord?
     /// The master's current checklist (phase + items + highlight), mirrored to the viewer so the iPhone
     /// can show and drive the same checklist. (companion v2)
     @Published var lastReceivedChecklist: CompanionChecklistSnapshot?
@@ -1534,6 +1542,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         lastReceivedData = nil
         lastFlightPlanSnapshot = nil
         lastReceivedChecklist = nil
+        passengerRecord = PassengerRecord()
+        passengerClosing = nil
     }
 
     /// Leave companion mode entirely: turn the setting OFF (so auto-connect can't re-arm it seconds
@@ -1949,6 +1959,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         if turnedAway != nil { turnedAway = nil }
         if let id = leaderLink?.identity.deviceID { closedTurnedAway[id] = nil }
         lastReceivedData = flightData
+        keepPassengerRecord(flightData, access: status.access)
         guard status.access.follows else {
             // Not let in, or no longer: nothing of the flight stays on this screen.
             if lastFlightPlanSnapshot != nil { lastFlightPlanSnapshot = nil }
@@ -1966,6 +1977,34 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
             ensureViewerLocationActive()
             sendPeerGPSIfAvailable()
         }
+    }
+
+    /// Viewer: what a guest's screen remembers of the flight while it runs, and shows once it is over. A guest who works
+    /// has the pilot's pages; the record goes on, since the pilot can change that at any time. (6.12.0)
+    private func keepPassengerRecord(_ flightData: CompanionFlightData, access: CompanionLinkStatus.Access) {
+        guard access.isGuest else {
+            if passengerRecord != PassengerRecord() { passengerRecord = PassengerRecord() }
+            return
+        }
+        if flightData.isFlightActive {
+            if passengerClosing != nil { passengerClosing = nil }
+            passengerRecord.add(flightData, plan: lastFlightPlanSnapshot, at: Date())
+        } else {
+            if access == .look { closePassengerRecord() }
+            passengerRecord = PassengerRecord()
+        }
+    }
+
+    /// The closing screen, for a flight that landed. An abandoned one has nothing to show.
+    private func closePassengerRecord() {
+        guard passengerRecord.isFlown, lastReceivedData.map(CompanionFollowedLink.init)?.access == .look else { return }
+        passengerClosing = passengerRecord
+    }
+
+    /// Viewer: the closing screen, closed.
+    func dismissPassengerClosing() {
+        passengerClosing = nil
+        if lastReceivedData?.isFlightActive != true || connectionState == .disconnected { passengerRecord = PassengerRecord() }
     }
 
     /// Viewer: turned away. The other device closes after saying it; this one doesn't wait for a goodbye that may

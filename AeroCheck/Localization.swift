@@ -469,25 +469,11 @@ enum L10n {
     }
 
     // MARK: - Border crossing (v5.0.0)
+    /// What isn't one of `BorderWords`' sentences, whose keys come from the registry's codes.
     enum Border {
-        static let required = String(localized: "Required")
-        static let conditional = String(localized: "Under conditions")
-        static let notRequired = String(localized: "Not required")
-        static let unknown = String(localized: "Not established")
-        static let disputed = String(localized: "Official sources disagree")
-        static let customsAerodrome = String(localized: "Customs aerodrome")
-        static let priorNotification = String(localized: "Prior notification")
-        static let noticeLeadTime = String(localized: "Lead time")
-        static let swissSide = String(localized: "Swiss side")
         static let openOfficial = String(localized: "Official rules")
-        static func reviewed(_ date: String) -> String {
-            String(localized: "Checked \(date)")
-        }
         static let notCurated = String(localized: "Not checked for this country yet: see the AIP and the national customs authority")
-        /// A curated country's facts on a crossing where neither end is Switzerland. (6.6.0)
-        static let swissCrossingsOnly = String(localized: "Checked for flights to or from Switzerland only: see the AIP and the national customs authority")
         static let advisory = String(localized: "A reminder, not a clearance: the authority's page is the reference")
-        static let unknownWarning = String(localized: "If a requirement is not established, assume it applies until you have checked")
     }
 
     enum ThreadBadge {

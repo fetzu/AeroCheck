@@ -1355,6 +1355,7 @@ class FlightThreadManager: ObservableObject {
         built.departureCountry = departure
         built.arrivalCountry = arrival
         built.registry = BriefingRegistryService.shared.registry
+        built.borders = BorderDataService.shared.registry
         if let plan, let rules = built.registry?.flightPlan {
             built.planNeed = rules.need(for: flightPlanFlight(plan, departure: departure, arrival: arrival))
         }

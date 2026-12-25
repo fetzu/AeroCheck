@@ -156,6 +156,7 @@ final class DryRunWorldTests: XCTestCase {
                 "@AppStorage": (1, "the tips' reset, the app's own flag; Settings, never under a dry run"),
                 "UserDefaults.standard": (1, "the tips' reset, the app's own flag; Settings, never under a dry run"),
             ],
+            "Services/BorderDataService.swift": ["DataPersistenceManager.shared": (1, "a cache of public data, every flight's")],
             "Services/BriefingRegistryService.swift": ["DataPersistenceManager.shared": (1, "a cache of public data, every flight's")],
             "Services/ActivationService.swift": ["DataPersistenceManager.shared": (1, "where the day's bulletin is cached: public airspace data, written whatever the flight, the dry run's or a real one")],
             "Services/NotamService.swift": ["DataPersistenceManager.shared": (1, "where the NOTAM copy is kept: public data, and `mayFetch` refuses during a dry run")],

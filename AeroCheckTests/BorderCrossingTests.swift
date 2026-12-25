@@ -1,162 +1,254 @@
 import XCTest
 @testable import AeroCheck
 
-/// The border pack (v5.0.0) and the A5 nav log.
+/// The border block (6.12.0): the shipped data, the rules picked for a crossing, and its words; then the A5 nav log.
 ///
-/// The pack's whole value is that it never overstates a requirement, so most of this suite is about
-/// what it refuses to claim rather than what it asserts.
+/// The block's whole value is that it never overstates a requirement and never understates one, so most of this is about what
+/// it says when the data doesn't settle something.
 final class BorderCrossingTests: XCTestCase {
 
-    // MARK: - The pack's honesty rules
+    private var shipped: BorderRegistry { get throws { try XCTUnwrap(BorderDataService.shipped, "AeroCheck/Resources/border-rules.json") } }
+    private let flightDay = BorderCrossing.day("2027-01-15")!
 
-    func testAnUncuratedCountryReturnsNothingRatherThanAnEmptyRule() {
-        // The dangerous failure would be a default-constructed rule reading "not required" for a
-        // country nobody has checked. Absent must stay absent so the UI can say "not checked yet".
-        XCTAssertNil(BorderCrossingGuide.rule(for: "ZZ"))
-        XCTAssertNil(BorderCrossingGuide.rule(for: ""))
+    private func crossing(_ from: String, _ to: String, on day: Date? = nil) throws -> BorderCrossing {
+        .make(from: from, to: to, in: try shipped, on: day ?? flightDay)
     }
 
-    func testLookupIsCaseAndWhitespaceInsensitive() {
-        XCTAssertNotNil(BorderCrossingGuide.rule(for: "fr"))
-        XCTAssertNotNil(BorderCrossingGuide.rule(for: " FR "))
-        XCTAssertEqual(BorderCrossingGuide.rule(for: "fr")?.country, "FR")
+    private func text(_ part: BorderCrossing.Part?) -> String {
+        part.map { BorderWords.lines($0).map { [$0.text, $0.note].compactMap { $0 }.joined(separator: " | ") }.joined(separator: "\n") } ?? ""
     }
 
-    func testEveryStateHasItsOwnWording() {
-        // A state that renders as another state's label is a silent mistranslation of an obligation.
-        let labels = [BorderRequirement.required, .conditional, .notRequired, .unknown, .disputed]
-            .map(\.label)
-        XCTAssertEqual(Set(labels).count, labels.count, "each state needs distinct wording: \(labels)")
-        XCTAssertFalse(labels.contains(where: \.isEmpty))
-    }
+    // MARK: - The shipped data
 
-    func testEverySourceIsAGovernmentHost() {
-        // The pack's whole premise is that it points at the authority. A community wiki or a forum
-        // thread would look identical in the UI, so the host is checked mechanically rather than by
-        // reviewer attention.
-        let governmentSuffixes = [".admin.ch", ".gouv.fr", ".gov.uk", ".gv.at", ".gov.it", ".zoll.de",
-                                  ".legifrance.gouv.fr", ".bund.de"]
-        let all = BorderCrossingGuide.rules.keys.sorted().compactMap { BorderCrossingGuide.rule(for: $0) }
-            + [BorderCrossingGuide.switzerland]
-        for rule in all {
-            let host = rule.officialURL.host ?? ""
-            XCTAssertTrue(governmentSuffixes.contains { host.hasSuffix($0) },
-                          "\(rule.country): \(host) is not a government host")
-        }
-    }
-
-    func testEveryCuratedRuleCarriesAnHTTPSSourceAndAReviewDate() {
-        for code in BorderCrossingGuide.rules.keys.sorted() {
-            let rule = try! XCTUnwrap(BorderCrossingGuide.rule(for: code))
-            XCTAssertEqual(rule.country, code)
-            XCTAssertEqual(rule.officialURL.scheme, "https", "\(code): the source must be a real https page")
-            XCTAssertFalse(rule.countryName.isEmpty, "\(code): needs a display name")
-            // yyyy-mm-dd. A rule nobody has dated cannot be aged, and an undateable rule is one
-            // nobody can tell is stale.
-            XCTAssertEqual(rule.lastReviewed.count, 10, "\(code): lastReviewed must be yyyy-mm-dd")
-            XCTAssertNotNil(ISO8601DateFormatter().date(from: rule.lastReviewed + "T00:00:00Z"),
-                            "\(code): lastReviewed must parse as a date")
-        }
-    }
-
-    func testALeadTimeOnlyAppearsWhereNotificationIsActuallyRequired() {
-        // A lead time attached to a "not required" rule would be a contradiction a pilot has to
-        // resolve in their head at the worst moment.
-        for code in BorderCrossingGuide.rules.keys.sorted() {
-            let rule = try! XCTUnwrap(BorderCrossingGuide.rule(for: code))
-            if rule.priorNotification == .notRequired {
-                XCTAssertNil(rule.noticeLeadTime, "\(code): a lead time contradicts 'not required'")
+    func testTheShippedCopyHasEveryCountry() throws {
+        let registry = try shipped
+        XCTAssertEqual(registry.countries.count, 55)
+        XCTAssertEqual(registry.countries.values.filter { $0.state != nil }.count, 6)
+        for (code, country) in registry.countries {
+            XCTAssertNotNil(BorderCrossing.day(country.reviewed), code)
+            for link in [country.page, country.measure].compactMap({ $0 }) { XCTAssertEqual(link.url.scheme, "https", code) }
+            guard country.state == nil else { continue }
+            XCTAssertNotNil(country.page, "\(code) needs a page to send the pilot to")
+            for (rules, end) in [(country.arrive, \BorderRegistry.Rule.from), (country.leave, \.to)] {
+                XCTAssertEqual(rules?.last?[keyPath: end], .any, "\(code): a crossing without a rule")
             }
         }
     }
 
-    func testSwissSideAlwaysExistsBecauseItAppliesInBothDirections() {
-        // Switzerland is in Schengen but outside the EU customs union, so its own formalities apply
-        // whichever country is at the other end.
-        let ch = BorderCrossingGuide.switzerland
-        XCTAssertEqual(ch.country, "CH")
-        XCTAssertEqual(BorderCrossingGuide.rule(for: " ch "), ch, "the block into Switzerland finds it (6.6.0)")
-        XCTAssertNil(BorderCrossingGuide.rules["CH"], "and the other countries' table stays theirs")
-        XCTAssertEqual(ch.officialURL.scheme, "https")
-        XCTAssertNotEqual(ch.customsAerodrome, .notRequired, "category A-C is the rule, D only under conditions")
+    /// Every fact and note of every country has its words in the app: no code of the data falls back to the official page.
+    func testEveryRuleOfTheShippedDataHasWords() throws {
+        let fallback = BorderWords.text("fallback")
+        XCTAssertFalse(fallback.isEmpty)
+        var seen = 0
+        for (code, country) in try shipped.countries {
+            let rules = (country.arrive ?? []) + (country.leave ?? []) + [country.within?.arrive, country.within?.leave].compactMap { $0 }
+            for rule in rules {
+                let lines = BorderWords.lines(.init(direction: .arriving, country: code, rule: rule, page: country.page, reviewed: country.reviewed, isOld: false))
+                XCTAssertFalse(lines.isEmpty, code)
+                for line in lines {
+                    seen += 1
+                    XCTAssertNotEqual(line.need, .unreadable, "\(code): \(line.text)")
+                    XCTAssertFalse(line.text.isEmpty || line.text.contains(fallback) || line.text.contains("%"), "\(code): \(line.text)")
+                    XCTAssertNotEqual(line.note, fallback, "\(code): a note without words")
+                }
+            }
+        }
+        XCTAssertGreaterThan(seen, 1_000)
     }
 
-    func testGermanyIsRecordedAsContradictingItselfRatherThanResolved() {
-        // Two official German sources disagree about the customs-airport obligation and the app must
-        // not pick a winner. Picking "not required" would be the dangerous direction, and picking
-        // "required" would send pilots to airports they no longer need.
-        let de = try! XCTUnwrap(BorderCrossingGuide.rule(for: "DE"))
-        XCTAssertEqual(de.customsAerodrome, .disputed)
-        XCTAssertTrue(de.hasOpenQuestion, "a disputed fact is an open question, like an unknown one")
-    }
-
-    func testItalyRequiresACustomsAirportOutright() {
-        // Keyed to the EU customs territory, which Switzerland is outside — so unlike the Schengen
-        // questions, this one is not softened by Switzerland's Schengen membership.
-        let it = try! XCTUnwrap(BorderCrossingGuide.rule(for: "IT"))
-        XCTAssertEqual(it.customsAerodrome, .required)
-        XCTAssertEqual(it.priorNotification, .required)
-        XCTAssertNotNil(it.noticeLeadTime)
-    }
-
-    func testAustriaCarriesTheLeadTimeAsAFloorNotAWindow() {
-        // Austrian airfields may demand more than the statutory hour, so the value must not read as
-        // an upper bound the pilot can plan against.
-        let at = try! XCTUnwrap(BorderCrossingGuide.rule(for: "AT"))
-        XCTAssertEqual(at.priorNotification, .required)
-        let lead = try! XCTUnwrap(at.noticeLeadTime)
-        XCTAssertTrue(lead.contains("\u{2265}"), "expected a 'at least' floor, got \(lead)")
-    }
-
-    /// The EU countries in Schengen, one aerodrome each through the ICAO table: the list and the table agree, and
-    /// Ireland, Cyprus and the Schengen countries outside the EU are not in it. (6.6.0)
-    func testTheEUSchengenListMatchesTheICAOTable() {
-        let idents = ["LOWW", "EBBR", "LBSF", "LKPR", "EDDF", "EKCH", "EETN", "LEMD", "EFHK", "LFPG", "LGAV", "LDZA", "LHBP",
-                      "LIRF", "EYVI", "ELLX", "EVRA", "LMML", "EHAM", "EPWA", "LPPT", "LROP", "ESSA", "LJLJ", "LZIB"]
-        XCTAssertEqual(Set(idents.compactMap { ICAOCountry.country(of: $0) }), BorderCrossingGuide.euSchengen)
-        XCTAssertEqual(BorderCrossingGuide.euSchengen.count, 25)
-        for outside in ["EIDW", "LCLK", "LSZH", "ENGM", "BIKF", "EGLL", "EKVG"] {
-            let code = ICAOCountry.country(of: outside) ?? outside
-            XCTAssertFalse(BorderCrossingGuide.euSchengen.contains(code), "\(outside) is \(code)")
+    func testEveryNeedHasItsOwnSentence() {
+        // Two needs with one wording would be a silent mistranslation of an obligation.
+        for topic in BorderWords.Topic.allCases {
+            let needs: [BorderRegistry.Need] = [.required, .conditional, .notRequired, .unknown, .disputed, .unreadable]
+            let texts = needs.map { need in
+                BorderWords.line(topic, .init(need: need, kind: topic == .entry ? "borderPoint" : "customs", to: "customs",
+                                              who: need == .conditional ? "notLocal" : "all")).text
+            }
+            XCTAssertEqual(Set(texts).count, needs.count, "\(topic): \(texts)")
         }
     }
 
-    func testTheSwissNeighboursAreAllCurated() {
-        // Every country a Swiss GA flight can reach without crossing a third one. Liechtenstein is
-        // deliberately not here: customs union with Switzerland, and no aerodrome.
-        for neighbour in ["FR", "DE", "AT", "IT"] {
-            XCTAssertNotNil(BorderCrossingGuide.rule(for: neighbour), "\(neighbour) should be curated")
+    // MARK: - Crossings known by heart
+
+    func testSwitzerlandToFranceShowsCustomsNoticeOnBothSides() throws {
+        // LSZQ to LFGA. Until 6.12.0 France's side said "no notice".
+        let parts = try crossing("CH", "FR").parts
+        XCTAssertEqual(parts.map(\.country), ["CH", "FR"])
+        XCTAssertEqual(parts.map(\.direction), [.leaving, .arriving])
+        XCTAssertEqual(parts[1].rule?.notice?.to, "customs")
+        XCTAssertEqual(parts[1].rule?.notice?.need, .conditional)
+        XCTAssertEqual(parts[1].rule?.aerodrome?.need, .disputed)
+        let line = BorderWords.lines(parts[1])[0]
+        XCTAssertEqual(line.need, .disputed)
+        XCTAssertEqual(line.links.count, 2, "both texts, for the pilot to read")
+        XCTAssertEqual(BorderWords.leadTime(try crossing("CH", "FR")), "1–24 h")
+    }
+
+    /// "No passport check" beside "France checks passports until 30 April" would be two answers to one question.
+    func testAPassportCheckBroughtBackTakesTheLineOfNone() throws {
+        let registry = try shipped, none = BorderWords.text("passport.none")
+        func lines(_ day: String) throws -> [String] {
+            let day = BorderCrossing.day(day)!, controls = BorderCrossing.controls(from: "CH", to: "FR", in: registry, on: day)
+            return BorderCrossing.make(from: "CH", to: "FR", in: registry, on: day).parts.flatMap { BorderWords.lines($0, controls: controls) }.map(\.text)
+        }
+        let during = try lines("2027-04-30"), after = try lines("2027-05-01")
+        XCTAssertEqual(during.filter { $0 == none }.count, 1, "Switzerland's own")
+        XCTAssertEqual(after.filter { $0 == none }.count, 2)
+        XCTAssertTrue(during.contains(BorderWords.control(try XCTUnwrap(registry.controls.first { $0.country == "FR" }))))
+    }
+
+    func testLeavingTheUKShowsItsReportBeforeTakeOff() throws {
+        // EGKA to LSGL: the UK's side was missing altogether.
+        let parts = try crossing("GB", "CH").parts
+        XCTAssertEqual(parts[0].country, "GB")
+        XCTAssertEqual(parts[0].rule?.people?.form, "GAR")
+        XCTAssertTrue(text(parts[0]).contains("GAR"), text(parts[0]))
+        XCTAssertTrue(text(parts[0]).contains("2–48"), text(parts[0]))
+    }
+
+    func testFranceToIrelandHasABlockThoughBothAreInTheEU() throws {
+        XCTAssertTrue(try shipped.hasFormalities(from: "FR", to: "IE"))
+        let parts = try crossing("FR", "IE").parts
+        XCTAssertEqual(parts[1].rule?.passport?.need, .required)
+        XCTAssertTrue(try BorderCrossing.linesWithin(from: "FR", to: "IE", in: shipped, on: flightDay).isEmpty)
+    }
+
+    func testTheSameCountryAsksDifferentThingsOfDifferentFlights() throws {
+        // The first rule that holds is the crossing's: France checks passports from the UK, not from Switzerland.
+        XCTAssertEqual(try crossing("GB", "FR").parts[1].rule?.passport?.need, .required)
+        XCTAssertEqual(try crossing("CH", "FR").parts[1].rule?.passport?.need, .notRequired)
+        XCTAssertEqual(try crossing("GB", "FR").parts[1].rule?.entry?.need, .required)
+    }
+
+    // MARK: - Inside the EU and Schengen
+
+    func testGermanyToFranceHasNoBlockButTheLineOnPassportChecks() throws {
+        // EDTF to LFGA: France's checks run to 30 Apr 2027, and the line goes by itself.
+        let registry = try shipped
+        XCTAssertFalse(registry.hasFormalities(from: "DE", to: "FR"))
+        func controls(_ from: String, _ to: String, _ day: String) -> [String] {
+            BorderCrossing.controls(from: from, to: to, in: registry, on: BorderCrossing.day(day)!).map(\.country)
+        }
+        XCTAssertEqual(controls("DE", "FR", "2027-04-30"), ["FR"])
+        XCTAssertEqual(controls("FR", "DE", "2027-04-30"), ["FR"], "in and out")
+        XCTAssertEqual(controls("DE", "FR", "2027-05-01"), [])
+        XCTAssertEqual(controls("AT", "FR", "2027-01-15"), [], "not one of the neighbours it checks")
+        XCTAssertEqual(controls("CH", "FR", "2027-01-15"), ["FR"], "Switzerland is in Schengen: inside its block")
+        XCTAssertEqual(controls("DK", "SE", "2027-01-15"), ["SE"], "Sweden checks them all")
+        XCTAssertEqual(controls("GB", "FR", "2027-01-15"), [], "always checked anyway")
+    }
+
+    func testACountrysOwnRuleIsTheOnlyLineInsideTheEU() throws {
+        // Colmar to Corfu: Greece's form, nothing for France. Colmar to Freiburg: nothing at all.
+        let registry = try shipped
+        XCTAssertEqual(BorderCrossing.linesWithin(from: "FR", to: "GR", in: registry, on: flightDay).map(\.country), ["GR"])
+        XCTAssertTrue(BorderCrossing.linesWithin(from: "FR", to: "DE", in: registry, on: flightDay).isEmpty)
+        XCTAssertTrue(BorderCrossing.linesWithin(from: "CH", to: "GR", in: registry, on: flightDay).isEmpty, "a block there")
+    }
+
+    // MARK: - What isn't settled
+
+    func testACountryEASAWarnsAboutShowsNoFormalities() throws {
+        let registry = try shipped
+        XCTAssertEqual(BorderCrossing.states(from: "PL", to: "UA", in: registry).map(\.country), ["UA"])
+        XCTAssertEqual(try crossing("PL", "UA").parts.map(\.country), ["PL"])
+        XCTAssertNotNil(registry.countries["UA"]?.measure)
+        XCTAssertTrue(BorderCrossing.states(from: "CH", to: "FR", in: registry).isEmpty)
+        XCTAssertNotEqual(BorderWords.state(registry.countries["BY"]!), BorderWords.state(registry.countries["UA"]!))
+    }
+
+    func testACountryNobodyReadIsNeverNothingToDo() throws {
+        let part = try XCTUnwrap(try crossing("TR", "GE").parts.last)
+        XCTAssertNil(part.rule)
+        XCTAssertEqual(BorderWords.lines(part).map(\.text), [L10n.Border.notCurated])
+        XCTAssertTrue(try shipped.hasFormalities(from: "TR", to: "GE"))
+    }
+
+    func testANeighboursRulesHoldForACountryWithoutItsOwn() throws {
+        XCTAssertEqual(try crossing("CH", "MC").parts[1].country, "FR")
+        XCTAssertFalse(try shipped.hasFormalities(from: "CH", to: "LI"), "one customs territory")
+    }
+
+    func testAnOldReadingSendsThePilotToTheOfficialPageFirst() throws {
+        let part = try XCTUnwrap(try crossing("CH", "FR", on: BorderCrossing.day("2027-01-15")!).parts.last)
+        XCTAssertFalse(part.isOld)
+        let later = try XCTUnwrap(try crossing("CH", "FR", on: BorderCrossing.day("2028-01-15")!).parts.last)
+        XCTAssertTrue(later.isOld)
+        XCTAssertNotEqual(BorderWords.foot(part), BorderWords.foot(later))
+        XCTAssertTrue(BorderCrossing.isOld("someday", on: flightDay))
+    }
+
+    // MARK: - A later file, in this build
+
+    private func registry(_ rules: String, extra: String = "") throws -> BorderRegistry {
+        try JSONDecoder().decode(BorderRegistry.self, from: Data("""
+            {"v":1,"groups":{"euCustoms":["FR"],"schengen":["FR","CH"]},"countries":{
+              "FR":{"reviewed":"2027-01-01","page":{"name":"Customs","url":"https://example.com"},"arrive":[\(rules)],"leave":[{"to":"any","permit":{"need":"notRequired"}}]}
+              \(extra)}}
+            """.utf8))
+    }
+
+    func testACodeThisBuildDoesNotKnowSendsToTheOfficialPage() throws {
+        let later = try registry(#"{"from":"any","aerodrome":{"need":"required","kind":"spaceport"},"notice":{"need":"sometimes","to":"customs"},"people":{"need":"required","channel":"pigeon"},"permit":{"need":"notRequired","note":"aNewOne"}}"#)
+        let lines = BorderWords.lines(try XCTUnwrap(BorderCrossing.make(from: "CH", to: "FR", in: later, on: flightDay).parts.last))
+        XCTAssertEqual(lines.map(\.need), [.unreadable, .unreadable, .unreadable, .notRequired])
+        XCTAssertTrue(lines[0].text.hasSuffix(BorderWords.text("fallback")), lines[0].text)
+        XCTAssertEqual(lines[3].note, BorderWords.text("fallback"))
+    }
+
+    /// The rule after it is for other flights: taking it would be an answer to another question.
+    func testAnUnreadableRuleIsNeverSkippedForTheNext() throws {
+        let any = #"{"from":"any","notice":{"need":"notRequired"}}"#
+        for who in [#"{"from":{"near":"CH"},"notice":{"need":"required","to":"customs"}}"#, #"{"from":{"in":"aNewGroup"},"notice":{"need":"required","to":"customs"}}"#,
+                    #"{"notice":{"need":"required","to":"customs"}}"#] {
+            let part = try XCTUnwrap(BorderCrossing.make(from: "CH", to: "FR", in: try registry(who + "," + any), on: flightDay).parts.last)
+            XCTAssertNil(part.rule, who)
+            XCTAssertEqual(BorderWords.lines(part).map(\.text), [BorderWords.text("fallback")])
         }
     }
 
-    func testUKRequiresNotificationWithALeadTime() {
-        let uk = try! XCTUnwrap(BorderCrossingGuide.rule(for: "GB"))
-        XCTAssertEqual(uk.priorNotification, .required)
-        XCTAssertNotNil(uk.noticeLeadTime, "the GAR window is the whole point of the UK entry")
+    func testACountryThatCannotBeReadCostsOnlyItself() throws {
+        let later = try registry(#"{"from":"any","permit":{"need":"notRequired"}}"#, extra: #","DE":{"reviewed":7}"#)
+        XCTAssertNil(later.countries["DE"])
+        XCTAssertNotNil(later.countries["FR"])
     }
 
-    func testFranceNoLongerRequiresAPreavis() {
-        // French customs confirmed the préavis is gone for flights from Switzerland; stale AIP
-        // entries still say otherwise, which is exactly why this is pinned.
-        let fr = try! XCTUnwrap(BorderCrossingGuide.rule(for: "FR"))
-        XCTAssertEqual(fr.priorNotification, .notRequired)
-        XCTAssertNil(fr.noticeLeadTime)
+    // MARK: - The service
+
+    @MainActor
+    func testTheServersCopyReplacesTheShippedOneAndSurvivesARelaunch() async throws {
+        let cache = FileManager.default.temporaryDirectory.appendingPathComponent("border-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: cache) }
+        let file = try Data(contentsOf: XCTUnwrap(Bundle.main.url(forResource: "border-rules", withExtension: "json")))
+        func dated(_ day: String) throws -> Data {
+            var object = try XCTUnwrap(JSONSerialization.jsonObject(with: file) as? [String: Any])
+            object["generated"] = day
+            return try JSONSerialization.data(withJSONObject: object)
+        }
+        let shippedCopy = try dated("2026-12-25T00:00:00Z"), newer = try dated("2027-01-07T05:00:00Z")
+        let service = BorderDataService(cacheURL: cache, bundled: shippedCopy, fetch: { _ in newer })
+        XCTAssertEqual(service.registry?.generated, "2026-12-25T00:00:00Z")
+        XCTAssertTrue(service.isStale)
+        await service.refreshIfNeeded()
+        XCTAssertEqual(service.registry?.generated, "2027-01-07T05:00:00Z")
+        XCTAssertFalse(service.isStale)
+        let relaunched = BorderDataService(cacheURL: cache, bundled: shippedCopy, fetch: { _ in Data() })
+        XCTAssertEqual(relaunched.registry?.generated, "2027-01-07T05:00:00Z")
+        // An app update ships a newer copy than the last download.
+        let updated = BorderDataService(cacheURL: cache, bundled: try dated("2027-03-01T00:00:00Z"), fetch: { _ in Data() })
+        XCTAssertEqual(updated.registry?.generated, "2027-03-01T00:00:00Z")
+        XCTAssertTrue(updated.isStale)
     }
 
-    func testARuleWithAnUnknownIsFlaggedAsHavingAnOpenQuestion() {
-        let open = BorderCrossingRule(
-            country: "XX", countryName: "Test",
-            customsAerodrome: .unknown, priorNotification: .required, noticeLeadTime: "1 h",
-            officialURL: URL(string: "https://example.com")!, lastReviewed: "2026-09-01"
-        )
-        XCTAssertTrue(open.hasOpenQuestion)
-
-        let settled = BorderCrossingRule(
-            country: "XX", countryName: "Test",
-            customsAerodrome: .required, priorNotification: .required, noticeLeadTime: "1 h",
-            officialURL: URL(string: "https://example.com")!, lastReviewed: "2026-09-01"
-        )
-        XCTAssertFalse(settled.hasOpenQuestion)
+    @MainActor
+    func testABrokenFileKeepsTheLastOne() async throws {
+        let cache = FileManager.default.temporaryDirectory.appendingPathComponent("border-\(UUID().uuidString).json")
+        for body in [#"{"v":2,"groups":{},"countries":{}}"#, #"{"v":1,"groups":{},"countries":{}}"#, "<html>"] {
+            let service = BorderDataService(cacheURL: cache, bundled: nil, fetch: { _ in Data(body.utf8) })
+            await service.refreshIfNeeded()
+            XCTAssertEqual(service.registry?.countries.count, 55, body)
+            XCTAssertTrue(service.isStale)
+        }
     }
 
     // MARK: - A5 nav log

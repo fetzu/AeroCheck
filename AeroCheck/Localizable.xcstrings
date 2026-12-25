@@ -1,6 +1,2306 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "border.aerodrome.any": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Flugplatz"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any aerodrome"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "N’importe quel aérodrome"
+          }
+        }
+      }
+    },
+    "border.aerodrome.customs": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur ein Zollflugplatz"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A customs aerodrome only"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aérodrome douanier obligatoire"
+          }
+        }
+      }
+    },
+    "border.aerodrome.customsMaybe": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Zollflugplatz, mit Ausnahmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A customs aerodrome, with exceptions"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aérodrome douanier, sauf exceptions"
+          }
+        }
+      }
+    },
+    "border.aerodrome.international": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur ein internationaler Flughafen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An international airport only"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aéroport international obligatoire"
+          }
+        }
+      }
+    },
+    "border.aerodrome.internationalMaybe": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein internationaler Flughafen, mit Ausnahmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An international airport, with exceptions"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aéroport international, sauf exceptions"
+          }
+        }
+      }
+    },
+    "border.aerodrome.regulated": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur ein Flugplatz auf der Liste des Landes"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only an aerodrome on the country’s list"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement un aérodrome de la liste du pays"
+          }
+        }
+      }
+    },
+    "border.channel.email": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "per E-Mail"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "by e-mail"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "par e-mail"
+          }
+        }
+      }
+    },
+    "border.channel.online": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "online"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "online"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en ligne"
+          }
+        }
+      }
+    },
+    "border.channel.paper": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "auf Papier"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on paper"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sur papier"
+          }
+        }
+      }
+    },
+    "border.controls": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: Passkontrollen an der Grenze bis %2$@. Nehmen Sie Ihren Pass mit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ checks passports at its borders until %2$@: carry one."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ : contrôle des passeports aux frontières jusqu’au %2$@. Prenez le vôtre."
+          }
+        }
+      }
+    },
+    "border.disputed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Zwei offizielle Texte widersprechen sich. Fragen Sie vor dem Flug nach."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: two official texts disagree. Ask before you fly."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : deux textes officiels se contredisent. Renseignez-vous avant le vol."
+          }
+        }
+      }
+    },
+    "border.entry.approvedMaybe": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein zugelassener Einreiseort, mit Ausnahmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An approved port of entry, with exceptions"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un point d’entrée agréé, sauf exceptions"
+          }
+        }
+      }
+    },
+    "border.entry.maybe": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An einer offiziellen Grenzübergangsstelle, mit Ausnahmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At an official border crossing point, with exceptions"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À un point de passage frontalier officiel, sauf exceptions"
+          }
+        }
+      }
+    },
+    "border.entry.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Grenzübergangsstelle nötig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No border crossing point needed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de point de passage frontalier imposé"
+          }
+        }
+      }
+    },
+    "border.entry.required": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur an einer offiziellen Grenzübergangsstelle"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only at an official border crossing point"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement à un point de passage frontalier officiel"
+          }
+        }
+      }
+    },
+    "border.fallback": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfen Sie das auf der offiziellen Seite."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check this on the official page."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À vérifier sur la page officielle."
+          }
+        }
+      }
+    },
+    "border.foot.old": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt vor über einem Jahr geprüft: Öffnen Sie zuerst die offizielle Seite."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last checked over a year ago: open the official page first."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernière vérification il y a plus d’un an : ouvrez d’abord la page officielle."
+          }
+        }
+      }
+    },
+    "border.foot.read": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geprüft am %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked on %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifié le %@"
+          }
+        }
+      }
+    },
+    "border.lines.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An der Grenze"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At the border"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À la frontière"
+          }
+        }
+      }
+    },
+    "border.note.aipDiffers": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So steht es im Gesetz. Das AIP weicht davon ab."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is what the law says. The AIP differs."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est ce que dit la loi. L’AIP diffère."
+          }
+        }
+      }
+    },
+    "border.note.airfieldsOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur auf den kleineren Plätzen, nicht auf einem Flughafen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only at the smaller fields, not at an airport."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement sur les petits terrains, pas sur un aéroport."
+          }
+        }
+      }
+    },
+    "border.note.alPermit": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei Arbeitstage im AIP, drei auf dem Formular der Behörde: Rechnen Sie mit drei."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two working days in the AIP, three on the authority’s form: three is safe."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deux jours ouvrables selon l’AIP, trois selon le formulaire de l’autorité : comptez-en trois."
+          }
+        }
+      }
+    },
+    "border.note.beTwoDeclarations": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei Erklärungen: die des Zolls per E-Mail an das Büro des Flugplatzes, die der Polizei online. Die eine ersetzt die andere nicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two declarations: customs’ by e-mail to the aerodrome’s office, the police’s online. One doesn’t replace the other."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deux déclarations : celle de la douane par e-mail au bureau de l’aérodrome, celle de la police en ligne. L’une ne remplace pas l’autre."
+          }
+        }
+      }
+    },
+    "border.note.chCategoryD": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Flugplatz der Kategorie D genügt, wenn nichts zu deklarieren ist und das Flugzeug verzollt ist oder der Pilot im Ausland wohnt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A category D aerodrome will do with nothing to declare, if the aircraft is itself cleared or the pilot lives abroad."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un aérodrome de catégorie D suffit s’il n’y a rien à déclarer et si l’avion est dédouané ou le pilote domicilié à l’étranger."
+          }
+        }
+      }
+    },
+    "border.note.chCustomsForm": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Formular des Zolls, auf dem Flugplatz."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customs’ own form, at the aerodrome."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le formulaire de la douane, à l’aérodrome."
+          }
+        }
+      }
+    },
+    "border.note.cyCustomsLeave": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie dürfen erst ins Ausland abfliegen, wenn der Zoll zugestimmt hat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You may not leave for abroad before customs has agreed."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous ne pouvez pas partir pour l’étranger avant l’accord de la douane."
+          }
+        }
+      }
+    },
+    "border.note.cyNorth": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Republik Zypern anerkennt nur die Einreise über Larnaka und Pafos."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Republic of Cyprus recognises entry at Larnaka and Pafos only."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La République de Chypre ne reconnaît que les entrées par Larnaka et Pafos."
+          }
+        }
+      }
+    },
+    "border.note.czBorderRequest": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über das Online-Formular der Polizei, «Request for the Border Check»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Through the police’s online form, “Request for the Border Check”."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec le formulaire en ligne de la police, « Request for the Border Check »."
+          }
+        }
+      }
+    },
+    "border.note.dzWorkingDays": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei Arbeitstage: Wochenenden und Feiertage zählen nicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two working days: weekends and holidays don’t count."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deux jours ouvrables : les week-ends et les jours fériés ne comptent pas."
+          }
+        }
+      }
+    },
+    "border.note.egPermit": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über einen zugelassenen Agenten in Ägypten. Die Texte nennen keine Frist für einen Privatflug."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Through an authorised agent in Egypt. The texts give no number of days for a private flight."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par un agent agréé en Égypte. Les textes ne donnent pas de délai pour un vol privé."
+          }
+        }
+      }
+    },
+    "border.note.elsewhereByPermit": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderswo nur mit einer im Voraus eingeholten Bewilligung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anywhere else only with an authorisation asked for beforehand."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ailleurs, seulement avec une autorisation demandée à l’avance."
+          }
+        }
+      }
+    },
+    "border.note.frBaggageOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gesetz verlangt einen Zollflughafen. Das AIP nennt auch kleinere Plätze, die Flüge aus der Schweiz annehmen: Fragen Sie den Flugplatz."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The law asks for a customs airport. The AIP also lists smaller fields that take Swiss flights: ask the aerodrome."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La loi impose un aéroport douanier. L’AIP mentionne aussi des terrains plus petits qui acceptent les vols suisses : renseignez-vous auprès de l’aérodrome."
+          }
+        }
+      }
+    },
+    "border.note.frNoticeLocal": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausser die Seite des Flugplatzes nennt eine andere Frist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unless the aerodrome’s page gives another time."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauf si la page de l’aérodrome indique un autre délai."
+          }
+        }
+      }
+    },
+    "border.note.gbNorthernIreland": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Nordirland genügt für einen Flug aus Irland oder von den Inseln jeder Flugplatz."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Northern Ireland any aerodrome will do for a flight from Ireland or the islands."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Irlande du Nord, tout aérodrome convient pour un vol depuis l’Irlande ou les îles."
+          }
+        }
+      }
+    },
+    "border.note.gbNotDesignated": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur auf einem Flugplatz, den die Polizei nicht bezeichnet hat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only at an aerodrome the police hasn’t designated."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement sur un aérodrome non désigné par la police."
+          }
+        }
+      }
+    },
+    "border.note.generalDeclaration": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die allgemeine Erklärung (GENDEC): Flugzeug, Strecke und alle Personen an Bord."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The general declaration (GENDEC): the aircraft, the route and everyone on board."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La déclaration générale (GENDEC) : l’avion, le trajet et toutes les personnes à bord."
+          }
+        }
+      }
+    },
+    "border.note.giTwoChecks": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei Kontrollen: zuerst Gibraltar, dann Spanien. Beim Abflug umgekehrt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two checks: Gibraltar’s, then Spain’s. The other way round when you leave."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deux contrôles : Gibraltar, puis l’Espagne. Dans l’ordre inverse au départ."
+          }
+        }
+      }
+    },
+    "border.note.grPeopleForm": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Formular 731, von allen Personen an Bord unterschrieben, für jeden Privatflug ab einem griechischen Flugplatz."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Form 731, signed by everyone on board, for every private flight that leaves a Greek aerodrome."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le formulaire 731, signé par toutes les personnes à bord, pour tout vol privé au départ d’un aérodrome grec."
+          }
+        }
+      }
+    },
+    "border.note.ieNamesInNotice": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung des Flugplatzes enthält die Namen aller Personen an Bord: Geben Sie sie mit an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The aerodrome’s notice carries the names of everyone on board: give them with yours."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le préavis de l’aérodrome contient les noms de toutes les personnes à bord : donnez-les avec le vôtre."
+          }
+        }
+      }
+    },
+    "border.note.ieSmallerAirports": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf allen Zollflughäfen ausser Dublin, Cork und Shannon. Der Flugplatz informiert den Zoll für Sie."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At every customs airport but Dublin, Cork and Shannon. The aerodrome tells customs for you."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur tous les aéroports douaniers sauf Dublin, Cork et Shannon. L’aérodrome prévient la douane pour vous."
+          }
+        }
+      }
+    },
+    "border.note.ieUnapprovedPort": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderswo brauchen Sie vorher die Zustimmung der Einwanderungsbehörde. Irische und britische Bürger sind davon befreit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anywhere else, ask the immigration service first. Irish and British citizens don’t have to."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ailleurs, demandez d’abord l’accord du service d’immigration. Les citoyens irlandais et britanniques en sont dispensés."
+          }
+        }
+      }
+    },
+    "border.note.ilAirportsAbroad": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Flugplatz im Ausland muss auf Israels Liste der zugelassenen Flughäfen stehen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The aerodrome abroad must be on Israel’s list of approved airports."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’aérodrome à l’étranger doit figurer sur la liste des aéroports approuvés par Israël."
+          }
+        }
+      }
+    },
+    "border.note.ilPermit": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Security Arrival Permit: 72 oder 96 h im Voraus, je nach Wochentag der Landung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Security Arrival Permit: 72 or 96 h ahead, depending on the day you land."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Security Arrival Permit : 72 ou 96 h à l’avance, selon le jour de l’atterrissage."
+          }
+        }
+      }
+    },
+    "border.note.inNoticeWithPassports": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In derselben E-Mail wie die Anmeldung, mit jeder Passnummer."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the same e-mail as the notice, with each passport number."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le même e-mail que le préavis, avec chaque numéro de passeport."
+          }
+        }
+      }
+    },
+    "border.note.jeReply": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Antwort auf Ihre Erklärung sagt, ob Sie sich bei einem Beamten melden müssen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The reply to your declaration says whether you must see an officer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La réponse à votre déclaration indique si vous devez voir un agent."
+          }
+        }
+      }
+    },
+    "border.note.listWithFlightPlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Liste der Personen an Bord gehört zum ATC-Flugplan."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list of the people on board goes with the ATC flight plan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La liste des personnes à bord accompagne le plan de vol ATC."
+          }
+        }
+      }
+    },
+    "border.note.listedAirfields": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Flugfeld auf der Liste des Landes genügt auch."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An airfield on the country’s own list will do too."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un aérodrome de la liste du pays convient aussi."
+          }
+        }
+      }
+    },
+    "border.note.maFlightPlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der VFR-Flugplan selbst, 12 h vor dem Abflug nach Marokko gesendet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The VFR flight plan itself, sent 12 h before you leave for Morocco."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le plan de vol VFR lui-même, envoyé 12 h avant le départ pour le Maroc."
+          }
+        }
+      }
+    },
+    "border.note.maPeopleList": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine neue Regel, die noch nicht im AIP steht. Flugclubs sind ausgenommen. Das Formular haben wir nicht gefunden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new rule that isn’t in the AIP yet. Flying clubs are exempt. We didn’t find the form."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une nouvelle règle, pas encore dans l’AIP. Les aéroclubs en sont dispensés. Nous n’avons pas trouvé le formulaire."
+          }
+        }
+      }
+    },
+    "border.note.maPermit": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht für ein in einem ICAO-Staat registriertes Flugzeug. Einige Flugplätze im Süden, Ultraleichte und Helikopter brauchen eine."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not for an aeroplane registered in an ICAO state. Some aerodromes in the south, microlights and helicopters need one."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas pour un avion immatriculé dans un État de l’OACI. Certains aérodromes du sud, les ULM et les hélicoptères en demandent une."
+          }
+        }
+      }
+    },
+    "border.note.militaryAerodromes": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Militärflugplatz verlangt eine."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A military aerodrome needs one."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un aérodrome militaire en demande une."
+          }
+        }
+      }
+    },
+    "border.note.mtSlot": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Flug braucht zuerst einen Slot vom maltesischen Flugplankoordinator (scm@maltairport.com)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every flight needs a slot from Malta’s schedule coordinator first (scm@maltairport.com)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque vol a d’abord besoin d’un créneau du coordinateur maltais (scm@maltairport.com)."
+          }
+        }
+      }
+    },
+    "border.note.nothingToDeclare": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht nötig, wenn nichts zu deklarieren ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not needed when there is nothing to declare."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas nécessaire s’il n’y a rien à déclarer."
+          }
+        }
+      }
+    },
+    "border.note.passengerData": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für einen Flug mit Passagieren, auch aus einem Schengen-Land. Wie ein Pilot die Namen sendet, haben wir nicht gefunden: Fragen Sie den Flugplatz."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For a flight with passengers, from a Schengen country too. We didn’t find how a pilot sends the names: ask the aerodrome."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour un vol avec passagers, même depuis un pays Schengen. Nous n’avons pas trouvé comment un pilote envoie les noms : renseignez-vous auprès de l’aérodrome."
+          }
+        }
+      }
+    },
+    "border.note.passengerList": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Liste des Kommandanten mit allen Personen an Bord, bei Ankunft und Abflug abgegeben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The captain’s list of everyone on board, handed over on arrival and on departure."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La liste du commandant de bord avec toutes les personnes à bord, remise à l’arrivée et au départ."
+          }
+        }
+      }
+    },
+    "border.note.policeNotice": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderswo verlangt die Polizei eine schriftliche Anmeldung 12 h im Voraus."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anywhere else, the police wants 12 h notice in writing."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ailleurs, la police demande un préavis écrit de 12 h."
+          }
+        }
+      }
+    },
+    "border.note.setByAerodrome": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Flugplatz regelt das selbst: Schauen Sie auf seiner Seite nach oder fragen Sie."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each aerodrome decides for itself: look at its page or ask."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque aérodrome a ses propres règles : consultez sa page ou renseignez-vous."
+          }
+        }
+      }
+    },
+    "border.note.someSchengenOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einige nehmen nur Flüge aus dem Schengen-Raum an: Prüfen Sie Ihren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some of them take flights from Schengen countries only: check yours."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certains n’acceptent que les vols de l’espace Schengen : vérifiez le vôtre."
+          }
+        }
+      }
+    },
+    "border.note.tnPermit": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gesetz verlangt die Bewilligung des Ministers, ausser ein Abkommen deckt den Flug ab."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The law asks for the minister’s authorisation unless an agreement covers the flight."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La loi demande l’autorisation du ministre, sauf si un accord couvre le vol."
+          }
+        }
+      }
+    },
+    "border.note.trNoCyprus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Flug zwischen der Türkei und der Republik Zypern, auch nicht mit einem dort registrierten Flugzeug."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No flight between Türkiye and the Republic of Cyprus, and none by an aircraft registered there."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de vol entre la Turquie et la République de Chypre, ni avec un avion qui y est immatriculé."
+          }
+        }
+      }
+    },
+    "border.note.trPassengerList": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Betreiber oder ein Handling-Agent gibt die Liste und das Zollformular online ein: auf dem Hinflug mindestens 30 Minuten vor dem Start."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The operator or a handling agent enters the list and customs’ form online: at least 30 minutes before take-off on the way in."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’exploitant ou un agent d’assistance saisit la liste et le formulaire de la douane en ligne : au moins 30 minutes avant le décollage à l’aller."
+          }
+        }
+      }
+    },
+    "border.note.uncheckedBaggage": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobald Gepäck an Bord ist, das der Zoll nicht gesehen hat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As soon as there is baggage on board that customs hasn’t seen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dès qu’il y a à bord des bagages que la douane n’a pas vus."
+          }
+        }
+      }
+    },
+    "border.note.unionAircraft": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht nötig für ein in der EU stationiertes Flugzeug."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not needed for an aircraft based in the EU."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas nécessaire pour un avion basé dans l’UE."
+          }
+        }
+      }
+    },
+    "border.note.unlessFlightPlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur abseits der internationalen Flughäfen, und nicht, wenn eine Stunde vor dem Abflug ein ATC-Flugplan aufgegeben wurde."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only away from the international airports, and not when an ATC flight plan was filed an hour before departure."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement hors des aéroports internationaux, et pas si un plan de vol ATC a été déposé une heure avant le départ."
+          }
+        }
+      }
+    },
+    "border.note.xkBoundary": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Direktflug zwischen Serbien und Kosovo ohne Zustimmung der KFOR: Fliegen Sie aussen herum."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No direct flight between Serbia and Kosovo without KFOR’s approval: go round."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de vol direct entre la Serbie et le Kosovo sans l’accord de la KFOR : contournez."
+          }
+        }
+      }
+    },
+    "border.note.xkPermit": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drei Arbeitstage im AIP, sechs in den Regeln der NATO, da auch die KFOR gefragt wird: Rechnen Sie mit sechs."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three working days in the AIP, six in NATO’s rules, as KFOR is asked too: count six."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trois jours ouvrables selon l’AIP, six selon les règles de l’OTAN, car la KFOR est aussi consultée : comptez-en six."
+          }
+        }
+      }
+    },
+    "border.notice.aerodrome": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den Flugplatz informieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell the aerodrome"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prévenir l’aérodrome"
+          }
+        }
+      }
+    },
+    "border.notice.authority": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Luftfahrtbehörde informieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell the aviation authority"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prévenir l’autorité de l’aviation"
+          }
+        }
+      }
+    },
+    "border.notice.borderService": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Grenzkontrolle informieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell the border service"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prévenir le service de contrôle aux frontières"
+          }
+        }
+      }
+    },
+    "border.notice.customs": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den Zoll informieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell customs"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prévenir la douane"
+          }
+        }
+      }
+    },
+    "border.notice.flightPlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der ATC-Flugplan gilt als Anmeldung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ATC flight plan is the notice"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le plan de vol ATC sert de préavis"
+          }
+        }
+      }
+    },
+    "border.notice.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Anmeldung nötig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No notice needed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de préavis"
+          }
+        }
+      }
+    },
+    "border.notice.police": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Polizei informieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell the police"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prévenir la police"
+          }
+        }
+      }
+    },
+    "border.part.arriving": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ankunft: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arriving: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À l’arrivée : %@"
+          }
+        }
+      }
+    },
+    "border.part.leaving": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abflug: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leaving: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au départ : %@"
+          }
+        }
+      }
+    },
+    "border.passport.checked": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Pässe werden kontrolliert. Alle brauchen, was dieses Land für ihre Nationalität verlangt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passports are checked. Everyone needs what this country asks of their nationality."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les passeports sont contrôlés. Chacun doit avoir ce que ce pays demande pour sa nationalité."
+          }
+        }
+      }
+    },
+    "border.passport.maybe": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine systematische Kontrolle, sie ist aber möglich. Alle brauchen, was dieses Land für ihre Nationalität verlangt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No routine check, but an officer may ask. Everyone needs what this country asks of their nationality."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de contrôle systématique, mais il est possible. Chacun doit avoir ce que ce pays demande pour sa nationalité."
+          }
+        }
+      }
+    },
+    "border.passport.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Passkontrolle. Alle brauchen, was dieses Land für ihre Nationalität verlangt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No passport check. Everyone needs what this country asks of their nationality."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de contrôle des passeports. Chacun doit avoir ce que ce pays demande pour sa nationalité."
+          }
+        }
+      }
+    },
+    "border.passport.notLocal": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Kontrolle für Bürger dieses Landes und seines gemeinsamen Reisegebiets. Alle brauchen, was dieses Land für ihre Nationalität verlangt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked for this country’s citizens and those of its common travel area. Everyone needs what this country asks of their nationality."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de contrôle pour les citoyens de ce pays et de sa zone de voyage commune. Chacun doit avoir ce que ce pays demande pour sa nationalité."
+          }
+        }
+      }
+    },
+    "border.people.gar": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein GAR für alle Personen an Bord senden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send a GAR for everyone on board"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer un GAR pour toutes les personnes à bord"
+          }
+        }
+      }
+    },
+    "border.people.maybe": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Personen an Bord müssen Sie eventuell melden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You may have to declare the people on board"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il faut parfois déclarer les personnes à bord"
+          }
+        }
+      }
+    },
+    "border.people.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Meldung der Personen an Bord"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No declaration of the people on board"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de déclaration des personnes à bord"
+          }
+        }
+      }
+    },
+    "border.people.required": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Personen an Bord melden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declare everyone on board"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déclarer toutes les personnes à bord"
+          }
+        }
+      }
+    },
+    "border.permit.days": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Flug braucht eine Bewilligung, %@ Arbeitstage im Voraus beantragt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flight needs a permit, asked for %@ working days ahead"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le vol nécessite une autorisation, à demander %@ jours ouvrables à l’avance"
+          }
+        }
+      }
+    },
+    "border.permit.maybe": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Bewilligung in gewissen Fällen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A permit in some cases"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une autorisation dans certains cas"
+          }
+        }
+      }
+    },
+    "border.permit.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Bewilligung für einen Privatflug"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No permit for a private flight"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas d’autorisation pour un vol privé"
+          }
+        }
+      }
+    },
+    "border.permit.required": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Flug braucht eine Bewilligung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flight needs a permit"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le vol nécessite une autorisation"
+          }
+        }
+      }
+    },
+    "border.state.advised": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die EASA rät von Flügen dorthin ab"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EASA advises against flying there"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’AESA déconseille d’y voler"
+          }
+        }
+      }
+    },
+    "border.state.nothing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AéroCheck gibt für dieses Land keine Grenzformalitäten an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AéroCheck gives no border formalities for this country."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AéroCheck ne donne pas de formalités de frontière pour ce pays."
+          }
+        }
+      }
+    },
+    "border.state.prohibited": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dorthin zu fliegen ist verboten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flying there is prohibited"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y voler est interdit"
+          }
+        }
+      }
+    },
+    "border.topic.aerodrome": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flugplatz"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aerodrome"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aérodrome"
+          }
+        }
+      }
+    },
+    "border.topic.entry": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grenzübergangsstelle"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Border crossing point"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Point de passage frontalier"
+          }
+        }
+      }
+    },
+    "border.topic.notice": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notice"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préavis"
+          }
+        }
+      }
+    },
+    "border.topic.passport": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pässe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passports"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passeports"
+          }
+        }
+      }
+    },
+    "border.topic.people": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personen an Bord"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "People on board"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personnes à bord"
+          }
+        }
+      }
+    },
+    "border.topic.permit": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewilligung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permit"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisation"
+          }
+        }
+      }
+    },
+    "border.unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: in den offiziellen Texten nicht gefunden. Fragen Sie vor dem Flug nach."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: not found in the official texts. Ask before you fly."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : pas trouvé dans les textes officiels. Renseignez-vous avant le vol."
+          }
+        }
+      }
+    },
+    "border.when.landing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h vor der Landung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h before landing"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h avant l’atterrissage"
+          }
+        }
+      }
+    },
+    "border.when.someCases": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in gewissen Fällen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in some cases"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dans certains cas"
+          }
+        }
+      }
+    },
+    "border.when.takeOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h vor dem Start"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h before take-off"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h avant le décollage"
+          }
+        }
+      }
+    },
     "companion.aPairedDevice": {
       "extractionState": "manual",
       "localizations": {
@@ -4475,22 +6775,6 @@
         }
       }
     },
-    "Checked for flights to or from Switzerland only: see the AIP and the national customs authority": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nur für Flüge in die oder aus der Schweiz geprüft: siehe AIP und nationale Zollbehörde"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vérifié seulement pour les vols vers ou depuis la Suisse : consultez l'AIP et la douane nationale"
-          }
-        }
-      }
-    },
     "Circuits at %@": {
       "localizations": {
         "de": {
@@ -4645,22 +6929,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suivez un vol de la planification au carnet : carburant, météo, douane, puis les chiffres"
-          }
-        }
-      }
-    },
-    "If a requirement is not established, assume it applies until you have checked": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ist eine Anforderung nicht geklärt, gehen Sie davon aus, dass sie gilt, bis Sie sie geprüft haben"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si une exigence n'est pas établie, considérez qu'elle s'applique jusqu'à vérification"
           }
         }
       }
@@ -48834,150 +51102,6 @@
         }
       }
     },
-    "Required" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erforderlich"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requis"
-          }
-        }
-      }
-    },
-    "Under conditions" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unter Bedingungen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sous conditions"
-          }
-        }
-      }
-    },
-    "Not required" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicht erforderlich"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non requis"
-          }
-        }
-      }
-    },
-    "Not established" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicht geklärt"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non établi"
-          }
-        }
-      }
-    },
-    "Official sources disagree" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Offizielle Quellen widersprechen sich"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sources officielles divergentes"
-          }
-        }
-      }
-    },
-    "Customs aerodrome" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zollflugplatz"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aérodrome douanier"
-          }
-        }
-      }
-    },
-    "Prior notification" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voranmeldung"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Annonce préalable"
-          }
-        }
-      }
-    },
-    "Lead time" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorlaufzeit"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Délai"
-          }
-        }
-      }
-    },
-    "Swiss side" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schweizer Seite"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Côté suisse"
-          }
-        }
-      }
-    },
     "Official rules" : {
       "localizations" : {
         "de" : {
@@ -49125,22 +51249,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MOI-MÊME"
-          }
-        }
-      }
-    },
-    "Checked %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geprüft am %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vérifié le %@"
           }
         }
       }

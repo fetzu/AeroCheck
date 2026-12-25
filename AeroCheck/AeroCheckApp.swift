@@ -403,6 +403,7 @@ struct AeroCheckApp: App {
                     // disk when fresh). Not awaited: nothing at launch waits for a link.
                     Task { await OfficialChartService.shared.refreshIfNeeded() }
                     Task { await BriefingRegistryService.shared.refreshIfNeeded() }
+                    Task { await BorderDataService.shared.refreshIfNeeded() }
                     // 6.4.2: where another FIS works low-level traffic (Bâle Information over AZ4), weekly.
                     Task { await FISAreaService.shared.refreshIfNeeded() }
                     Task { await ActivationService.shared.refreshIfNeeded() }
@@ -447,6 +448,7 @@ struct AeroCheckApp: App {
                     // The chart registry when a week old, or a new AIRAC cycle's French folder. (6.2.0)
                     Task { await OfficialChartService.shared.refreshIfNeeded() }
                     Task { await BriefingRegistryService.shared.refreshIfNeeded() }
+                    Task { await BorderDataService.shared.refreshIfNeeded() }
                     // The FIS areas when a week old. (6.4.2)
                     Task { await FISAreaService.shared.refreshIfNeeded() }
                     Task { await ActivationService.shared.refreshIfNeeded() }

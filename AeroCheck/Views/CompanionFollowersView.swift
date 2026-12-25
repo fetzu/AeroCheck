@@ -18,6 +18,8 @@ struct CompanionListRow: Identifiable, Equatable {
     var version: CompanionFollower.Version = .current
     /// It can be recognised when it comes back (`CompanionFollower.canBeTrusted`).
     var isRecognised = true
+    /// It came in with the flight's code: a guest, never the pilot's own.
+    var isByCode = false
 
     var id: CompanionFollowerKey { key }
 
@@ -28,6 +30,7 @@ struct CompanionListRow: Identifiable, Equatable {
         keep = follower.keep
         version = follower.version
         isRecognised = follower.canBeTrusted
+        isByCode = follower.isByCode
     }
 
     init(_ away: CompanionAwayDevice) {
@@ -45,6 +48,7 @@ struct CompanionListRow: Identifiable, Equatable {
         keep = false
         version = request.canBeGuest ? .current : .older
         isRecognised = request.canRemember
+        isByCode = request.isByCode
     }
 
     var title: String { name ?? L10n.Companion.aPairedDevice }
@@ -68,6 +72,7 @@ struct CompanionListRow: Identifiable, Equatable {
     enum Choice: Equatable { case look, work, own, notThisFlight }
     var choices: [Choice] {
         if version == .older { return isRecognised ? [.own, .notThisFlight] : [.notThisFlight] }
+        if isByCode { return [.look, .work, .notThisFlight] }
         return isRecognised ? [.look, .work, .own, .notThisFlight] : [.look, .notThisFlight]
     }
 

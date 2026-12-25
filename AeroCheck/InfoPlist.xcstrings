@@ -25,6 +25,30 @@
         }
       }
     },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Privacy - Local Network Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AéroCheck verbindet sich direkt mit dem Gerät eines Passagiers oder des Piloten, um den Flug auf beiden zu zeigen. Nichts läuft über einen Server."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "AéroCheck connects directly to a passenger’s device, or to the pilot’s, to show the flight on both. Nothing goes through a server."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AéroCheck se connecte directement à l’appareil d’un passager, ou à celui du pilote, pour montrer le vol sur les deux. Rien ne passe par un serveur."
+          }
+        }
+      }
+    },
     "NSLocationAlwaysAndWhenInUseUsageDescription" : {
       "comment" : "Privacy - Location Always and When In Use Usage Description",
       "extractionState" : "extracted_with_value",

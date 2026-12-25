@@ -344,6 +344,8 @@ struct CompanionFollower: Identifiable, Equatable {
     /// The pilot can let it work, or make it their own: only a device that can be recognised. One Wi-Fi Aware
     /// won't name may look, for this connection.
     var canBeTrusted: Bool { identity != nil }
+    /// It scanned this flight's code, which says nothing of whose it is: a guest, never the pilot's own.
+    var isByCode: Bool { identity?.isByCode == true }
 }
 
 /// Why a follower's connection ended.
@@ -351,6 +353,8 @@ enum CompanionFollowerEnd: Equatable {
     /// It said goodbye.
     case left
     case silence(Int)
+    /// The code it came in with is over, with its flight.
+    case codeOver
     case idle(minutes: Int)
     /// The pilot's "Not this flight", or End.
     case refused
@@ -560,6 +564,16 @@ final class CompanionLeaderSession {
         }
     }
 
+    /// The flight's code is over: those who came in with it are told goodbye.
+    func endByCode(now: Date = Date()) {
+        while let index = peers.firstIndex(where: \.follower.isByCode) {
+            end(at: index, reason: .codeOver, telling: nil, now: now)
+        }
+    }
+
+    /// A device whose code no longer lets anybody in: told no, and closed.
+    func decline(_ transport: any CompanionTransport, now: Date = Date()) { turnAway(transport, .refused, now: now) }
+
     /// Everyone is told goodbye: Companion mode off, a pairing.
     func endAll() {
         let all = peers
@@ -577,7 +591,10 @@ final class CompanionLeaderSession {
         if let access {
             turnAway(peer.transport, access, now: now)
         } else {
-            if case .idle = reason { peer.transport.send(CompanionMessage(type: .disconnect, payload: Data())) }
+            switch reason {
+            case .idle, .codeOver: peer.transport.send(CompanionMessage(type: .disconnect, payload: Data()))
+            default: break
+            }
             peer.transport.close()
         }
         host?.followersChanged()
@@ -591,7 +608,7 @@ final class CompanionLeaderSession {
         switch answer {
         case .look: return follower.canBeGuest
         case .work: return follower.canBeGuest && follower.canBeTrusted
-        case .own: return follower.canBeTrusted
+        case .own: return follower.canBeTrusted && !follower.isByCode
         case .notThisFlight: return true
         }
     }

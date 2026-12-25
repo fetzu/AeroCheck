@@ -1,34 +1,33 @@
 import Combine
 import SwiftUI
 
-/// Full-screen iPhone companion — the "wingman" second screen. Two glanceable modes the pilot swipes
-/// between (NAV | CHECKLIST), defaulting by flight phase: CHECKLIST on the ground, NAV in the air.
-/// Only shown once a flight is active on the iPad; otherwise a "start a flight" prompt.
-/// - Over both: the read band, as on the phone Cockpit (the strip, the next line, the NOW line).
-/// - NAV: the phone Cockpit's ROUTE from the stream (DEST, legs, radio) and its act band
-///   (`CompanionNavScreen.swift`). (6.2.0)
-/// - CHECKLIST: the SAME hero + rows as the iPad checklist; tap to advance + NEXT, driving the iPad.
+/// Another device's flight, on this one. (6.12.0: any iPhone or iPad, the pilot's own or a guest's)
+/// - Over every page: the read band, as in the Cockpit (the strip, NEXT, NOW and NEXT's frequencies).
+/// - The pages, with the Cockpit's picker: CHECKLIST on the ground, ROUTE once airborne; a pick holds until the
+///   flight suggests another. CHECKLIST is the same hero and rows as the Cockpit's; ROUTE is its legs and radio
+///   (`CompanionNavScreen.swift`).
+/// - At the foot of both, the Cockpit's four frames (`CompanionActBand`), or a quiet strip for a guest who looks.
 ///
-/// Theming: the view renders in the MASTER's resolved day/sunlight/night cockpit theme (streamed in the
-/// flight data), overriding this device's own theme so the two screens match. (companion v2)
+/// While nothing is heard from the other device the whole screen says so: its age across the top, the page dimmed,
+/// NOT SENT on what would send (UX11-15). With no flight to show, one plain screen says why (`CompanionNoFlight`).
+///
+/// Theming: the view renders in the other device's resolved day/sunlight/night cockpit theme (streamed in the
+/// flight data), overriding this device's own so the two screens match. (companion v2)
 struct CompanionFlightView: View {
     @EnvironmentObject var companionConnectivityManager: CompanionConnectivityManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    enum Mode: Hashable { case nav, checklist }
-    @State private var mode: Mode
-    @State private var userPickedMode: Bool
+    @State private var pageChoice: CockpitPageChoice
 
-    /// `initialMode`: a mode picked from the start, as a swipe would (the stack-budget test's NAV).
-    init(initialMode: Mode? = nil) {
-        _mode = State(initialValue: initialMode ?? .checklist)
-        _userPickedMode = State(initialValue: initialMode != nil)
+    /// `initialPage`: a page picked from the start, as a tap would (the stack-budget test's ROUTE).
+    init(initialPage: CockpitPage? = nil) {
+        _pageChoice = State(initialValue: CockpitPageChoice(override: initialPage))
     }
     /// The hold on the COMPANION tag that leaves Companion mode, 0 to 1: the tag fills red from the left
     /// for as long as the hold takes, as END FLIGHT's button does, and empties if released early. (6.1.0)
     @State private var exitHoldProgress: CGFloat = 0
     @State private var showExitConfirm = false
-    /// The moment the stale banner was last judged at: moved only when the verdict changes, so the screen doesn't run
+    /// The moment the link's age was last judged at: moved only when the verdict changes, so the screen doesn't run
     /// again each second for the tick alone. (6.10.0)
     @State private var now = Date()
     /// NEXT's review of the items still open, as on the Cockpit. (v6.0 review, decision 2)
@@ -36,6 +35,11 @@ struct CompanionFlightView: View {
     @State private var showDeferredList = false
     /// The deferred check being run from the list, by phase. (v6.0 review, J1)
     @State private var runningCheck: Int?
+    /// The phase list, the phase picked in it (jumped to once the list is gone, one sheet at a time), and the
+    /// Cockpit's question about the checks it leaves. (6.12.0, t9)
+    @State private var showPhaseList = false
+    @State private var pendingJump: ChecklistPhase?
+    @State private var jumpQuestion: JumpQuestion?
     /// ✓ DONE just sent for a memory check, offered back for six seconds as on the iPad (6.1); and a switch
     /// sent from NEXT (6.4.3). One undo at a time, as on the iPad.
     @State private var memoryUndo: NavUndoOffer?
@@ -57,15 +61,28 @@ struct CompanionFlightView: View {
         return d.lineUpTime != nil && d.landingTime == nil
     }
     private var isConnected: Bool { companionConnectivityManager.connectionState == .connected }
-    /// By when the data arrived on this phone, not by the iPad's timestamp: the two clocks differ by a
-    /// few seconds, and the banner came and went on a link that was fine. (6.2.0)
-    private var isDataStale: Bool { isDataStale(at: now) }
 
-    private func isDataStale(at moment: Date) -> Bool {
-        guard let d = flightData, d.isFlightActive else { return false }
-        return CompanionConnectivityManager.flightDataIsStale(
-            receivedAt: companionConnectivityManager.lastReceivedDataAt, now: moment)
+    // MARK: - What this follower may do
+
+    /// As the last flight data said it: kept while the link is down, when the manager holds no link to ask.
+    private var status: CompanionFollowedLink? { flightData.map(CompanionFollowedLink.init) }
+    private var access: CompanionLinkStatus.Access { status?.access ?? .waiting }
+    /// The pilot's own device: the phase, the route and the radio too.
+    private var isOwn: Bool { access == .own }
+    /// It may work the checklist, and the link takes it now.
+    private var worksNow: Bool { (isOwn || access == .work) && !isLost }
+
+    /// By when the data arrived on this device, not by the other's timestamp: the two clocks differ by a
+    /// few seconds, and the banner came and went on a link that was fine. (6.2.0)
+    private var isLost: Bool { isLost(at: now) }
+
+    private func isLost(at moment: Date) -> Bool {
+        CompanionLinkAge.isLost(connected: isConnected, receivedAt: companionConnectivityManager.lastReceivedDataAt,
+                                now: moment)
     }
+
+    /// The other device, as the screens name it.
+    private var otherDevice: String { companionConnectivityManager.followedDeviceName ?? L10n.Companion.theOtherDevice }
 
     // MARK: - Theme parity (mirror the iPad's day/sunlight/night cockpit theme)
 
@@ -75,42 +92,15 @@ struct CompanionFlightView: View {
     private var theme: CockpitTheme { CockpitTheme.resolve(themeMode) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            headerBar
-
-            if isFlightActive {
-                // The read band over both modes, as on the phone Cockpit; frozen data dimmed. (6.2.0)
-                CompanionReadBand(flightData: flightData,
-                                  nav: CompanionNav(flightData: flightData, snapshot: flightPlan),
-                                  onShowNav: { pick(.nav) },
-                                  onNextTap: flightData?.radioSwitch == true && !isDataStale ? { switchRadio() } : nil)
-                    .opacity(isDataStale ? 0.4 : 1)
-                    // A mid-flight link drop keeps the last (frozen) flight data, so isFlightActive stays
-                    // true. Surface the "connection lost / switch to standalone" escape here too (not only
-                    // on the not-flying screen), falling back to the amber stale banner when merely
-                    // connected-but-stale. Over the read band, not above it: in the layout, each gap in the
-                    // stream pushed everything under it down 37–60 pt and back. What it covers is what is
-                    // frozen while it shows. (6.1.0; over the read band 6.2.0)
-                    .overlay(alignment: .top) {
-                        if companionConnectivityManager.connectionState == .reconnecting ||
-                           companionConnectivityManager.connectionState == .disconnected {
-                            disconnectedBanner
-                        } else if isDataStale {
-                            staleBanner
-                        }
-                    }
-                modeSwitcher
-                TabView(selection: $mode) {
-                    navMode.tag(Mode.nav)
-                    checklistMode.tag(Mode.checklist)
-                }
-                .tabViewStyle(.page(indexDisplayMode: .never))
+        Group {
+            if let turnedAway = companionConnectivityManager.turnedAway {
+                CompanionTurnedAwayScreen(turnedAway: turnedAway,
+                                          onAskAgain: { companionConnectivityManager.askToFollowAgain() },
+                                          onClose: { companionConnectivityManager.closeTurnedAway() })
             } else {
-                if companionConnectivityManager.connectionState == .reconnecting ||
-                   companionConnectivityManager.connectionState == .disconnected {
-                    disconnectedBanner
+                GeometryReader { geometry in
+                    screen(isWide: CockpitLayout.make(width: geometry.size.width, height: geometry.size.height) == .wide)
                 }
-                waitingScreen
             }
         }
         .background(theme.background)
@@ -121,11 +111,10 @@ struct CompanionFlightView: View {
         .environment(\.cockpitTheme, theme)
         .environment(\.isNightMode, themeMode == .night)
         .onReceive(Self.tick) { date in
-            if isDataStale(at: date) != isDataStale { now = date }
+            if isLost(at: date) != isLost { now = date }
             followSlotTap()
         }
-        .onAppear { applyAutoMode() }
-        .onChange(of: isAirborne) { applyAutoMode() }
+        .onChange(of: suggestedPage) { pageChoice.suggestionChanged() }
         .onChange(of: checklist?.phaseRawValue) { followSlotTap() }
         .alert(L10n.Companion.exitConfirmTitle, isPresented: $showExitConfirm) {
             Button(L10n.Companion.exitConfirmLeave, role: .destructive) {
@@ -137,21 +126,180 @@ struct CompanionFlightView: View {
         }
     }
 
+    private func screen(isWide: Bool) -> some View {
+        VStack(spacing: 0) {
+            headerBar
+                .overlay { if isLost && flightData != nil { linkBar } }
+            if isFlightActive && access.follows {
+                SeparateView { readBand(isWide: isWide) }
+                    .opacity(isLost ? CompanionLinkAge.opacity : 1)
+                pagePicker(isWide: isWide)
+                SeparateView { pageContent(isWide: isWide) }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.horizontal, isWide ? 4 : 0)   // the page's own 12 pt, to the Cockpit's 16
+                    .opacity(isLost ? CompanionLinkAge.opacity : 1)
+                    .overlay(alignment: .bottom) {
+                        if let offer = memoryUndo, !isLost {
+                            NavUndoToast(offer: offer) { memoryUndo = nil }
+                                .padding(.horizontal, 12)
+                                .padding(.bottom, 8)
+                        }
+                    }
+                SeparateView { actBand }
+            } else {
+                CompanionPlainScreen(reason: CompanionNoFlight(status: status, isConnected: isConnected),
+                                     device: otherDevice)
+            }
+        }
+        .modifier(sheets)
+    }
+
+    /// The age of what is shown, over the header. (UX11-15)
+    private var linkBar: some View {
+        CompanionLinkBar(receivedAt: companionConnectivityManager.lastReceivedDataAt,
+                         lookingFor: isConnected ? nil : otherDevice,
+                         onStandalone: isConnected ? nil : { companionConnectivityManager.switchToStandalone() })
+    }
+
+    // MARK: - The pages
+
+    private var suggestedPage: CockpitPage { isAirborne ? .route : .checklist }
+    private var page: CockpitPage { pageChoice.page(suggested: suggestedPage) }
+
+    /// A page picked by the pilot: the picker, the read band's lines, the slot's "open the list".
+    private func pick(_ page: CockpitPage) { pageChoice.pick(page, suggested: suggestedPage) }
+
+    private func pagePicker(isWide: Bool) -> some View {
+        CockpitPagePicker(selection: Binding(get: { page }, set: { pick($0) }), pages: [.checklist, .route],
+                          fillsWidth: !isWide)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, isWide ? 16 : 12)
+            .padding(.top, isWide ? ReadBandMetrics.blockGap : 6)
+            .padding(.bottom, 6)
+    }
+
+    @ViewBuilder
+    private func pageContent(isWide: Bool) -> some View {
+        if page == .checklist {
+            checklistPage
+        } else {
+            CompanionNavPage(flightData: flightData, snapshot: flightPlan, isWide: isWide)
+        }
+    }
+
+    /// The Cockpit's read band on an iPad, whole; the phone's own, with the turn arrow and NOW beside NEXT.
+    @ViewBuilder
+    private func readBand(isWide: Bool) -> some View {
+        let nav = CompanionNav(flightData: flightData, snapshot: flightPlan)
+        let onNextTap: (() -> Void)? = flightData?.radioSwitch == true && isOwn && !isLost ? { switchRadio() } : nil
+        if isWide {
+            CockpitReadRows(layout: .wide, strip: StripReading(companion: flightData), next: NextFigures(companion: nav),
+                            now: flightData?.nowFrequency.map { PhaseFrequency(companion: $0, role: .current) },
+                            nextFrequency: flightData?.nextFrequency.map { PhaseFrequency(companion: $0, role: .next) },
+                            onShowRoute: { pick(.route) }, onNextTap: onNextTap)
+                .padding(.top, 4)
+        } else {
+            CompanionReadBand(flightData: flightData, nav: nav, onShowNav: { pick(.route) }, onNextTap: onNextTap)
+        }
+    }
+
+    private var actBand: some View {
+        CompanionActBand(
+            page: page, nav: CompanionNav(flightData: flightData, snapshot: flightPlan), flightData: flightData,
+            snapshot: flightPlan, checklist: checklist, checkSlot: checkSlot, access: access, isLost: isLost,
+            actions: CompanionBandActions(
+                checkSlot: tapCheckSlot,
+                check: { if let checklist { companionConnectivityManager.sendCommand(Self.checkCommand(for: checklist)) } },
+                deferItem: { if let checklist { companionConnectivityManager.sendCommand(Self.deferCommand(for: checklist)) } },
+                memoryDone: {
+                    guard let checklist else { return }
+                    confirmMemoryCheck(checklist, phaseRawValue: checklist.phaseRawValue,
+                                       andNext: checklist.memoryCheckNextRawValue != nil)
+                },
+                next: { if let checklist { requestNextPhase(checklist) } },
+                showDeferred: checklist.map(opensDeferredList) == true ? { showDeferredList = true } : nil))
+    }
+
+    // MARK: - The sheets
+
+    private var sheets: CompanionSheets {
+        CompanionSheets(
+            openItemsReview: $openItemsReview, showDeferredList: $showDeferredList, showPhaseList: $showPhaseList,
+            jumpQuestion: $jumpQuestion,
+            onContinue: { review in
+                openItemsReview = nil
+                goToNextPhase(from: review.phase)
+            },
+            deferred: { AnyView(deferredSheet) },
+            onDeferredClosed: { runningCheck = nil },
+            phaseList: { AnyView(phaseList) },
+            onPhaseListClosed: {
+                if let target = pendingJump { requestJump(to: target) }
+                pendingJump = nil
+            },
+            onJump: { question, answer in
+                jumpQuestion = nil
+                jump(to: question.target, answer: answer)
+            },
+            theme: theme, cover: CompanionSheetCover(isLost: isLost, receivedAt: companionConnectivityManager.lastReceivedDataAt))
+    }
+
+    // MARK: - Going to another check (t9)
+
+    /// NEXT, bound to the check it was tapped in; as an older device takes it.
+    private func goToNextPhase(from phase: ChecklistPhase) {
+        companionConnectivityManager.sendCommand(checklist?.phaseList == nil ? .nextChecklistPhase
+                                                 : .nextPhase(phaseRawValue: phase.rawValue))
+    }
+
+    /// A pick in the phase list. Past the Cockpit's threshold the checks it leaves are asked about first.
+    private func requestJump(to target: ChecklistPhase) {
+        guard let checklist else { return }
+        if checklist.phaseList == nil {
+            // Before 6.12.0: only the neighbours are offered, each its own command.
+            companionConnectivityManager.sendCommand(target.rawValue > checklist.phaseRawValue
+                                                     ? .nextChecklistPhase : .previousChecklistPhase)
+        } else if let question = CompanionJump.question(to: target, in: checklist) {
+            jumpQuestion = question
+        } else {
+            jump(to: target, answer: .none)
+        }
+    }
+
+    private func jump(to target: ChecklistPhase, answer: CompanionJump.Answer) {
+        companionConnectivityManager.sendCommand(.jumpToPhase(phaseRawValue: target.rawValue, openItems: answer.rawValue))
+    }
+
+    @ViewBuilder
+    private var phaseList: some View {
+        if let checklist, let current = ChecklistPhase(rawValue: checklist.phaseRawValue) {
+            let list = checklist.phaseList
+            let circuits = flightData?.isCircuitMode == true
+            PhaseList(
+                current: current, circuits: circuits,
+                status: { phase in
+                    guard let list, list.statuses.indices.contains(phase.rawValue) else { return .notStarted }
+                    return PhaseCompletionStatus(rawValue: list.statuses[phase.rawValue]) ?? .notStarted
+                },
+                isEnabled: { CompanionJump.isOffered($0, from: current, circuits: circuits, isOlder: list == nil) },
+                onSelect: { phase in
+                    pendingJump = phase
+                    showPhaseList = false
+                },
+                onClose: { showPhaseList = false })
+        }
+    }
+
     /// How long the COMPANION tag is held to leave Companion mode.
     private static let exitHoldDuration: TimeInterval = 1.0
-
-    private func applyAutoMode() {
-        guard !userPickedMode else { return }
-        let target: Mode = isAirborne ? .nav : .checklist
-        if mode != target { withAnimation(reduceMotion ? nil : .default) { mode = target } } // (UX-18)
-    }
 
     // MARK: - Header
 
     private var headerBar: some View {
         HStack(alignment: .top) {
             HStack(spacing: 7) {
-                Text("COMPANION")
+                // GUEST on a friend's device: what it may do is the pilot's to say.
+                Text(access.isGuest ? L10n.Companion.guestTag : "COMPANION")
                     .font(.aero(size: CockpitType.label, weight: .bold, design: .monospaced))
                     .foregroundColor(theme.actionText)
                     .padding(.horizontal, 6).padding(.vertical, 2)
@@ -179,15 +327,19 @@ struct CompanionFlightView: View {
                     .accessibilityLabel(L10n.Companion.companionMode)
                     .accessibilityHint(L10n.Companion.holdToExit)
 
-                Text(flightData?.aircraftRegistration ?? "---")
+                Text(flightData.flatMap { $0.aircraftRegistration.isEmpty ? nil : $0.aircraftRegistration } ?? "---")
                     .font(.aero(size: CockpitType.label, weight: .bold, design: .monospaced))
                     .foregroundColor(theme.textPrimary)
+                    .opacity(access.follows ? 1 : 0)   // nothing of the flight before the pilot's yes
+                    .accessibilityHidden(!access.follows)
             }
 
             Spacer()
 
             VStack(alignment: .trailing, spacing: 5) {
                 gpsChip
+                    .opacity(access.follows ? 1 : 0)
+                    .accessibilityHidden(!access.follows)
                 connectionStatusRow
             }
         }
@@ -199,7 +351,7 @@ struct CompanionFlightView: View {
     private var connectionStatusRow: some View {
         HStack(spacing: 5) {
             // The line keeps its height without a name (the iPad ended the link): the header lost 13 pt
-            // and the NAV / CHECKLIST switch under it moved up. (6.1.0)
+            // and the switch under it moved up. (6.1.0)
             Text(companionConnectivityManager.connectedDeviceName ?? " ")
                 .font(.aero(size: CockpitType.label)).foregroundColor(theme.textSecondary).lineLimit(1)
             StatusIndicator(connectionStatus, size: 8)
@@ -214,12 +366,14 @@ struct CompanionFlightView: View {
         }
     }
 
-    /// GPS chip — shows WHICH device's GPS the flight is on (iPad's own, or this iPhone's borrowed) and
-    /// the signal status, in the app's design language. (companion v2 — GPS clarity)
+    /// The flight's GPS and its signal; "this device" when the other one flies on this one's position.
+    /// (companion v2 — GPS clarity; no kind named since 6.12.0, when either can be an iPad)
     private var gpsChip: some View {
         HStack(spacing: 5) {
             Text("GPS").font(.aero(size: CockpitType.label, weight: .medium, design: .monospaced)).foregroundColor(theme.textSecondary)
-            Text(gpsSourceLabel).font(.aero(size: CockpitType.label, design: .monospaced)).foregroundColor(theme.textPrimary)
+            if flightData?.gpsSource == "peer" {
+                Text(L10n.Companion.thisDevice).font(.aero(size: CockpitType.label)).foregroundColor(theme.textPrimary)
+            }
             Circle().fill(gpsColor).frame(width: 10, height: 10)
         }
         // Merge the fragments so VoiceOver reads "GPS <source>" as one element instead of three. (v4.1.0)
@@ -228,15 +382,6 @@ struct CompanionFlightView: View {
         // green/amber/red is the worst possible palette for a colour vision deficiency. Speak it.
         // (UX-10)
         .accessibilityValue(gpsQualityLabel)
-    }
-
-    /// On the viewer: "own" = the iPad's GPS, "peer" = THIS iPhone's GPS borrowed by the iPad.
-    private var gpsSourceLabel: String {
-        switch flightData?.gpsSource {
-        case "peer": return "iPhone"
-        case "own": return "iPad"
-        default: return "—"
-        }
     }
 
     /// Spoken counterpart to `gpsColor`. Same four states, in words.
@@ -260,66 +405,6 @@ struct CompanionFlightView: View {
         }
     }
 
-    // MARK: - Waiting (connected, no flight yet)
-
-    private var waitingScreen: some View {
-        VStack(spacing: 14) {
-            Spacer()
-            Image(systemName: isConnected ? "airplane.circle" : "antenna.radiowaves.left.and.right")
-                .font(.aero(size: 52)).foregroundColor(theme.action.opacity(0.85))
-            let name = companionConnectivityManager.connectedDeviceName ?? L10n.Companion.theOtherDevice
-            if isConnected {
-                Text(String(format: L10n.Companion.connectedWith, name))
-                    .font(.aero(size: 17, weight: .semibold)).foregroundColor(theme.textPrimary)
-                Text(String(format: L10n.Companion.startFlightOnMaster, name))
-                    .font(.aero(.subheadline)).foregroundColor(theme.textSecondary)
-                    .multilineTextAlignment(.center).padding(.horizontal, 36)
-            } else {
-                Text(String(format: L10n.Companion.connectingTo, name))
-                    .font(.aero(size: 16)).foregroundColor(theme.textSecondary)
-            }
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    // MARK: - Mode switcher
-
-    private var modeSwitcher: some View {
-        HStack(spacing: 4) {
-            modeButton(.nav, "NAV", "location.north.line")
-            modeButton(.checklist, "CHECKLIST", "checklist")
-        }
-        .padding(3).background(Color.black.opacity(0.3))
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .padding(.horizontal, 12).padding(.vertical, 6)
-    }
-
-    /// A mode picked by the pilot: the switch, the read band's lines, the slot's "open the list".
-    /// Latched directly (even when re-selecting the already-active mode, which wouldn't fire an
-    /// .onChange) so auto-by-phase stops overriding the pilot.
-    private func pick(_ m: Mode) {
-        userPickedMode = true
-        withAnimation(reduceMotion ? nil : .default) { mode = m } // (UX-18)
-    }
-
-    private func modeButton(_ m: Mode, _ title: String, _ icon: String) -> some View {
-        Button { pick(m) } label: {
-            HStack(spacing: 5) {
-                Image(systemName: icon).font(.aero(size: CockpitType.label))
-                Text(title).font(.aero(size: CockpitType.label, weight: .bold, design: .monospaced))
-            }
-            .foregroundColor(mode == m ? theme.actionText : theme.textSecondary)
-            .frame(maxWidth: .infinity, minHeight: CockpitTarget.control - 6)
-            .background(mode == m ? theme.action : Color.clear)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
-        }
-        // A Cockpit control's height, as the Cockpit's own page switch. (v6.0 review)
-        .frame(minHeight: CockpitTarget.control)
-        .contentShape(Rectangle())
-        .accessibilityAddTraits(mode == m ? .isSelected : [])
-    }
-
     // MARK: - The radio (6.4.3)
 
     /// NEXT tapped: the iPad switches to it (a LISTEN heard) if its NEXT is still that frequency, and the
@@ -337,14 +422,7 @@ struct CompanionFlightView: View {
         }
     }
 
-    // MARK: - NAV mode
-
-    /// The phone Cockpit's ROUTE, from the stream, with its act band (`CompanionNavScreen.swift`). (6.2.0)
-    private var navMode: some View {
-        CompanionNavPage(flightData: flightData, snapshot: flightPlan, checkSlot: checkSlot,
-                         onCheckSlot: tapCheckSlot, memoryUndo: $memoryUndo,
-                         offersNewCircuit: checklist?.offersNewCircuit == true)
-    }
+    // MARK: - The check slot
 
     /// The iPad's check slot, from its snapshot: the same name, line and colour, and its tap sent back.
     /// Only from an iPad that sends it; its room kept otherwise, as on the Cockpit.
@@ -353,7 +431,7 @@ struct CompanionFlightView: View {
         return try? JSONDecoder().decode(CheckSlot.self, from: data)
     }
 
-    /// The slot's tap: CHECKLIST is this phone's own mode; everything else is the iPad's, sent there. A
+    /// The slot's tap: CHECKLIST is this device's own page; everything else is the iPad's, sent there. A
     /// confirmation is offered back for six seconds, as on the iPad.
     private func tapCheckSlot(_ slot: CheckSlot) {
         if slot.action == .showChecklist {
@@ -398,6 +476,7 @@ struct CompanionFlightView: View {
                                landingCheckSettled: card.landingCheckSettled) { answer in
                     companionConnectivityManager.sendCommand(.answerLandedCard(cardId: card.id, answer: answer.rawValue))
                 }
+                .modifier(CompanionSheetCover(isLost: isLost, receivedAt: companionConnectivityManager.lastReceivedDataAt))
             }
         }
     }
@@ -413,27 +492,12 @@ struct CompanionFlightView: View {
         return r
     }
 
-    // MARK: - CHECKLIST mode
+    // MARK: - CHECKLIST
     //
-    // The phone Cockpit's checklist, driven over the link: the list at the Cockpit's scale, CHECK and
-    // DEFER in a thumb bar, NEXT listing what is still open before leaving the phase, and the deferred
-    // list checked from here. Every action is the iPad's own, sent as a command; the iPad stays the
-    // source of truth and its snapshot redraws this. A tap on the list still checks, as on the phone
-    // (I2). (v6.0 review, decision 2)
-
-    /// Everything on the list reached: CHECK gives way to NEXT, as on the Cockpit. A memory check, once
-    /// confirmed. (6.1)
-    private var phaseComplete: Bool {
-        guard let cl = checklist else { return false }
-        if awaitsMemoryConfirmation(cl) { return false }
-        return cl.visibleCount == 0 || cl.completedCount >= cl.visibleCount
-    }
-
-    /// The iPad's current check is a memory check still to confirm, and it takes the confirmation from
-    /// here. An older iPad counts it done and says nothing: NEXT, as before. (6.1)
-    private func awaitsMemoryConfirmation(_ cl: CompanionChecklistSnapshot) -> Bool {
-        cl.supportsMemoryConfirm && cl.memoryCheck && !cl.memoryCheckDone
-    }
+    // The Cockpit's checklist, driven over the link: the list at the Cockpit's scale, a tap on it checking the
+    // current item as on the phone (I2), and the deferred list. CHECK, DEFER and NEXT are the act band's. Every
+    // action is the other device's own, sent as a command; it stays the source of truth and its snapshot redraws
+    // this. (v6.0 review, decision 2; 6.12.0)
 
     /// ✓ DONE: the iPad records it, and this screen offers it back for six seconds. `andNext`: the same
     /// tap goes on to the next check, as on the iPad's checklist page, and UNDO takes both back. (6.1)
@@ -446,7 +510,7 @@ struct CompanionFlightView: View {
         }
     }
 
-    private var checklistMode: some View {
+    private var checklistPage: some View {
         Group {
             if let cl = checklist {
                 VStack(spacing: 0) {
@@ -483,34 +547,10 @@ struct CompanionFlightView: View {
                     // A tap on the list checks the highlighted item, as on the phone Cockpit (I2).
                     .contentShape(Rectangle())
                     .onTapGesture {
-                        if !phaseComplete && !awaitsMemoryConfirmation(cl) {
+                        if worksNow && CompanionCheckStage(cl) == .open {
                             companionConnectivityManager.sendCommand(Self.checkCommand(for: cl))
                         }
                     }
-                    .overlay(alignment: .bottom) {
-                        if let offer = memoryUndo {
-                            NavUndoToast(offer: offer) { memoryUndo = nil }
-                                .padding(.horizontal, 12)
-                                .padding(.bottom, 8)
-                        }
-                    }
-
-                    thumbBar(cl)
-                }
-                .sheet(item: $openItemsReview) { review in
-                    OpenItemsReviewSheet(
-                        phase: review.phase, items: review.items, openCount: review.count,
-                        memoryCheck: review.memoryCheck,
-                        onBack: { openItemsReview = nil },
-                        onContinue: {
-                            openItemsReview = nil
-                            companionConnectivityManager.sendCommand(.nextChecklistPhase)
-                        })
-                    .environment(\.cockpitTheme, theme)
-                }
-                .sheet(isPresented: $showDeferredList, onDismiss: { runningCheck = nil }) {
-                    deferredSheet
-                        .environment(\.cockpitTheme, theme)
                 }
             } else {
                 VStack(spacing: 8) {
@@ -525,42 +565,42 @@ struct CompanionFlightView: View {
         }
     }
 
+    /// The phase, and how far its list is: on the pilot's own device a button to the phase list, as the Cockpit's
+    /// title is. The arrows that were beside it went a phase back or on without the Cockpit's question. (t9, 6.12.0)
     private func checklistPhaseHeader(_ cl: CompanionChecklistSnapshot) -> some View {
-        HStack(spacing: 6) {
-            Button { companionConnectivityManager.sendCommand(.previousChecklistPhase) } label: {
-                Image(systemName: "chevron.left").font(.aero(size: CockpitType.row, weight: .semibold))
-                    .foregroundColor(theme.action)
-                    .frame(width: CockpitTarget.control, height: CockpitTarget.control)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel(L10n.Accessibility.previousPhase)
-            Spacer(minLength: 0)
-            VStack(spacing: 2) {
+        Button { showPhaseList = true } label: {
+            HStack(spacing: 8) {
                 Text(cl.phaseTitle).font(.aero(size: CockpitType.label, weight: .bold)).foregroundColor(theme.textPrimary)
                     .textCase(.uppercase).lineLimit(1).minimumScaleFactor(0.7)
+                Spacer(minLength: 8)
                 if cl.visibleCount > 0 {
                     Text("\(min(cl.completedCount, cl.visibleCount)) / \(cl.visibleCount)")
                         .font(.aero(size: CockpitType.label, design: .monospaced)).foregroundColor(theme.textSecondary)
                 }
+                if isOwn {
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.aero(size: CockpitType.label, weight: .semibold))
+                        .foregroundColor(theme.action)
+                }
             }
-            .accessibilityElement(children: .combine)
-            Spacer(minLength: 0)
-            // The next phase, through the same review as NEXT when items are still open.
-            Button { requestNextPhase(cl) } label: {
-                Image(systemName: "chevron.right").font(.aero(size: CockpitType.row, weight: .semibold))
-                    .foregroundColor(theme.action)
-                    .frame(width: CockpitTarget.control, height: CockpitTarget.control)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel(L10n.Accessibility.nextPhase)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: CockpitTarget.control)
+            .background(Capsule().fill(theme.textPrimary.opacity(isOwn ? 0.10 : 0.04)))
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 6).padding(.vertical, 4)
+        .buttonStyle(.plain)
+        .allowsHitTesting(isOwn && !isLost)
+        .accessibilityElement(children: .combine)
+        .accessibilityRemoveTraits(isOwn ? [] : .isButton)
+        .accessibilityHint(isOwn ? L10n.Sheet.selectPhase : "")
+        .accessibilityIdentifier("companion.phase")
+        .padding(.horizontal, 12).padding(.vertical, 4)
     }
 
     @ViewBuilder
     private func checklistRow(_ cl: CompanionChecklistSnapshot, index: Int, item: CompanionChecklistItem) -> some View {
         let isDeferred = index < cl.highlightedIndex && cl.deferredItemIds.contains(item.id)
-        if index < cl.highlightedIndex && !item.isHeader && cl.supportsDefer {
+        if index < cl.highlightedIndex && !item.isHeader && cl.supportsDefer && worksNow {
             // A tap on a checked row reopens that item alone; on an open one, checks it. As on the
             // iPad, and over the list's own tap, which checks the current item. (v6.0 review, K-C)
             Button {
@@ -599,10 +639,14 @@ struct CompanionFlightView: View {
 
     /// The Cockpit's deferred-items row. It opens the list when the iPad sent it (a viewer entitled to
     /// the text); otherwise it only says how many, as the list would have nothing to show.
+    private func opensDeferredList(_ cl: CompanionChecklistSnapshot) -> Bool {
+        worksNow && cl.supportsDefer && (!cl.deferredGroups.isEmpty || cl.deferredChecks.contains { !$0.items.isEmpty }
+                                         || (cl.supportsMemoryConfirm && cl.deferredChecks.contains { $0.fromMemory }))
+    }
+
     @ViewBuilder
     private func deferredItemsEntry(_ cl: CompanionChecklistSnapshot) -> some View {
-        if cl.supportsDefer && (!cl.deferredGroups.isEmpty || cl.deferredChecks.contains { !$0.items.isEmpty }
-                                || (cl.supportsMemoryConfirm && cl.deferredChecks.contains { $0.fromMemory })) {
+        if opensDeferredList(cl) {
             DeferredItemsChip(checks: cl.deferredChecks.count, count: cl.deferredItemCount) { showDeferredList = true }
                 .padding(.horizontal, 12).padding(.bottom, 4)
         } else {
@@ -664,87 +708,17 @@ struct CompanionFlightView: View {
         }
     }
 
-    /// The thumb bar: DEFER and CHECK (which names the item) while items are open, then NEXT, as on the
-    /// Cockpit. DEFER only when this iPad takes it: an older one would drop the command.
-    private func thumbBar(_ cl: CompanionChecklistSnapshot) -> some View {
-        HStack(spacing: 8) {
-            if awaitsMemoryConfirmation(cl) {
-                // As the iPad's: the memory check confirmed from memory and, where the iPad says it
-                // goes on, the next check opened, one tap. (6.1)
-                let next = cl.memoryCheckNextRawValue.flatMap { ChecklistPhase(rawValue: $0) }
-                CockpitThumbButton(title: L10n.Cockpit.memoryCheckDone(
-                                        ChecklistPhase(rawValue: cl.phaseRawValue)?.shortTitle ?? cl.phaseTitle),
-                                   subtitle: next.map { L10n.Cockpit.fromMemoryThenNext($0.shortTitle) }
-                                       ?? L10n.Cockpit.fromMemory,
-                                   icon: "checkmark",
-                                   style: .filled(fill: theme.action, text: theme.actionText)) {
-                    confirmMemoryCheck(cl, phaseRawValue: cl.phaseRawValue, andNext: next != nil)
-                }
-            } else if !phaseComplete {
-                if cl.supportsDefer {
-                    CockpitThumbButton(title: L10n.Cockpit.deferItem, subtitle: L10n.Cockpit.deferHint,
-                                       style: .outlined(tint: theme.warning)) {
-                        companionConnectivityManager.sendCommand(Self.deferCommand(for: cl))
-                    }
-                    .frame(maxWidth: 112)
-                }
-                CockpitThumbButton(title: L10n.Cockpit.check, subtitle: currentChallenge(cl), icon: "checkmark",
-                                   style: .filled(fill: theme.action, text: theme.actionText)) {
-                    companionConnectivityManager.sendCommand(Self.checkCommand(for: cl))
-                }
-            } else if cl.offersNewCircuit {
-                // The end of a circuits flight's after landing check, as on the iPad: on to the parking
-                // check (its check slot there), or NEW CIRCUIT, filled, in NEXT's place. (6.3.0)
-                let phase = ChecklistPhase(rawValue: cl.phaseRawValue)
-                let parking = CockpitNextLabel(leaving: phase, to: phase?.nextNavigable(circuitMode: true),
-                                               deferred: cl.deferredItemIds.count)
-                CockpitThumbButton(title: parking.title, subtitle: parking.subtitle,
-                                   style: .outlined(tint: theme.action), titleLines: 2) {
-                    requestNextPhase(cl)
-                }
-                CockpitThumbButton(title: L10n.Cockpit.newCircuit,
-                                   subtitle: L10n.Cockpit.thenCheck(ChecklistPhase.beforeDeparture.shortTitle),
-                                   icon: "arrow.triangle.2.circlepath",
-                                   style: .filled(fill: theme.action, text: theme.actionText), subtitleLines: 2) {
-                    companionConnectivityManager.sendCommand(.newCircuit)
-                }
-                .accessibilityHint(L10n.Cockpit.newCircuitHint)
-                .accessibilityIdentifier("companion.newCircuit")
-            } else {
-                // Out of the check before departure: READY FOR LINE UP, which the iPad records on this
-                // NEXT, as on its own. (6.2)
-                let phase = ChecklistPhase(rawValue: cl.phaseRawValue)
-                let label = CockpitNextLabel(
-                    leaving: phase,
-                    to: phase?.nextNavigable(circuitMode: flightData?.isCircuitMode == true),
-                    deferred: cl.deferredItemIds.count)
-                CockpitThumbButton(title: label.title, subtitle: label.subtitle, icon: label.icon,
-                                   style: .filled(fill: theme.action, text: theme.actionText)) {
-                    requestNextPhase(cl)
-                }
-                .accessibilityHint(label.accessibilityHint ?? "")
-                .modifier(PulseModifier(isActive: phaseComplete))
-            }
-        }
-        .padding(.horizontal, 12).padding(.vertical, 10)
-        .background(theme.panel)
-        .overlay(alignment: .top) { Rectangle().fill(theme.panelStroke).frame(height: 1) }
-    }
-
-    private func currentChallenge(_ cl: CompanionChecklistSnapshot) -> String? {
-        cl.items.indices.contains(cl.highlightedIndex) ? cl.items[cl.highlightedIndex].challenge : nil
-    }
-
     /// NEXT: with items still open, list them before leaving the phase, as the iPad does (v6.0 · B2).
     /// A viewer without the items' text gets the count.
     private func requestNextPhase(_ cl: CompanionChecklistSnapshot) {
         // A memory check not confirmed: reviewed, then deferred whole by the iPad, as there. (6.1)
-        if awaitsMemoryConfirmation(cl), let phase = ChecklistPhase(rawValue: cl.phaseRawValue) {
+        guard let phase = ChecklistPhase(rawValue: cl.phaseRawValue) else { return }
+        if CompanionCheckStage(cl) == .memory {
             openItemsReview = CompanionOpenItemsReview(phase: phase, items: [], count: 0, memoryCheck: true)
             return
         }
-        guard cl.openItemCount > 0, let phase = ChecklistPhase(rawValue: cl.phaseRawValue) else {
-            companionConnectivityManager.sendCommand(.nextChecklistPhase)
+        guard cl.openItemCount > 0 else {
+            goToNextPhase(from: phase)
             return
         }
         let open = cl.items.enumerated()
@@ -767,7 +741,9 @@ struct CompanionFlightView: View {
                         .font(.aero(size: CockpitType.label)).foregroundColor(theme.textSecondary)
                 }
                 Spacer()
-                Text(L10n.Companion.holdToReveal).font(.aero(size: CockpitType.label, weight: .medium)).foregroundColor(theme.textDim)
+                if worksNow {
+                    Text(L10n.Companion.holdToReveal).font(.aero(size: CockpitType.label, weight: .medium)).foregroundColor(theme.textDim)
+                }
             }
             .padding(.horizontal, 12).padding(.vertical, 12)
             .frame(minHeight: CockpitTarget.control)
@@ -776,6 +752,7 @@ struct CompanionFlightView: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.warning.opacity(0.3), lineWidth: 1))
             )
             .onLongPressGesture(minimumDuration: 0.4) {
+                guard worksNow else { return }
                 let generator = UIImpactFeedbackGenerator(style: .medium)
                 generator.impactOccurred()
                 companionConnectivityManager.sendCommand(.revealHiddenItems)
@@ -787,32 +764,6 @@ struct CompanionFlightView: View {
         guard cl.completedCount >= cl.visibleCount, cl.visibleCount > 0,
               let phase = ChecklistPhase(rawValue: cl.phaseRawValue) else { return nil }
         return phase.completionText
-    }
-
-    // MARK: - Shared chrome
-
-    private var disconnectedBanner: some View {
-        HStack {
-            Image(systemName: "wifi.slash")
-            Text(L10n.Companion.connectionLost).font(.aero(size: CockpitType.label, weight: .semibold))
-            Spacer()
-            Button(L10n.Companion.switchToStandalone) { companionConnectivityManager.switchToStandalone() }
-                .font(.aero(size: CockpitType.label, weight: .semibold)).foregroundColor(.black)
-                .padding(.horizontal, 10).frame(minHeight: 44)
-                .background(Color.black.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 4))
-        }
-        // The caution colour of the theme, dark text on it as on the stale-data banner below; white on
-        // a fixed orange was both off the contract and hard to read. (v6.0 review)
-        .foregroundColor(.black).padding(.horizontal, 12).padding(.vertical, 8).background(theme.warning)
-    }
-
-    private var staleBanner: some View {
-        HStack {
-            Image(systemName: "wifi.exclamationmark")
-            Text(L10n.Companion.dataStale).font(.aero(size: CockpitType.label, weight: .semibold))
-            Spacer()
-        }
-        .foregroundColor(.black).padding(.horizontal, 12).padding(.vertical, 8).background(theme.warning)
     }
 
     // MARK: - Formatting
@@ -830,6 +781,48 @@ struct CompanionOpenItemsReview: Identifiable {
     /// A memory check left unconfirmed. (6.1)
     var memoryCheck: Bool = false
     var id: Int { phase.rawValue }
+}
+
+/// The sheets of the follower's screen, off a body that is long enough for the compiler. Each is dimmed, with the
+/// age over it, while the link is lost. (6.12.0)
+private struct CompanionSheets: ViewModifier {
+    @Binding var openItemsReview: CompanionOpenItemsReview?
+    @Binding var showDeferredList: Bool
+    @Binding var showPhaseList: Bool
+    @Binding var jumpQuestion: JumpQuestion?
+    let onContinue: (CompanionOpenItemsReview) -> Void
+    let deferred: () -> AnyView
+    let onDeferredClosed: () -> Void
+    let phaseList: () -> AnyView
+    let onPhaseListClosed: () -> Void
+    let onJump: (JumpQuestion, CompanionJump.Answer) -> Void
+    let theme: CockpitTheme
+    let cover: CompanionSheetCover
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $openItemsReview) { review in
+                OpenItemsReviewSheet(
+                    phase: review.phase, items: review.items, openCount: review.count, memoryCheck: review.memoryCheck,
+                    onBack: { openItemsReview = nil }, onContinue: { onContinue(review) })
+                .modifier(cover)
+                .environment(\.cockpitTheme, theme)
+            }
+            .sheet(isPresented: $showDeferredList, onDismiss: onDeferredClosed) {
+                deferred().modifier(cover).environment(\.cockpitTheme, theme)
+            }
+            .sheet(isPresented: $showPhaseList, onDismiss: onPhaseListClosed) {
+                phaseList().modifier(cover).environment(\.cockpitTheme, theme)
+            }
+            .sheet(item: $jumpQuestion) { question in
+                JumpQuestionSheet(
+                    target: question.target, checks: question.checks, leaving: question.leaving,
+                    leavingOpenItems: question.leavingOpenItems, onDefer: { onJump(question, .deferred) },
+                    onAlreadyDone: { onJump(question, .done) }, onStay: { jumpQuestion = nil })
+                .modifier(cover)
+                .environment(\.cockpitTheme, theme)
+            }
+    }
 }
 
 // MARK: - The phone following its slot's tap

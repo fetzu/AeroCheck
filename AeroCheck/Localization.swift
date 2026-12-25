@@ -4473,6 +4473,33 @@ enum L10n {
             String(format: String(localized: "companion.answerAccessibility"), device)
         }
 
+        // On the device that follows (6.12.0)
+        static let guestTag = String(localized: "companion.guestTag")
+        static let thisDevice = String(localized: "companion.thisDevice")
+        static let lookingOnly = String(localized: "companion.lookingOnly")
+        static let pilotGoesOn = String(localized: "companion.pilotGoesOn")
+        static let notSent = String(localized: "companion.notSent")
+        static func noData(seconds: Int) -> String { String(format: String(localized: "companion.noData"), seconds) }
+        static func lookingFor(_ device: String) -> String {
+            String(format: String(localized: "companion.lookingFor"), device)
+        }
+        static func waitingTitle(_ device: String) -> String {
+            String(format: String(localized: "companion.waitingTitle"), device)
+        }
+        static let waitingText = String(localized: "companion.waitingText")
+        static let refusedText = String(localized: "companion.refusedText")
+        static func fullTitle(_ device: String) -> String { String(format: String(localized: "companion.fullTitle"), device) }
+        static let fullText = String(localized: "companion.fullText")
+        static let updateTitle = String(localized: "companion.updateTitle")
+        static func updateText(_ device: String) -> String {
+            String(format: String(localized: "companion.updateText"), device)
+        }
+        static func olderLeader(_ device: String) -> String {
+            String(format: String(localized: "companion.olderLeader"), device)
+        }
+        static let askAgain = String(localized: "companion.askAgain")
+        static let askingAgain = String(localized: "companion.askingAgain")
+
         // The pilot's own devices (6.1.0)
         static let askEachFlight = String(localized: "companion.askEachFlight")
         static func askEachFlightAccessibility(_ device: String) -> String {
@@ -4490,8 +4517,6 @@ enum L10n {
             String(format: String(localized: "companion.allowDeviceAgainAccessibility"), device)
         }
 
-        // Connectivity
-        static let dataStale = String(localized: "companion.dataStale")
         // Settings
         static let companionMode = String(localized: "companion.companionMode")
         static let enableCompanionMode = String(localized: "companion.enableCompanionMode")
@@ -4563,7 +4588,6 @@ enum L10n {
         static let diagCopy = String(localized: "companion.diagCopy")
 
         // Flight view
-        static let connectionLost = String(localized: "companion.connectionLost")
         static let switchToStandalone = String(localized: "companion.switchToStandalone")
         static let holdToExit = String(localized: "companion.holdToExit")
         // Companion v2 wingman

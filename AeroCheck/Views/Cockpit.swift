@@ -485,6 +485,8 @@ struct CockpitThumbButton: View {
 struct CockpitPagePicker: View {
     @Environment(\.cockpitTheme) private var theme
     @Binding var selection: CockpitPage
+    /// The pages there are, in the Cockpit's order. A follower has its own. (6.12.0)
+    var pages: [CockpitPage] = [.checklist, .map, .route]
     /// The phone's page bar: the segments share the full width.
     var fillsWidth: Bool = false
     /// The icons beside the words, where they fit: a phone in French has room for the words alone.
@@ -495,9 +497,9 @@ struct CockpitPagePicker: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            segment(.checklist, title: L10n.Cockpit.checklist, icon: "checklist")
-            segment(.map, title: L10n.Cockpit.map, icon: "map")
-            segment(.route, title: L10n.Cockpit.route, icon: "list.bullet")
+            if pages.contains(.checklist) { segment(.checklist, title: L10n.Cockpit.checklist, icon: "checklist") }
+            if pages.contains(.map) { segment(.map, title: L10n.Cockpit.map, icon: "map") }
+            if pages.contains(.route) { segment(.route, title: L10n.Cockpit.route, icon: "list.bullet") }
         }
         .padding(compact ? 2 : 4)
         .background(RoundedRectangle(cornerRadius: 14).fill(theme.panel))

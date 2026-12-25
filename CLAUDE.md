@@ -71,7 +71,7 @@ Classic Xcode groups, not synchronized folders: a new source file needs four `pr
 - In flight the checklist is the flight's own aircraft (`AppState.flightAircraft`, taken at START FLIGHT), never the selection, which iCloud can change mid-flight: read `activeChecklist` / `activeAircraftIsPremium`.
 - `learningMode == true` shows every check (default since 6.0); the Settings switch is its inverse, "Hide memory items" / "Masquer les éléments mémoire" ("Memory test" until 6.4.0).
 - `AirportType.fixedWing` keeps heliports, seaplane bases, balloonports and closed fields out of planning; the nav map's airport layer has its own list.
-- The Companion iPhone's NAV screen draws the phone Cockpit's ROUTE and act band from the iPad's stream (`CompanionNavScreen.swift`): a new figure goes on the wire as an optional field an older build ignores.
+- A follower's screen (`CompanionFlightView`, any iPhone or iPad since 6.12.0) draws the Cockpit's CHECKLIST and ROUTE from the other device's stream, over the Cockpit's four frames (`CompanionActBand`): a new figure goes on the wire as an optional field an older build ignores. What a follower may send is the leader's to decide (`CompanionCommand.right`), and a button that can't send says so (`CompanionConnectivityManager.canSend`, NOT SENT), never swallows the tap. The Simulator has no Wi-Fi Aware: wire two managers together (`CompanionFollowerScreensTests`).
 
 ## The Cockpit
 

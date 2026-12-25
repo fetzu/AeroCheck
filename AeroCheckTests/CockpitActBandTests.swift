@@ -888,6 +888,16 @@ final class CockpitActBandTests: XCTestCase {
                                   blocks: CompanionMarkSlot.phoneBlocks(title: t("nav.mark"), lines: [name, time])))
             }
         }
+        // The checklist's second slot (6.12.0): CHECK, DONE and NEXT over the check they are about, and the word
+        // while nothing goes out.
+        for phase in ChecklistPhase.allCases {
+            for title in ["button.next", "cockpit.memoryCheckDone.short"] {
+                faces.append(Face(name: "Companion \(title) \(phase)",
+                                  blocks: ActMarkButton.phoneBlocks(title: t(title), name: phase.phoneWord, time: nil)))
+            }
+        }
+        faces.append(Face(name: "Companion all checked",
+                          blocks: ActMarkButton.phoneBlocks(title: t("cockpit.allChecked"), name: t("companion.pilotGoesOn"), time: nil)))
         return faces
     }
 

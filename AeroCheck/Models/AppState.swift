@@ -2162,7 +2162,7 @@ class AppState {
     }
 
     /// A jump over this many checks or more asks first. (J2)
-    static let jumpQuestionThreshold = 2
+    nonisolated static let jumpQuestionThreshold = 2
 
     /// The checks a jump to `target` passes over: the flown phases strictly between here and there
     /// (cruise and descent aren't flown in circuit mode). Empty for a jump back, or to the next phase.
@@ -2172,6 +2172,12 @@ class AppState {
         return ChecklistPhase.allCases[(from + 1)..<to].filter {
             !$0.isSkippedInCircuitMode(isCircuitMode) && !checkIsDone($0)
         }
+    }
+
+    /// The checks of this flight still to do, wherever it stands: what a follower's phase list counts a jump from.
+    /// (6.12.0)
+    var phasesToCheck: [ChecklistPhase] {
+        ChecklistPhase.allCases.filter { !$0.isSkippedInCircuitMode(isCircuitMode) && !checkIsDone($0) }
     }
 
     /// Whether the jump to `target` asks first.

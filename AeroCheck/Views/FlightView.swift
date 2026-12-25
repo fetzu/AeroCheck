@@ -1998,16 +1998,37 @@ private struct FlightDurationText: View {
 struct PhaseSelectorView: View {
     /// The Cockpit's jump, so a long one asks as it does from the phase bar. (v6.0 review, J2)
     let onSelect: (ChecklistPhase) -> Void
-    @Environment(\.cockpitTheme) private var theme
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) var dismiss
-    
+
+    var body: some View {
+        PhaseList(
+            current: appState.currentPhase, circuits: appState.isCircuitMode, status: appState.getPhaseStatus,
+            fredaDue: appState.fredaDue, currentOwed: appState.cueTiming(for: appState.currentPhase) == .owed,
+            // Cruise or descent in circuits asks whether to leave them. (6.3.0, the author's Q5)
+            isEnabled: { _ in true }, onSelect: onSelect, onClose: { dismiss() })
+    }
+}
+
+/// The sixteen phases with their states, a tap picking one: the Cockpit's, and a follower's, whose states come from
+/// the other device (6.12.0).
+struct PhaseList: View {
+    let current: ChecklistPhase
+    let circuits: Bool
+    let status: (ChecklistPhase) -> PhaseCompletionStatus
+    var fredaDue = false
+    var currentOwed = false
+    let isEnabled: (ChecklistPhase) -> Bool
+    let onSelect: (ChecklistPhase) -> Void
+    let onClose: () -> Void
+    @Environment(\.cockpitTheme) private var theme
+
     var body: some View {
         NavigationStack {
             List(ChecklistPhase.allCases) { phase in
                 // Circuits skip cruise and descent: dimmed and said so, never hidden, the flight's whole
-                // sequence still in order; a tap asks whether to leave circuits. (6.3.0, the author's Q5)
-                let skipped = phase.isSkippedInCircuitMode(appState.isCircuitMode)
+                // sequence still in order. (6.3.0, the author's Q5)
+                let skipped = phase.isSkippedInCircuitMode(circuits)
                 Button(action: { onSelect(phase) }) {
                     HStack {
                         // Status indicator
@@ -2016,9 +2037,9 @@ struct PhaseSelectorView: View {
                             .frame(width: 10, height: 10)
                         
                         Text(phase.title)
-                            .foregroundColor(phase == appState.currentPhase ? theme.action : theme.textPrimary)
+                            .foregroundColor(phase == current ? theme.action : theme.textPrimary)
                         Spacer()
-                        if phase == appState.currentPhase {
+                        if phase == current {
                             Image(systemName: "checkmark")
                                 .foregroundColor(theme.action)
                         }
@@ -2028,21 +2049,20 @@ struct PhaseSelectorView: View {
                     }
                     .opacity(skipped ? 0.55 : 1)
                 }
+                .disabled(!isEnabled(phase))
                 // What the bar's segment says, which the phone's bar, drawn in its phase button, no longer
                 // says on its own since 6.2 (PR 4): the status in words (the dot is colour alone), the
                 // current phase selected. The UI tests read and pick a phase here on the phone.
                 .accessibilityIdentifier("phaseList.\(phase)")
                 .accessibilityValue(skipped ? L10n.Circuits.skippedInCircuits : PhaseProgressBar.spokenStatus(
-                    of: phase, current: appState.currentPhase, status: appState.getPhaseStatus(phase),
-                    fredaDue: appState.fredaDue,
-                    currentOwed: appState.cueTiming(for: appState.currentPhase) == .owed))
-                .accessibilityAddTraits(phase == appState.currentPhase ? .isSelected : [])
+                    of: phase, current: current, status: status(phase), fredaDue: fredaDue, currentOwed: currentOwed))
+                .accessibilityAddTraits(phase == current ? .isSelected : [])
             }
             .navigationTitle(L10n.Sheet.selectPhase)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.Button.close) { dismiss() }
+                    Button(L10n.Button.close, action: onClose)
                 }
             }
         }
@@ -2050,10 +2070,10 @@ struct PhaseSelectorView: View {
     }
     
     private func statusColor(for phase: ChecklistPhase) -> Color {
-        if phase == appState.currentPhase {
+        if phase == current {
             return theme.action
         }
-        switch appState.getPhaseStatus(phase) {
+        switch status(phase) {
         case .completed, .doneFromMemory, .confirmedAfterLanding:
             return theme.onTarget
         case .notSure:

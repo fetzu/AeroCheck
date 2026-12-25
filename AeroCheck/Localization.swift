@@ -4421,6 +4421,16 @@ enum L10n {
     // MARK: - A passenger's screen (6.12.0)
 
     enum Passenger {
+        static let addToLogbook = String(localized: "passenger.addToLogbook")
+        static let inTheLogbook = String(localized: "passenger.inTheLogbook")
+        static let keepHint = String(localized: "passenger.keepHint")
+        static let yourRole = String(localized: "passenger.yourRole")
+        static let keepFailed = String(localized: "passenger.keepFailed")
+        static let date = String(localized: "passenger.date")
+        static let aircraft = String(localized: "passenger.aircraft")
+        static let fromTo = String(localized: "passenger.fromTo")
+        static let landings = String(localized: "passenger.landings")
+        static let timesAreUTC = String(localized: "passenger.timesAreUTC")
         static let pilotView = String(localized: "passenger.pilotView")
         static let passengerView = String(localized: "passenger.passengerView")
         static let takeOffSoon = String(localized: "passenger.takeOffSoon")
@@ -4495,6 +4505,9 @@ enum L10n {
         static let notThisFlight = String(localized: "companion.notThisFlight")
         static let mayKeep = String(localized: "companion.mayKeep")
         static let mayKeepHint = String(localized: "companion.mayKeepHint")
+        static func shownByPro(_ registration: String) -> String {
+            String(format: String(localized: "companion.shownByPro"), registration)
+        }
 
         // Who follows: Menu › Companion Mode (6.12.0)
         static let whoFollows = String(localized: "companion.whoFollows")

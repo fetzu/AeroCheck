@@ -86,7 +86,7 @@ struct CompanionListRow: Identifiable, Equatable {
 // MARK: - The buttons
 
 /// A button of the list, at the size of a row opened in flight.
-private struct CompanionChoiceButton: View {
+struct CompanionChoiceButton: View {
     enum Look { case plain, selected, ending }
 
     let title: String

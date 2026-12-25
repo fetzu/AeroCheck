@@ -55,6 +55,10 @@ final class CompanionSessionTests: XCTestCase {
         var plan: CompanionFlightPlanSnapshot?
         var flown: Set<UUID> = []
         func flightWasFlown(_ id: UUID) -> Bool { flown.contains(id) }
+        func companionSummary(of id: UUID) -> CompanionFlightSummary? {
+            CompanionFlightSummary(flightId: id, date: Date(), registration: "HB-TST", type: "Test", from: "LSZQ", to: nil, blockOff: nil,
+                                   takeOff: nil, landing: nil, blockOn: nil, landings: 1, touchAndGoes: 0)
+        }
         private(set) var performed: [String] = []
         private(set) var fixes = 0
         private(set) var ended: [(UInt64?, CompanionFollowerEnd, Int)] = []
@@ -327,7 +331,9 @@ final class CompanionSessionTests: XCTestCase {
         for flown in [true, false] {
             let (leader, host) = makeLeader()
             for device: UInt64 in [2, 3] { connect(device, to: leader) }
+            connect(4, to: leader)
             leader.answer(.device(2), .look(keep: false), now: at(1))
+            leader.answer(.device(4), .work(keep: true), now: at(1))
             let flight = host.currentFlightID!
             if flown { host.flown = [flight] }
             leader.receive(CompanionMessage(type: .disconnect, payload: Data()), on: 2, now: at(2))
@@ -339,6 +345,11 @@ final class CompanionSessionTests: XCTestCase {
             XCTAssertEqual(back.data?.link?.over, flown ? true : nil)
             let asking = connect(3, to: leader, connection: 33, at: at(21))
             XCTAssertNil(asking.data?.link?.over, "never let in")
+            // The logbook line goes to the one who may keep the flight, and to no other.
+            let keeper = connect(4, to: leader, connection: 44, at: at(22))
+            XCTAssertEqual(keeper.data?.summary?.flightId, flown ? flight : nil)
+            XCTAssertNil(back.data?.summary)
+            XCTAssertNil(asking.data?.summary)
             leader.tick(now: at(300))
             XCTAssertEqual(back.data?.link?.over, flown ? true : nil)
             host.currentFlightID = UUID()
@@ -585,6 +596,14 @@ final class CompanionSessionTests: XCTestCase {
         XCTAssertTrue(streams(.own, entitled: true, premium: true, flying: false))
         XCTAssertFalse(streams(.look, entitled: true, premium: true, flying: false), "a guest's stops with the flight")
         XCTAssertFalse(streams(.work, entitled: true, premium: true, flying: false))
+        // A guest is told whose Pro shows them the words; nobody else, and not over a free aircraft's or none at all.
+        for (access, premium, shown, says) in [(CompanionLinkStatus.Access.look, true, true, true), (.work, true, true, true), (.own, true, true, false),
+                                               (.look, false, true, false), (.look, true, false, false)] {
+            XCTAssertEqual(CompanionTextRule.saysWhosePro(to: access, isPremium: premium, streams: shown), says, "\(access) \(premium) \(shown)")
+        }
+        let snapshot = CompanionChecklistSnapshot(phaseTitle: "", phaseRawValue: 0, highlightedIndex: 0, visibleCount: 0, completedCount: 0,
+                                                  items: [], hiddenItemCount: 0, shownByPro: true)
+        XCTAssertTrue(snapshot.limited(to: .look).shownByPro)
     }
 
     // MARK: - Letting go

@@ -3751,6 +3751,23 @@ class AppState {
         return imported
     }
     
+    /// A guest keeps the flight they followed, in their own logbook. Once: asked again, it is there already. False when it
+    /// couldn't be written, and then it isn't listed either. (6.12.0)
+    func keepFollowedFlight(_ summary: CompanionFlightSummary, as role: LogbookFunction, pilotInCommand: String) -> Bool {
+        guard !hasKept(summary) else { return true }
+        var flight = summary.keptFlight(as: role, pilotInCommand: pilotInCommand)
+        // Kept, deleted and kept again: newer than its deletion, as an import is.
+        if let mark = persistence.deletionMark(.flight, id: flight.id) {
+            flight.modifiedAt = DeletionRecords.stamp(after: mark.deletedAt)
+        }
+        guard saveFlight(flight) else { return false }
+        flights.append(flight)
+        flights.sort { ($0.startTime ?? .distantPast) > ($1.startTime ?? .distantPast) }
+        return true
+    }
+
+    func hasKept(_ summary: CompanionFlightSummary) -> Bool { flights.contains { $0.id == summary.keptFlightID } }
+
     /// Flights made rather than recorded, into the logbook as it keeps any: a dry run's world's made-up flights
     /// for its Logbook part (`DryRunLogbook`). Its AppState has no sync: they stay in its folder. (6.4.0)
     func addMadeUpFlights(_ made: [Flight]) {

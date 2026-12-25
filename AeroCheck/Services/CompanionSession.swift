@@ -130,6 +130,12 @@ enum CompanionTextRule {
         guard isPremium else { return true }
         return leaderIsEntitled && (access == .own || isFlightActive)
     }
+
+    /// Whether a guest is told whose Pro shows them the words: on a Pro aircraft, when they get them. The pilot's own
+    /// device isn't told what its owner knows.
+    static func saysWhosePro(to access: CompanionLinkStatus.Access, isPremium: Bool, streams: Bool) -> Bool {
+        access.isGuest && isPremium && streams
+    }
 }
 
 extension CompanionChecklistSnapshot {
@@ -149,7 +155,7 @@ extension CompanionChecklistSnapshot {
             memoryCheck: memoryCheck, memoryCheckDone: memoryCheckDone,
             supportsMemoryConfirm: supportsMemoryConfirm, memoryCheckNextRawValue: nil,
             checkSlotData: checkSlotData, landedCard: nil, supportsFlightCues: supportsFlightCues,
-            offersNewCircuit: false, supportsItemBoundCheck: supportsItemBoundCheck)
+            offersNewCircuit: false, supportsItemBoundCheck: supportsItemBoundCheck, shownByPro: shownByPro)
     }
 }
 
@@ -365,6 +371,8 @@ protocol CompanionLeaderHost: AnyObject {
     var currentFlightID: UUID? { get }
     /// The flight is in the logbook: ended, not abandoned.
     func flightWasFlown(_ id: UUID) -> Bool
+    /// That flight as the logbook has it now, for a guest who may keep it.
+    func companionSummary(of id: UUID) -> CompanionFlightSummary?
     /// The stream's content as it stands. The session adds what is each follower's own.
     func companionFlightData() -> CompanionFlightData?
     func companionPlan() -> CompanionFlightPlanSnapshot?
@@ -431,7 +439,13 @@ final class CompanionLeaderSession {
 
     /// The guests a flight's end let go, and until when they are told that it ended. By device: one that drops at that
     /// moment hears it when it is back.
-    private var farewells: [CompanionFollowerKey: Date] = [:]
+    private var farewells: [CompanionFollowerKey: Farewell] = [:]
+    private struct Farewell {
+        let flight: UUID
+        let until: Date
+        /// The pilot had ticked "May keep the flight".
+        let keep: Bool
+    }
     /// As long as a link is held with no flight: the link has no resend, and a guest's phone may be in a pocket when the
     /// aircraft is parked. The next flight ends it.
     static let farewellTime = idleLimit
@@ -657,11 +671,15 @@ final class CompanionLeaderSession {
     func followFlight(now: Date = Date()) {
         let ending = roster.flightID
         if let current = host?.currentFlightID, current != ending { farewells = [:] }
-        let guests = Set(roster.guests.keys.map(CompanionFollowerKey.device) + peers.map(\.follower).filter(\.access.isGuest).map(\.key))
+        let named = roster.guests.map { (CompanionFollowerKey.device($0.key), $0.value.keep) }
+        let connected = peers.map(\.follower).filter(\.access.isGuest).map { ($0.key, $0.keep) }
+        let guests = Dictionary(named + connected, uniquingKeysWith: { first, _ in first })
         guard roster.follow(flightID: host?.currentFlightID) else { return }
         // Before they are let go: the first thing they hear says why.
         if let ending, host?.flightWasFlown(ending) == true {
-            for key in guests { farewells[key] = now.addingTimeInterval(Self.farewellTime) }
+            for (key, keep) in guests {
+                farewells[key] = Farewell(flight: ending, until: now.addingTimeInterval(Self.farewellTime), keep: keep)
+            }
         }
         reconsider(now: now) { $0.access.isGuest }
     }
@@ -773,7 +791,14 @@ final class CompanionLeaderSession {
             guard due else { return }
             let reason: CompanionLinkStatus.Access = peers[index].follower.version == .older ? .update : .waiting
             var data = CompanionFlightData.withheld(reason, app: app, at: now)
-            if let until = farewells[peers[index].follower.key], now < until { data.link?.over = true }
+            if let farewell = farewells[peers[index].follower.key], now < farewell.until {
+                data.link?.over = true
+                // Read each time: the landing's aerodrome can be found a moment after END FLIGHT.
+                if farewell.keep {
+                    data.link?.keep = true
+                    data.summary = host?.companionSummary(of: farewell.flight)
+                }
+            }
             send(data, as: .flightData, on: peers[index].transport)
             peers[index].withheldSentAt = now
             return

@@ -106,6 +106,10 @@ struct PassengerRecord: Equatable {
     private(set) var distanceMetres = 0.0
     private(set) var highestMetres: Double?
     private(set) var fastestMPS: Double?
+    /// What the pilot lets this guest keep, sent when the flight ends.
+    var summary: CompanionFlightSummary?
+    /// The leader said that the flight ended, the landing noticed or not.
+    var hasEnded = false
     /// This device was there before the take-off, and never lost the flight for long.
     private(set) var isWhole = false
 
@@ -119,6 +123,7 @@ struct PassengerRecord: Equatable {
     static func == (a: PassengerRecord, b: PassengerRecord) -> Bool {
         a.takeOff == b.takeOff && a.landing == b.landing && a.points.count == b.points.count
             && a.registration == b.registration && a.mayKeep == b.mayKeep && a.isWhole == b.isWhole
+            && a.summary == b.summary && a.hasEnded == b.hasEnded
     }
 
     /// One update: the stream's, or this device's own position while the link is lost (`positioned`).
@@ -163,17 +168,22 @@ struct PassengerRecord: Equatable {
         isWhole = false
     }
 
-    /// There is something to look back on: a take-off and a landing. An abandoned flight has none.
-    var isFlown: Bool { takeOff != nil && landing != nil }
+    /// There is something to look back on: a take-off, and a landing or the leader's word that it ended.
+    var isFlown: Bool { takeOff != nil && (landing != nil || hasEnded) }
 
-    /// Minutes in the air as a logbook writes them, from the pilot's own times.
+    /// Minutes in the air as a logbook writes them, from the pilot's own times: as measured at the end, where sent.
     var minutesInTheAir: Int? {
-        guard let takeOff, let landing, landing >= takeOff else { return nil }
+        guard let takeOff = summary?.takeOff ?? takeOff, let landing = summary?.landing ?? landing, landing >= takeOff else { return nil }
         return Flight.loggedMinutes(from: takeOff, to: landing)
     }
 
     /// A picture shows where the pilot flew: only with their yes, and only of a flight seen from start to end.
-    var offersPicture: Bool { isFlown && mayKeep && isWhole && points.count >= 2 }
+    var offersPicture: Bool { landing != nil && mayKeep && isWhole && points.count >= 2 }
+
+    /// Where it landed, as an ident or a waypoint's name.
+    var destination: String? {
+        (summary?.to ?? plan?.diversion?.name ?? plan?.waypoints.last?.name).flatMap { $0.isEmpty ? nil : $0 }
+    }
 
     /// The flight the share card draws, titled `name`. Never saved.
     func flight(name: String = "") -> Flight {
@@ -181,6 +191,53 @@ struct PassengerRecord: Equatable {
                aircraftType: type.isEmpty ? nil : type, flightPlan: plan.map { FlightPlan(companion: $0) },
                startTime: takeOff, stopTime: landing, lineUpTime: takeOff, landingTime: landing, gpsTrack: points)
     }
+}
+
+// MARK: - The logbook line a guest keeps (t6 B)
+
+extension CompanionFlightSummary {
+    /// A flight of this device's logbook, as a guest may keep it.
+    init(flight: Flight) {
+        let landings = flight.landingCounts
+        self.init(flightId: flight.id, date: flight.startTime ?? flight.blockOffTime ?? flight.lineUpTime ?? flight.modifiedAt,
+                  registration: flight.aircraftRegistration ?? "", type: flight.aircraftType ?? "",
+                  from: flight.departureAirportIdent, to: flight.arrivalAirportIdent,
+                  blockOff: flight.blockOffTime, takeOff: flight.lineUpTime, landing: flight.landingTime, blockOn: flight.blockOnTime,
+                  landings: min(Self.mostLandings, max(0, flight.totalLandings)),
+                  touchAndGoes: min(Self.mostLandings, max(0, landings.touchAndGoes)))
+    }
+
+    /// The kept line's own id, the same each time. Not the pilot's flight's: two devices of one iCloud account would
+    /// merge the two, and the line, the newer, would take the flight's notes and name with it.
+    var keptFlightID: UUID {
+        var bytes = flightId.uuid
+        bytes.0 ^= 0x5A
+        bytes.15 ^= 0xA5
+        return UUID(uuid: bytes)
+    }
+
+    /// The line as a flight of this device's logbook: times and landings, no track. The role is what this guest did,
+    /// never assumed: the logbook takes a flight for one as pilot in command unless told.
+    func keptFlight(as role: LogbookFunction, pilotInCommand: String) -> Flight {
+        let start = blockOff ?? takeOff ?? date
+        let stop = blockOn ?? landing
+        let pic = pilotInCommand.trimmingCharacters(in: .whitespaces)
+        let touches = min(landings, touchAndGoes ?? 0)
+        var flight = Flight(id: keptFlightID, airplane: type.isEmpty ? registration : type,
+                            aircraftRegistration: registration.isEmpty ? nil : registration, aircraftType: type.isEmpty ? nil : type,
+                            startTime: start, stopTime: stop, lineUpTime: takeOff, landingTime: landing)
+        (flight.blockOffTime, flight.blockOnTime) = (blockOff, blockOn)
+        (flight.departureAirportIdent, flight.arrivalAirportIdent) = (from, to)
+        (flight.touchAndGoCount, flight.fullStopCount) = (touches, landings - touches)
+        flight.logbook = LogbookOverrides(picName: role.namesAnotherPilot && !pic.isEmpty ? pic : nil, function: role)
+        flight.computeSummaryStats()
+        return flight
+    }
+}
+
+extension LogbookFunction {
+    /// Someone else was in command: the line needs their name, or it would name this pilot.
+    var namesAnotherPilot: Bool { self == .dual || self == .coPilot }
 }
 
 /// A passenger's figures: metres and km/h, with the pilot's feet and knots beside them, so both can talk of the same

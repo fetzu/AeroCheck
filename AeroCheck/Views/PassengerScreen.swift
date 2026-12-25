@@ -334,9 +334,9 @@ final class PassengerSurroundings: ObservableObject {
     }
 
     /// "LSZB" is "Bern" to a passenger: the names bundled with the app, so without a network.
-    func loadPlaces(of snapshot: CompanionFlightPlanSnapshot?) async {
-        guard let snapshot else { return }
-        let idents = Set(snapshot.waypoints.map(\.name) + [snapshot.diversion?.name].compactMap { $0 })
+    func loadPlaces(of snapshot: CompanionFlightPlanSnapshot?, and others: [String?] = []) async {
+        let idents = Set((snapshot?.waypoints.map(\.name) ?? []) + ([snapshot?.diversion?.name] + others).compactMap { $0 })
+        guard !idents.isEmpty else { return }
         places = await Task.detached(priority: .utility) {
             Dictionary(BundledAerodromes.all.filter { idents.contains($0.ident) }
                 .map { ($0.ident, ShareCardFigures.shortAerodromeName($0.name)) }, uniquingKeysWith: { a, _ in a })
@@ -440,6 +440,7 @@ struct PassengerClosing: View {
     @AppStorage("passenger.pilotUnitsFirst") private var pilotUnitsFirst = false
     @StateObject private var around = PassengerSurroundings()
     @State private var showsPicture = false
+    @State private var showsKeep = false
 
     var body: some View {
         ScrollView {
@@ -451,7 +452,7 @@ struct PassengerClosing: View {
                     .accessibilityIdentifier("passenger.closing")
                 if record.points.count >= 2 {
                     PassengerFlownMap(track: record.points)
-                        .frame(height: 300)
+                        .frame(height: CockpitType.size(kneeboard: 360, phone: 210))
                         .clipShape(RoundedRectangle(cornerRadius: 18))
                         .accessibilityHidden(true)
                 }
@@ -470,6 +471,7 @@ struct PassengerClosing: View {
                     button(L10n.Passenger.makePicture, filled: true) { showsPicture = true }
                         .accessibilityIdentifier("passenger.picture")
                 }
+                if let summary = record.summary { keepLine(summary) }
                 button(L10n.Button.close, filled: false, action: onClose)
                     .accessibilityIdentifier("passenger.close")
             }
@@ -479,7 +481,12 @@ struct PassengerClosing: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(theme.background)
-        .task { await around.loadPlaces(of: record.plan) }
+        .task(id: record.summary?.to) { await around.loadPlaces(of: record.plan, and: [record.summary?.from, record.summary?.to]) }
+        .sheet(isPresented: $showsKeep) {
+            if let summary = record.summary {
+                PassengerKeepSheet(summary: summary, onDone: { showsKeep = false })
+            }
+        }
         .sheet(isPresented: $showsPicture) {
             // Its title says where from and where to; without the airports the line under it isn't there to say it twice.
             ShareCardCustomizationView(flight: record.flight(name: around.route(record.plan, to: destination) ?? ""), appState: appState)
@@ -490,8 +497,21 @@ struct PassengerClosing: View {
         destination.map { L10n.Passenger.landedIn(around.placeName($0)) } ?? L10n.Passenger.landedTitle
     }
 
-    private var destination: String? {
-        (record.plan?.diversion?.name ?? record.plan?.waypoints.last?.name).flatMap { $0.isEmpty ? nil : $0 }
+    private var destination: String? { record.destination }
+
+    /// For whoever flew along as a pilot; a passenger leaves it.
+    private func keepLine(_ summary: CompanionFlightSummary) -> some View {
+        let isKept = appState.hasKept(summary)
+        return VStack(alignment: .leading, spacing: 6) {
+            button(isKept ? L10n.Passenger.inTheLogbook : L10n.Passenger.addToLogbook, filled: false) { showsKeep = true }
+                .disabled(isKept)
+                .opacity(isKept ? 0.6 : 1)
+                .accessibilityIdentifier("passenger.keep")
+            Text(L10n.Passenger.keepHint)
+                .font(.aero(size: CockpitType.label))
+                .foregroundColor(theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var distance: String {
@@ -523,6 +543,118 @@ struct PassengerClosing: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The logbook line, read before it is kept, and the one thing the pilot's device can't know: what this guest did on the
+/// flight. (t6 B)
+struct PassengerKeepSheet: View {
+    let summary: CompanionFlightSummary
+    let onDone: () -> Void
+
+    @Environment(AppState.self) private var appState
+    @Environment(\.cockpitTheme) private var theme
+    @State private var role: LogbookFunction?
+    @State private var pilotInCommand = ""
+    @State private var hasFailed = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text(L10n.Passenger.addToLogbook)
+                    .font(.aero(size: CockpitType.response, weight: .bold))
+                    .foregroundColor(theme.textPrimary)
+                VStack(spacing: 0) {
+                    ForEach(rows, id: \.0) { row in
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(row.0).foregroundColor(theme.textSecondary)
+                            Spacer(minLength: 12)
+                            Text(row.1).foregroundColor(theme.textPrimary).multilineTextAlignment(.trailing)
+                        }
+                        .font(.aero(size: CockpitType.label))
+                        .padding(.vertical, 8)
+                        .accessibilityElement(children: .combine)
+                    }
+                    Text(L10n.Passenger.timesAreUTC)
+                        .font(.aero(size: CockpitType.label)).foregroundColor(theme.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 4)
+                }
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 12).fill(theme.panel))
+                Text(L10n.Passenger.yourRole)
+                    .font(.aero(size: CockpitType.label, weight: .bold))
+                    .foregroundColor(theme.textPrimary)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                    ForEach([LogbookFunction.coPilot, .instructor, .dual, .pic], id: \.self) { choice in
+                        CompanionChoiceButton(title: LogbookLineBuilder.label(for: choice), look: role == choice ? .selected : .plain) {
+                            role = choice
+                            if choice == .dual, pilotInCommand.isEmpty { pilotInCommand = appState.settings.instructorName }
+                        }
+                        .accessibilityIdentifier("passenger.role.\(choice.rawValue)")
+                    }
+                }
+                if role?.namesAnotherPilot == true {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(L10n.Logbook.picName).font(.aero(size: CockpitType.label)).foregroundColor(theme.textSecondary)
+                        TextField(L10n.Logbook.picName, text: $pilotInCommand)
+                            .font(.aero(size: CockpitType.label))
+                            .foregroundColor(theme.textPrimary)
+                            .textContentType(.name)
+                            .submitLabel(.done)
+                            .padding(12)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(theme.card))
+                            .accessibilityIdentifier("passenger.pic")
+                    }
+                }
+                if hasFailed {
+                    Text(L10n.Passenger.keepFailed)
+                        .font(.aero(size: CockpitType.label)).foregroundColor(theme.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                CompanionChoiceButton(title: L10n.Passenger.addToLogbook, look: canKeep ? .selected : .plain) { keep() }
+                    .disabled(!canKeep)
+                    .accessibilityIdentifier("passenger.keepNow")
+                CompanionChoiceButton(title: L10n.Button.cancel, action: onDone)
+            }
+            .frame(maxWidth: 560)
+            .padding(20)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(theme.background)
+        .preferredColorScheme(.dark)
+        .onAppear {
+            // The pilot said so in Settings; for anyone else nothing is assumed.
+            guard role == nil, appState.settings.isStudentPilot else { return }
+            role = .dual
+            pilotInCommand = appState.settings.instructorName
+        }
+    }
+
+    /// The name of whoever was in command, where it wasn't this pilot: without it the line would name them.
+    private var canKeep: Bool {
+        guard let role else { return false }
+        return !role.namesAnotherPilot || !pilotInCommand.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    private func keep() {
+        guard let role else { return }
+        hasFailed = !appState.keepFollowedFlight(summary, as: role, pilotInCommand: pilotInCommand)
+        if !hasFailed { onDone() }
+    }
+
+    private var rows: [(String, String)] {
+        let time = LogbookLineBuilder.formatTimeUTC
+        let aircraft = [summary.registration, summary.type].filter { !$0.isEmpty }.joined(separator: " · ")
+        return [(L10n.Passenger.date, LogbookLineBuilder.formatDate(summary.blockOff ?? summary.date)),
+                (L10n.Passenger.aircraft, aircraft.isEmpty ? PassengerFigure.unknown : aircraft),
+                (L10n.Passenger.fromTo, "\(summary.from ?? "?") → \(summary.to ?? "?")"),
+                (L10n.FlightDetail.blockOff, summary.blockOff.map { time($0) } ?? PassengerFigure.unknown),
+                (L10n.FlightDetail.takeoff, summary.takeOff.map { time($0) } ?? PassengerFigure.unknown),
+                (L10n.FlightDetail.landing, summary.landing.map { time($0) } ?? PassengerFigure.unknown),
+                (L10n.FlightDetail.blockOn, summary.blockOn.map { time($0) } ?? PassengerFigure.unknown),
+                (L10n.Passenger.landings, "\(summary.landings)")]
     }
 }
 

@@ -1,0 +1,82 @@
+---
+import type { Lang } from '../lib/site';
+import { loadSite } from '../lib/site';
+import StoreBadge from './StoreBadge.astro';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const site = loadSite(lang);
+// Where the QR code on the pilot's pairing screen leads (app 6.12.0, `PassengerAppCode`): a friend on the apron with
+// their phone in hand. The App Store first, then the three steps. The address must not change: released apps carry it.
+const COPY = {
+  en: {
+    eyebrow: 'For passengers',
+    heading: 'Follow the flight from your seat',
+    intro: 'Your pilot flies with AéroCheck. Install it too, and your iPhone or iPad shows you where you are, what is down there and when you land. It is free, with no account.',
+    steps: [
+      { title: 'Install AéroCheck', body: 'Do it before you board: there may be no network in the air.' },
+      { title: 'Choose “I’m a passenger”', body: 'You skip the pilot’s setup.' },
+      { title: 'Find the pilot’s device', body: 'Your pilot opens Menu › Companion Mode › Pair New Device, and you confirm the same code on both. Once per pilot.' },
+      { title: 'Get the map', body: 'One tap while you wait. With it, the app names the summits, towns and lakes around you.' },
+    ],
+    needs: 'You need an iPhone 12 or later, or a recent iPad, with iOS or iPadOS 26. Your pilot decides what you see, and nothing of the flight is stored on your device unless they allow it.',
+    note: 'For your information only: never use it to navigate, and don’t distract the pilot with it.',
+  },
+  de: {
+    eyebrow: 'Für Passagiere',
+    heading: 'Verfolgen Sie den Flug von Ihrem Platz aus',
+    intro: 'Ihr Pilot fliegt mit AéroCheck. Installieren Sie die App auch, und Ihr iPhone oder iPad zeigt Ihnen, wo Sie sind, was unter Ihnen liegt und wann Sie landen. Kostenlos und ohne Konto.',
+    steps: [
+      { title: 'AéroCheck installieren', body: 'Am besten vor dem Einsteigen: In der Luft gibt es vielleicht kein Netz.' },
+      { title: '«Ich bin Passagier» wählen', body: 'Die Einrichtung für Piloten entfällt.' },
+      { title: 'Das Gerät des Piloten suchen', body: 'Ihr Pilot öffnet Menü › Begleitmodus › Neues Gerät koppeln, und Sie bestätigen denselben Code auf beiden Geräten. Einmal pro Pilot.' },
+      { title: 'Die Karte laden', body: 'Ein Tippen, während Sie warten. Damit nennt die App die Gipfel, Orte und Seen um Sie herum.' },
+    ],
+    needs: 'Sie brauchen ein iPhone 12 oder neuer oder ein neueres iPad mit iOS oder iPadOS 26. Ihr Pilot entscheidet, was Sie sehen, und ohne seine Erlaubnis wird vom Flug nichts auf Ihrem Gerät gespeichert.',
+    note: 'Nur zu Ihrer Information: nie zum Navigieren verwenden und den Piloten nicht damit ablenken.',
+  },
+  fr: {
+    eyebrow: 'Pour les passagers',
+    heading: 'Suivez le vol depuis votre siège',
+    intro: 'Votre pilote vole avec AéroCheck. Installez l’app vous aussi : votre iPhone ou iPad vous montre où vous êtes, ce qu’il y a en dessous et quand vous atterrissez. C’est gratuit et sans compte.',
+    steps: [
+      { title: 'Installez AéroCheck', body: 'Faites-le avant d’embarquer : il n’y a peut-être pas de réseau en vol.' },
+      { title: 'Choisissez « Je suis passager »', body: 'Vous évitez la configuration du pilote.' },
+      { title: 'Cherchez l’appareil du pilote', body: 'Votre pilote ouvre Menu › Mode compagnon › Appairer un nouvel appareil, et vous confirmez le même code sur les deux. Une fois par pilote.' },
+      { title: 'Téléchargez la carte', body: 'D’un geste, pendant que vous attendez. L’app nomme alors les sommets, les villes et les lacs autour de vous.' },
+    ],
+    needs: 'Il vous faut un iPhone 12 ou plus récent, ou un iPad récent, avec iOS ou iPadOS 26. Votre pilote décide de ce que vous voyez, et rien du vol n’est enregistré sur votre appareil sans son accord.',
+    note: 'À titre d’information seulement : ne l’utilisez jamais pour naviguer et n’en distrayez pas le pilote.',
+  },
+} as const;
+const t = COPY[lang];
+---
+<section class="passenger container">
+  <p class="eyebrow">{t.eyebrow}</p>
+  <h1 class="passenger-title">{t.heading}</h1>
+  <p class="passenger-intro">{t.intro}</p>
+  <p class="passenger-store"><StoreBadge store={site.store} lang={lang} /></p>
+  <ol class="passenger-steps">
+    {t.steps.map((s) => (
+      <li>
+        <h2>{s.title}</h2>
+        <p>{s.body}</p>
+      </li>
+    ))}
+  </ol>
+  <p class="passenger-needs">{t.needs}</p>
+  <p class="passenger-needs">{t.note}</p>
+</section>
+
+<style>
+  .passenger { padding: 48px 24px 80px; max-width: 760px; }
+  .passenger-title { font-size: clamp(28px, 5vw, 40px); margin: 12px 0 12px; text-wrap: balance; }
+  .passenger-intro { color: var(--muted); font-size: 17px; line-height: 1.6; margin: 0 0 24px; }
+  .passenger-store { margin: 0 0 32px; }
+  .passenger-steps { list-style: none; counter-reset: step; margin: 0 0 28px; padding: 0; display: grid; gap: 14px; }
+  .passenger-steps li { counter-increment: step; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; padding: 18px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .passenger-steps li::before { content: counter(step); grid-row: span 2; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--gold); background: var(--card); font-weight: 700; font-size: 18px; }
+  .passenger-steps h2 { color: var(--text); font-size: 17px; font-weight: 700; margin: 0; align-self: end; }
+  .passenger-steps p { color: var(--muted); font-size: 15px; line-height: 1.6; margin: 4px 0 0; }
+  .passenger-needs { color: var(--muted); font-size: 14.5px; line-height: 1.65; margin: 0 0 12px; }
+  @media (max-width: 480px) { .passenger { padding-inline: 16px; } }
+</style>

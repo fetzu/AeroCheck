@@ -57,30 +57,47 @@ struct ContentView: View {
                                                                    bottomInset: geometry.safeAreaInsets.bottom)
 
             ZStack {
-                if appState.needsDisclaimerAcceptance {
+                switch appState.firstScreen(showsCompanion: showsCompanionScreen) {
+                case .whoFlies:
+                    WhoFliesView { use in withAnimation { appState.setDeviceUse(use) } }
+                        .transition(.opacity)
+                case .passengerNotice:
+                    PassengerNoticeView(onBack: { withAnimation { appState.setDeviceUse(nil) } }) {
+                        withAnimation { appState.acceptPassengerNotice() }
+                        companionConnectivityManager.followAsPassenger()
+                    }
+                    .transition(.opacity)
+                case .joinFlight:
+                    JoinFlightView(manager: companionConnectivityManager)
+                        .transition(.opacity)
+                case .safetyNotice:
                     // Ahead of onboarding, not inside it: onboarding's "Skip" jumps straight to
                     // completeOnboarding(), so a disclaimer page in that TabView would be one tap
                     // from being skipped. An acknowledgement that can be skipped is not one.
-                    DisclaimerView(mode: .gate) {
+                    // Back to the first screen for whoever has just answered it, a passenger who tapped "I'm a pilot".
+                    DisclaimerView(mode: .gate, onBack: appState.deviceUse == nil || appState.acceptedDisclaimerVersion > 0 ? nil
+                                   : { withAnimation { appState.setDeviceUse(nil) } }) {
                         withAnimation { appState.acceptDisclaimer() }
                     }
                     .transition(.opacity)
-                } else if !appState.hasSeenOnboarding {
+                case .onboarding:
                     OnboardingView()
                         .transition(.opacity)
-                } else if showsCompanionScreen {
+                case .companion:
                     // Another device's flight, never over one of this device's own. Staying through
                     // `.reconnecting` avoids a flicker back to Home on a transient drop;
                     // CompanionFlightView shows its own banner. (PR-16; 6.12.0)
                     CompanionFlightView()
                         .transition(.opacity)
-                } else if appState.isFlightActive {
-                    FlightView()
-                        .transition(.opacity)
-                } else {
-                    // On the ground: Today · Plan · Logbook · Aircraft · Settings. (v6.0 · P1)
-                    GroundView()
-                        .transition(.opacity)
+                case .app:
+                    if appState.isFlightActive {
+                        FlightView()
+                            .transition(.opacity)
+                    } else {
+                        // On the ground: Today · Plan · Logbook · Aircraft · Settings. (v6.0 · P1)
+                        GroundView()
+                            .transition(.opacity)
+                    }
                 }
 
                 // Rotation prompt on iPhone in landscape — but NEVER over a flight surface.
@@ -178,6 +195,7 @@ struct ContentView: View {
                 }
             }
             .animation(.easeInOut(duration: 0.3), value: appState.acceptedDisclaimerVersion)
+            .animation(.easeInOut(duration: 0.3), value: appState.deviceUse)
             .animation(.easeInOut(duration: 0.3), value: appState.settings.hasCompletedOnboarding)
             .animation(.easeInOut(duration: 0.3), value: appState.isFlightActive)
             .animation(.easeInOut(duration: 0.3), value: companionConnectivityManager.connectionState)

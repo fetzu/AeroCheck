@@ -1194,6 +1194,12 @@ class AppState {
     /// be shown it there too rather than have it silently pre-accepted from the cloud. A reinstall
     /// re-asks for the same reason.
     var acceptedDisclaimerVersion: Int = 0
+
+    /// Who uses this device, as said on the very first screen: nil until then, and on every device set up before 6.12.0,
+    /// which is a pilot's. Device-local, as the notice above is.
+    private(set) var deviceUse: DeviceUse?
+    /// A passenger has read the short notice that stands in for the pilot's.
+    private(set) var hasSeenPassengerNotice = false
     var settings: AppSettings = AppSettings()
     var showFlightLog: Bool = false
 
@@ -1411,6 +1417,8 @@ class AppState {
         // install AND for an in-place upgrade from a build that predates the notice: an existing user
         // has never been shown it either, so they see it once on the next launch.
         acceptedDisclaimerVersion = defaults.integer(forKey: acceptedDisclaimerVersionKey)
+        deviceUse = defaults.string(forKey: deviceUseKey).flatMap(DeviceUse.init)
+        hasSeenPassengerNotice = defaults.bool(forKey: passengerNoticeKey)
 
         // The chart the pilot last picked, on this device. (6.2, device check)
         navigationMapState.selectedLayer = NavigationMapState.savedLayer(in: defaults)
@@ -3908,6 +3916,28 @@ class AppState {
         acceptedDisclaimerVersion = AppState.currentDisclaimerVersion
         defaults.set(acceptedDisclaimerVersion, forKey: acceptedDisclaimerVersionKey)
         AppLog.general.info("Safety notice v\(AppState.currentDisclaimerVersion) acknowledged")
+    }
+
+    private let deviceUseKey = "deviceUse"
+    private let passengerNoticeKey = "hasSeenPassengerNotice"
+
+    /// The answer to the first screen; nil asks again. A pilot's leads to the safety notice and the onboarding, whatever
+    /// was answered before: nothing of theirs is skipped by having come as a passenger. (6.12.0, p2 to p4)
+    func setDeviceUse(_ use: DeviceUse?) {
+        deviceUse = use
+        defaults.set(use?.rawValue, forKey: deviceUseKey)
+    }
+
+    func acceptPassengerNotice() {
+        hasSeenPassengerNotice = true
+        defaults.set(true, forKey: passengerNoticeKey)
+    }
+
+    /// What the app opens on.
+    func firstScreen(showsCompanion: Bool) -> FirstScreen {
+        FirstScreen.make(use: deviceUse, needsSafetyNotice: needsDisclaimerAcceptance,
+                         isNew: acceptedDisclaimerVersion == 0 && !hasSeenOnboarding, hasSeenOnboarding: hasSeenOnboarding,
+                         hasSeenPassengerNotice: hasSeenPassengerNotice, showsCompanion: showsCompanion, isFlightActive: isFlightActive)
     }
 
     /// Mark onboarding finished on THIS device (the gate) and record completion in the synced settings.

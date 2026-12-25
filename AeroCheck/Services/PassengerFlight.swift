@@ -108,6 +108,8 @@ struct PassengerRecord: Equatable {
     private(set) var fastestMPS: Double?
     /// What the pilot lets this guest keep, sent when the flight ends.
     var summary: CompanionFlightSummary?
+    /// The flight in figures as the pilot's device measured it: what this one heard may be a part.
+    var review: CompanionFlightReview?
     /// The leader said that the flight ended, the landing noticed or not.
     var hasEnded = false
     /// This device was there before the take-off, and never lost the flight for long.
@@ -123,7 +125,7 @@ struct PassengerRecord: Equatable {
     static func == (a: PassengerRecord, b: PassengerRecord) -> Bool {
         a.takeOff == b.takeOff && a.landing == b.landing && a.points.count == b.points.count
             && a.registration == b.registration && a.mayKeep == b.mayKeep && a.isWhole == b.isWhole
-            && a.summary == b.summary && a.hasEnded == b.hasEnded
+            && a.summary == b.summary && a.hasEnded == b.hasEnded && a.review == b.review
     }
 
     /// One update: the stream's, or this device's own position while the link is lost (`positioned`).
@@ -173,23 +175,79 @@ struct PassengerRecord: Equatable {
 
     /// Minutes in the air as a logbook writes them, from the pilot's own times: as measured at the end, where sent.
     var minutesInTheAir: Int? {
-        guard let takeOff = summary?.takeOff ?? takeOff, let landing = summary?.landing ?? landing, landing >= takeOff else { return nil }
+        guard let takeOff = summary?.takeOff ?? review?.takeOff ?? takeOff, let landing = summary?.landing ?? review?.landing ?? landing,
+              landing >= takeOff else { return nil }
         return Flight.loggedMinutes(from: takeOff, to: landing)
     }
 
-    /// A picture shows where the pilot flew: only with their yes, and only of a flight seen from start to end.
-    var offersPicture: Bool { landing != nil && mayKeep && isWhole && points.count >= 2 }
+    /// The whole flight's figures: the pilot's device's, or this one's own if it heard all of it. Nil, and not said, for a
+    /// part of one.
+    var wholeDistanceMetres: Double? { review?.distanceMetres ?? (isWhole ? distanceMetres : nil) }
+    var wholeHighestMetres: Double? { review?.highestMetres ?? (isWhole ? highestMetres : nil) }
+    var wholeFastestMPS: Double? { review?.fastestMPS ?? (isWhole ? fastestMPS : nil) }
+
+    /// The flight's line: the one sent at the end, whole however late this guest joined; else what this device saw.
+    var line: [GPSPoint] {
+        guard let line = review?.line else { return points }
+        let sent = line.points.enumerated().map { index, p in
+            GPSPoint(latitude: p.latitude, longitude: p.longitude, altitude: p.metres,
+                     timestamp: line.start.addingTimeInterval(line.step * Double(index)), speed: p.metresPerSecond)
+        }
+        return sent.count >= 2 ? sent : points
+    }
+
+    /// A picture shows where the pilot flew: only with their yes, and only of the whole flight.
+    var offersPicture: Bool {
+        guard mayKeep || summary != nil, review?.landing ?? landing != nil else { return false }
+        return review?.line != nil ? line.count >= 2 : isWhole && points.count >= 2
+    }
 
     /// Where it landed, as an ident or a waypoint's name.
     var destination: String? {
         (summary?.to ?? plan?.diversion?.name ?? plan?.waypoints.last?.name).flatMap { $0.isEmpty ? nil : $0 }
     }
 
+    private var takeOffTime: Date? { review?.takeOff ?? takeOff }
+    private var landingTime: Date? { review?.landing ?? landing }
+
     /// The flight the share card draws, titled `name`. Never saved.
     func flight(name: String = "") -> Flight {
         Flight(name: name, airplane: type, aircraftRegistration: registration.isEmpty ? nil : registration,
                aircraftType: type.isEmpty ? nil : type, flightPlan: plan.map { FlightPlan(companion: $0) },
-               startTime: takeOff, stopTime: landing, lineUpTime: takeOff, landingTime: landing, gpsTrack: points)
+               startTime: takeOffTime, stopTime: landingTime, lineUpTime: takeOffTime, landingTime: landingTime, gpsTrack: line)
+    }
+}
+
+// MARK: - The flight in figures, on the pilot's device (p6 A)
+
+extension CompanionFlightReview {
+    /// From the take-off to the landing: the taxi isn't what a passenger remembers.
+    init(flight: Flight) {
+        let start = flight.lineUpTime ?? flight.gpsTrack.first?.timestamp, end = flight.landingTime ?? flight.gpsTrack.last?.timestamp
+        let flown = flight.gpsTrack.filter { point in
+            guard let start, let end else { return false }
+            return point.timestamp >= start && point.timestamp <= end
+        }
+        self.init(takeOff: flight.lineUpTime, landing: flight.landingTime,
+                  distanceMetres: flown.count >= 2 ? Flight.computeDistanceKm(flown) * 1000 : nil,
+                  highestMetres: flown.map(\.altitude).max(), fastestMPS: flown.map(\.speed).max(), line: CompanionFlightLine(track: flown))
+    }
+}
+
+extension CompanionFlightLine {
+    /// The track at even steps of time, each step the last fix before it. Nil without a line to draw.
+    init?(track: [GPSPoint]) {
+        guard let first = track.first, let last = track.last, track.count >= 2, last.timestamp > first.timestamp else { return nil }
+        let count = min(Self.mostPoints, track.count)
+        let step = last.timestamp.timeIntervalSince(first.timestamp) / Double(count - 1)
+        var index = 0
+        let points = (0..<count).map { i -> Point in
+            let time = first.timestamp.addingTimeInterval(step * Double(i))
+            while index + 1 < track.count, track[index + 1].timestamp <= time { index += 1 }
+            let point = i == count - 1 ? last : track[index]
+            return Point(latitude: point.latitude, longitude: point.longitude, metres: point.altitude, metresPerSecond: max(0, point.speed))
+        }
+        self.init(start: first.timestamp, step: step, points: points)
     }
 }
 

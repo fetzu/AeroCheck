@@ -226,6 +226,8 @@ struct CompanionFlightData: Codable {
     var link: CompanionLinkStatus? = nil
     /// The flight just ended, for a guest who may keep it (`link.over`). (6.12.0)
     var summary: CompanionFlightSummary? = nil
+    /// The flight just ended in figures, for every guest of it, whenever they joined; its line for one who may keep it.
+    var review: CompanionFlightReview? = nil
 
     /// What a device gets before the pilot's yes, or instead of it: every field at its default, so no
     /// position, no route, no registration and no phase, and the reason. An older build shows it as no
@@ -352,6 +354,103 @@ extension CompanionFlightData {
         app = CompanionProtocol.text((try? c.decodeIfPresent(String.self, forKey: .app)) ?? nil)
         link = (try? c.decodeIfPresent(CompanionLinkStatus.self, forKey: .link)) ?? nil
         summary = (try? c.decodeIfPresent(CompanionFlightSummary.self, forKey: .summary)) ?? nil
+        review = (try? c.decodeIfPresent(CompanionFlightReview.self, forKey: .review)) ?? nil
+    }
+}
+
+/// The flight in figures, as the device that ran it measured it: a guest who joined on the way, or whose phone was
+/// locked, heard only a part. (p6 A, 6.12.0)
+struct CompanionFlightReview: Codable, Equatable {
+    var takeOff: Date?
+    var landing: Date?
+    var distanceMetres: Double?
+    var highestMetres: Double?
+    var fastestMPS: Double?
+    /// Only where the pilot lets the device keep the flight: it shows where they flew.
+    var line: CompanionFlightLine?
+
+    init(takeOff: Date?, landing: Date?, distanceMetres: Double?, highestMetres: Double?, fastestMPS: Double?, line: CompanionFlightLine?) {
+        (self.takeOff, self.landing, self.line) = (takeOff, landing, line)
+        (self.distanceMetres, self.highestMetres, self.fastestMPS) = (distanceMetres, highestMetres, fastestMPS)
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func number(_ key: CodingKeys, _ range: ClosedRange<Double>) -> Double? {
+            CompanionWireLimits.bounded((try? c.decodeIfPresent(Double.self, forKey: key)) ?? nil, in: range)
+        }
+        takeOff = (try? c.decodeIfPresent(Date.self, forKey: .takeOff)) ?? nil
+        landing = (try? c.decodeIfPresent(Date.self, forKey: .landing)) ?? nil
+        distanceMetres = number(.distanceMetres, 0...20_000_000)
+        highestMetres = number(.highestMetres, PlausibleRange.altitudeMeters)
+        fastestMPS = number(.fastestMPS, PlausibleRange.speedMPS)
+        line = (try? c.decodeIfPresent(CompanionFlightLine.self, forKey: .line)) ?? nil
+    }
+}
+
+/// A flight's line for a picture: at most `mostPoints` places, evenly spread in time, so that the times need no room.
+/// Written as one string, each value as its step from the last (the encoding of map services' polylines): some three
+/// kilobytes, where the track is hundreds. Not a track to replay.
+struct CompanionFlightLine: Codable, Equatable {
+    struct Point: Equatable {
+        var latitude: Double
+        var longitude: Double
+        var metres: Double
+        var metresPerSecond: Double
+    }
+
+    var start: Date
+    /// Seconds from one point to the next.
+    var step: Double
+    var path: String
+
+    static let mostPoints = 200
+    /// Latitude and longitude to a metre or so, the height to a metre, the speed to a tenth.
+    private static let scales = [1e5, 1e5, 1, 10]
+
+    init(start: Date, step: Double, points: [Point]) {
+        self.start = start
+        self.step = step
+        var last = [0, 0, 0, 0]
+        var bytes: [UInt8] = []
+        for point in points.prefix(Self.mostPoints) {
+            let values = zip([point.latitude, point.longitude, point.metres, point.metresPerSecond], Self.scales).map { Int(($0 * $1).rounded()) }
+            for i in 0..<4 {
+                var left = (values[i] - last[i]) << 1
+                if values[i] < last[i] { left = ~left }
+                while left >= 0x20 {
+                    bytes.append(UInt8((0x20 | (left & 0x1F)) + 63))
+                    left >>= 5
+                }
+                bytes.append(UInt8(left + 63))
+            }
+            last = values
+        }
+        path = String(decoding: bytes, as: UTF8.self)
+    }
+
+    /// The points, as far as they are ones: what isn't plausible ends the line.
+    var points: [Point] {
+        var out: [Point] = []
+        var last = [0, 0, 0, 0], values: [Int] = []
+        var value = 0, shift = 0
+        for byte in path.utf8 {
+            let bits = Int(byte) - 63
+            guard (0..<64).contains(bits), shift < 40, out.count < Self.mostPoints else { break }
+            value |= (bits & 0x1F) << shift
+            shift += 5
+            guard bits < 0x20 else { continue }
+            values.append(value & 1 == 1 ? ~(value >> 1) : value >> 1)
+            (value, shift) = (0, 0)
+            guard values.count == 4 else { continue }
+            for i in 0..<4 { last[i] += values[i] }
+            values = []
+            let p = zip(last, Self.scales).map { Double($0) / $1 }
+            guard CompanionWireLimits.isValidCoordinate(latitude: p[0], longitude: p[1]), PlausibleRange.altitudeMeters.contains(p[2]),
+                  PlausibleRange.speedMPS.contains(p[3]) else { break }
+            out.append(Point(latitude: p[0], longitude: p[1], metres: p[2], metresPerSecond: p[3]))
+        }
+        return out
     }
 }
 

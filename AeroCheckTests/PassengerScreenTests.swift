@@ -260,6 +260,68 @@ final class PassengerScreenTests: XCTestCase {
         XCTAssertTrue(ShareCardFigures(flight: own, nauticalMiles: false, useUTC: false).saysBlockTime)
     }
 
+    /// A pilot's flight: 20 minutes of taxi and flight at a fix a second, 54 m/s south from the take-off on.
+    private func pilotsFlight() -> Flight {
+        var flight = Flight(startTime: t0, stopTime: t0.addingTimeInterval(1_300), lineUpTime: t0.addingTimeInterval(100),
+                            landingTime: t0.addingTimeInterval(1_200))
+        flight.gpsTrack = (0...1_300).map { i in
+            let flown = Double(min(max(i - 100, 0), 1_100))
+            return GPSPoint(latitude: 47.4 - flown * 54 / 111_320, longitude: 7.05, altitude: 500 + (i == 700 ? 1_500 : min(flown, 1_000)),
+                            timestamp: t0.addingTimeInterval(Double(i)), speed: flown > 0 && flown < 1_100 ? 54 : 5)
+        }
+        return flight
+    }
+
+    /// Joined for the last minutes: the pilot's device says the rest. (p6 A)
+    func testALateGuestGetsTheWholeFlightAtTheEnd() throws {
+        let (follower, send) = follower()
+        try send(data(keep: true))   // in the air already
+        try send(data(phase: .afterLanding, landing: 1_800, speed: 5, keep: true))
+        XCTAssertFalse(follower.passengerRecord.isWhole)
+        XCTAssertNil(follower.passengerRecord.wholeDistanceMetres)
+        var end = theEnd
+        (end.summary, end.review) = (summary(), CompanionFlightReview(flight: pilotsFlight()))
+        try send(end)
+        let closing = try XCTUnwrap(follower.passengerClosing)
+        XCTAssertEqual(try XCTUnwrap(closing.wholeDistanceMetres) / 1000, 59.4, accuracy: 0.4)
+        XCTAssertEqual(try XCTUnwrap(closing.wholeHighestMetres), 2_000, accuracy: 1, "the one highest fix, thinned out of the line")
+        XCTAssertEqual(closing.wholeFastestMPS, 54)
+        XCTAssertTrue(closing.offersPicture)
+        XCTAssertEqual(closing.flight().gpsTrack.count, CompanionFlightLine.mostPoints)
+        // Without the tick: the figures, no line and no picture.
+        let (other, sendOther) = self.follower()
+        try fly(sendOther)
+        end.summary = nil
+        end.review?.line = nil
+        try sendOther(end)
+        XCTAssertNotNil(other.passengerClosing?.wholeDistanceMetres)
+        XCTAssertEqual(other.passengerClosing?.offersPicture, false)
+    }
+
+    func testTheLineIsTheFlightsThinned() throws {
+        let flight = pilotsFlight()
+        let line = try XCTUnwrap(CompanionFlightReview(flight: flight).line)
+        let sent = try JSONDecoder().decode(CompanionFlightLine.self, from: JSONEncoder().encode(line))
+        let points = sent.points
+        XCTAssertEqual(points.count, 200)
+        XCTAssertLessThan(sent.path.utf8.count, 4_000)
+        XCTAssertEqual(sent.start, flight.lineUpTime, "no taxi")
+        for (index, point) in [(0, points[0]), (100, points[100]), (199, points[199])] {
+            let second = Int((sent.step * Double(index)).rounded(.down)) + 100
+            let real = flight.gpsTrack[min(second, 1_200)]
+            XCTAssertEqual(point.latitude, real.latitude, accuracy: 0.0006)
+            XCTAssertEqual(point.longitude, 7.05, accuracy: 0.00001)
+            XCTAssertEqual(point.metres, real.altitude, accuracy: 2)
+        }
+        // Another device's line: broken or wild, it ends where it stops being one.
+        var broken = sent
+        broken.path = String(sent.path.prefix(50)) + "\u{1}\u{2}" + sent.path
+        XCTAssertLessThan(broken.points.count, 15)
+        broken.path = String(repeating: "~", count: 100_000)
+        XCTAssertEqual(broken.points, [])
+        XCTAssertNil(CompanionFlightLine(track: []))
+    }
+
     func testCircuitsAreOneFlight() {
         var record = record()
         let before = record.points.count

@@ -260,6 +260,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     private(set) var passengerRecord = PassengerRecord()
     /// The record is a guest's who looks: one who works has the pilot's pages.
     private var passengerLooks = false
+    /// Leader: the flight just ended, in figures.
+    private var lastReview: (flight: UUID, modifiedAt: Date, review: CompanionFlightReview)?
     /// The flight whose closing screen was closed last.
     private var closedFlight: UUID?
     /// The flight just flown, shown to a passenger until it is closed.
@@ -1066,6 +1068,25 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         appState.settings.followsAnotherDevice = follows
         appState.saveSettings()
         autoConnectIfReady()
+    }
+
+    /// A passenger's device follows, and nothing else: Companion mode on, this side the follower. At each launch too, so
+    /// that it looks for the pilot's device by itself. (6.12.0)
+    func followAsPassenger() {
+        guard let appState else { return }
+        appState.settings.enableCompanionMode = true
+        appState.settings.followsAnotherDevice = true
+        appState.saveSettings()
+        autoConnectIfReady()
+    }
+
+    /// "I'm a pilot" on a passenger's device: Companion mode as a new pilot finds it, off, each kind of device on its
+    /// usual side. The pairings stay.
+    func stopFollowingAsPassenger() {
+        disconnect()
+        appState?.settings.enableCompanionMode = false
+        appState?.settings.followsAnotherDevice = nil
+        appState?.saveSettings()
     }
 
     /// Nothing else holds it back since 6.1.0: the idle saving no longer stops the iPad's listener, so
@@ -2000,22 +2021,21 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         } else {
             // The guests are let go with the flight: told that it ended, or it was abandoned, or this device was sent
             // away, and then nothing of it stays.
-            if flightData.link?.over == true { flightEnded(summary: flightData.summary) }
+            if flightData.link?.over == true { flightEnded(summary: flightData.summary, review: flightData.review) }
             if passengerRecord != PassengerRecord() { passengerRecord = PassengerRecord() }
         }
     }
 
     /// Viewer: the leader says that the flight ended, again and again. The first time opens the closing screen; the
     /// next ones only bring what was missing, and nothing comes back once it was closed.
-    private func flightEnded(summary: CompanionFlightSummary?) {
-        if let summary {
-            guard summary.flightId != closedFlight else { return }
-            if passengerClosing != nil {
-                if passengerClosing?.summary != summary { passengerClosing?.summary = summary }
-                return
-            }
-            passengerRecord.summary = summary
+    private func flightEnded(summary: CompanionFlightSummary?, review: CompanionFlightReview?) {
+        if let summary, summary.flightId == closedFlight { return }
+        if passengerClosing != nil {
+            if let summary, passengerClosing?.summary != summary { passengerClosing?.summary = summary }
+            if let review, passengerClosing?.review != review { passengerClosing?.review = review }
+            return
         }
+        (passengerRecord.summary, passengerRecord.review) = (summary, review)
         passengerRecord.hasEnded = true
         closePassengerRecord()
     }
@@ -2571,6 +2591,17 @@ extension CompanionConnectivityManager: CompanionLeaderHost {
 
     func companionSummary(of id: UUID) -> CompanionFlightSummary? {
         appState?.flights.first { $0.id == id }.map(CompanionFlightSummary.init(flight:))
+    }
+
+    func companionReview(of id: UUID, withLine: Bool) -> CompanionFlightReview? {
+        guard let flight = appState?.flights.first(where: { $0.id == id }) else { return nil }
+        // Worked out from thousands of points and sent every two seconds: once for each state of the flight.
+        if lastReview?.flight != id || lastReview?.modifiedAt != flight.modifiedAt {
+            lastReview = (id, flight.modifiedAt, CompanionFlightReview(flight: flight))
+        }
+        var review = lastReview?.review
+        if !withLine { review?.line = nil }
+        return review
     }
 
     func companionFlightData() -> CompanionFlightData? {

@@ -87,7 +87,7 @@ struct CompanionLeaderLink: Equatable {
 /// connection, when Wi-Fi Aware won't say which it is), so an answer can't reach another one. (S9-28; 6.12.0)
 struct CompanionAuthorizationRequest: Identifiable, Equatable {
     let key: CompanionFollowerKey
-    /// The device's name as Wi-Fi Aware gives it; nil and the prompt says "a paired device".
+    /// The device's name as Wi-Fi Aware gives it; nil and the sheet says "a paired device".
     let deviceName: String?
     /// It can be a guest for this flight: not with a version before 6.12.0.
     let canBeGuest: Bool
@@ -102,6 +102,19 @@ struct CompanionAuthorizationRequest: Identifiable, Equatable {
         canBeGuest = follower.canBeGuest
         canRemember = follower.canBeTrusted
     }
+}
+
+/// A device the pilot answered about for this flight that isn't connected now: a guest that dropped, or one
+/// kept out. The list shows it, so an End tapped by mistake can be taken back. (6.12.0)
+struct CompanionAwayDevice: Identifiable, Equatable {
+    let deviceID: UInt64
+    let name: String?
+    /// `look`, `work` or `refused`.
+    let access: CompanionLinkStatus.Access
+    let keep: Bool
+
+    var id: UInt64 { deviceID }
+    var key: CompanionFollowerKey { .device(deviceID) }
 }
 
 /// The pilot's own devices, which follow every flight without being asked about (Always Allow). Kept in this
@@ -235,6 +248,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     @Published var receivedPeerGPS: CompanionPeerGPS?
     /// Which GPS the flight owner (master) is currently using — own, a borrowed peer fix, or none. (shared-GPS)
     @Published private(set) var effectiveGPSSource: CompanionGPSSource = .own
+    /// Master: what lent the borrowed position, for the GPS label.
+    private(set) var borrowedFromAnIPad = false
     /// True on the viewer while it is actively streaming its fix up to a GPS-less master. (shared-GPS)
     @Published private(set) var isProvidingGPS = false
 
@@ -333,6 +348,15 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// Master: the followers, for the views. Published on change only.
     @Published private(set) var followers: [CompanionFollower] = []
 
+    /// Master: the devices answered about for this flight and not connected, for the views.
+    @Published private(set) var awayDevices: [CompanionAwayDevice] = []
+
+    /// Master: how many ask to follow, for the mark on Menu.
+    var askingCount: Int { followers.filter(\.isAsking).count }
+    /// Master: how many follow, and how many can.
+    var followingCount: Int { followers.filter(\.access.follows).count }
+    var mostFollowers: Int { session.ceiling }
+
     /// Master: numbers the connections taken. Its own count: `connectionGeneration` also cancels what is
     /// pending (a re-arm, a retry), which a device turned away must not do.
     private var followerConnections = 0
@@ -342,6 +366,10 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
 
     /// Master: the device waiting for the pilot's answer, for the prompt to show. (SEC-C40)
     @Published private(set) var pendingAuthorization: CompanionAuthorizationRequest?
+
+    /// Master: the devices whose question the pilot closed without answering. They wait, in Menu › Companion
+    /// and in Settings, and aren't asked about by themselves again before the next flight. (6.12.0)
+    private var setAside: Set<CompanionFollowerKey> = []
 
     /// The devices the pilot forgot (S9-09): refused on the iPad, skipped by the iPhone.
     @Published private(set) var forgottenDevices: CompanionForgottenDevices
@@ -483,6 +511,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
                             self.lifecycle("Paired devices: an update during pairing, the same \(ids.count) record(s)")
                         }
                         self.pairedDevices = mapped
+                        self.refreshAwayDevices()   // their names
                     }
                 }
             } catch {
@@ -932,6 +961,10 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         self.flightPlanManager = flightPlanManager
         if let airportDataService { self.airportDataService = airportDataService }
         if isNewAppState {
+            // A flight restored from its checkpoint brings its answers back, before any device connects.
+            if let flightID = currentFlightID, let allowances = appState.companionAllowances {
+                session.restore(allowances, flightID: flightID)
+            }
             flightWatchToken += 1
             watchFlight(of: appState, token: flightWatchToken)
         }
@@ -1728,15 +1761,48 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         } ?? true
         let asking = !asksNow ? nil : session.followers
             .filter { $0.isAsking && $0.version != .unknown && ($0.canBeGuest || $0.canBeTrusted) }
+            .filter { !setAside.contains($0.key) }
             .min { $0.waitingSince < $1.waitingSince }
             .map(CompanionAuthorizationRequest.init)
         if asking != pendingAuthorization { pendingAuthorization = asking }
     }
 
-    /// The prompt went away without an answer (SwiftUI can drop an alert it cannot present). The device
-    /// still waits, so it is asked about again at the next health check.
+    /// The question went away without an answer (SwiftUI can drop a sheet it cannot present, or the screen
+    /// under it went). The device still waits, so it is asked about again at the next health check.
     func authorizationPromptDismissed(_ request: CompanionAuthorizationRequest) {
         if pendingAuthorization == request { pendingAuthorization = nil }
+    }
+
+    /// The pilot closed the question: later. The device waits where the others are listed.
+    func setAside(_ request: CompanionAuthorizationRequest) {
+        setAside.insert(request.key)
+        refreshPendingAuthorization()
+    }
+
+    /// "Answer" in Settings: the question the pilot closed, again.
+    func askAgain(about key: CompanionFollowerKey) {
+        setAside.remove(key)
+        refreshPendingAuthorization()
+    }
+
+    /// The follower a paired device is, when it is connected.
+    func follower(_ device: CompanionPairedDevice) -> CompanionFollower? {
+        followers.first { follower in follower.identity.map { device.deviceIDs.contains($0.deviceID) } ?? false }
+    }
+
+    /// The devices answered about for this flight and not connected, in the paired list's names.
+    private func refreshAwayDevices() {
+        let connected = Set(session.followers.compactMap(\.identity?.deviceID))
+        let roster = session.roster
+        let away = (roster.guests.map { ($0.key, $0.value.access, $0.value.keep) }
+            + roster.refused.map { ($0, CompanionLinkStatus.Access.refused, false) })
+            .filter { !connected.contains($0.0) }
+            .sorted { $0.0 < $1.0 }
+            .map { id, access, keep in
+                CompanionAwayDevice(deviceID: id, name: pairedDevices.first { $0.deviceIDs.contains(id) }?.displayName,
+                                    access: access, keep: keep)
+            }
+        if away != awayDevices { awayDevices = away }
     }
 
     /// Follow flight starts and ends as they happen, not only when a device next connects: an answer
@@ -1760,6 +1826,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     private func keepToThisDevicesFlight(isRunning: Bool) {
         guard isRunning != ownFlightRunning else { return }
         ownFlightRunning = isRunning
+        setAside = []   // another flight, another answer
         if isRunning, currentRole == .viewer {
             endSession()
             lifecycle("Viewer: a flight started on this device, no longer following")
@@ -2405,6 +2472,7 @@ extension CompanionConnectivityManager: CompanionLeaderHost {
         guard freshest?.receivedAt != lastPeerGPSReceivedAt else { return }
         receivedPeerGPS = freshest?.fix
         lastPeerGPSReceivedAt = freshest?.receivedAt
+        borrowedFromAnIPad = freshest?.device == "pad"
     }
 
     func followersChanged() {
@@ -2413,7 +2481,16 @@ extension CompanionConnectivityManager: CompanionLeaderHost {
         let shown = names.isEmpty ? nil : names.formatted(.list(type: .and))
         if connectedDeviceName != shown { connectedDeviceName = shown }
         takeFreshestFix()
+        refreshAwayDevices()
         refreshPendingAuthorization()
+    }
+
+    /// The pilot's answers are kept with the flight they were given for, so a relaunch in flight finds them.
+    func answersChanged(_ roster: CompanionFlightRoster) {
+        if let flightID = roster.flightID, flightID == currentFlightID {
+            appState?.keepCompanionAllowances(roster.allowances)
+        }
+        refreshAwayDevices()
     }
 
     /// One follower less. The others keep their links and the listener that made them: starting another

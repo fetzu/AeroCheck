@@ -187,14 +187,14 @@ final class DryRunWorldTests: XCTestCase {
                 "AircraftRequestStore.shared": (2, "the Aircraft tab, never under a dry run"),
                 "NotificationService.shared": (1, "the Aircraft tab, never under a dry run"),
             ],
-            "Views/CompanionPairingView.swift": ["CompanionConnectivityManager.shared": (2, "Settings, never under a dry run")],
+            "Views/CompanionPairingView.swift": ["CompanionConnectivityManager.shared": (2, "Settings, and the in-flight menu's Companion card, neither under a dry run")],
             "Views/FlightLogView.swift": ["@AppStorage": (3, "the share card's look, the pilot's own choice wherever it is made, the dry run's logbook included")],
             "Services/FirstFlightPermissions.swift": [
                 "CMAltimeter()": (1, "asks iOS once, behind `isInert` and `AeroTips.quiet`: never under a dry run"),
                 "NotificationService.shared": (1, "START, and `FlightLauncher` refuses a start during a dry run"),
                 "UNUserNotificationCenter": (1, "reads the status, behind the same guards"),
             ],
-            "Views/FlightView.swift": ["CompanionConnectivityManager.shared": (3, "the in-flight menu's Companion toggle, hidden in a dry run (`isDryRun`)")],
+            "Views/FlightView.swift": ["CompanionConnectivityManager.shared": (1, "the in-flight menu's Companion card, hidden in a dry run (`isDryRun`)")],
             "Views/NavigationView.swift": ["WatchConnectivityManager.shared": (1, "Plan › Map, never open in flight")],
             "Views/NotamSheets.swift": ["@AppStorage": (2, "the NOTAM reader's switch, original or spelled out, the pilot's own choice; a dry run shows no NOTAMs")],
             "Views/Settings/SyncDataSettingsView.swift": [

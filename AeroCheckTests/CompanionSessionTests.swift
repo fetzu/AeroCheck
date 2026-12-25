@@ -95,6 +95,8 @@ final class CompanionSessionTests: XCTestCase {
         }
         func companionFixArrived() { fixes += 1 }
         func followersChanged() {}
+        private(set) var kept: CompanionFlightAllowances?
+        func answersChanged(_ roster: CompanionFlightRoster) { kept = roster.allowances }
         func followerEnded(_ follower: CompanionFollower, reason: CompanionFollowerEnd, remaining: Int) {
             ended.append((follower.identity?.deviceID, reason, remaining))
         }
@@ -594,6 +596,67 @@ final class CompanionSessionTests: XCTestCase {
         XCTAssertEqual(host.ended.map(\.1), [.forgotten])
         XCTAssertTrue(leader.roster.guests.isEmpty)
         XCTAssertTrue(leader.roster.refused.isEmpty)
+    }
+
+    // MARK: - Answers that outlive a connection
+
+    /// The checkpoint's list gives the same answers back, and one entry it can't read costs that entry alone.
+    func testTheAnswersComeBackFromTheCheckpoint() throws {
+        let (leader, host) = makeLeader()
+        for id in [UInt64.max, 2, 3] { connect(id, to: leader, connection: Int(truncatingIfNeeded: id)) }
+        leader.answer(.device(.max), .work(keep: true), now: start)
+        leader.answer(.device(2), .look(keep: false), now: start)
+        leader.answer(.device(3), .notThisFlight, now: start)
+        let kept = try XCTUnwrap(host.kept)
+        let read = try JSONDecoder().decode(CompanionFlightAllowances.self, from: JSONEncoder().encode(kept))
+        XCTAssertEqual(read, kept)
+        let back = CompanionFlightRoster(read, flightID: UUID())
+        XCTAssertEqual(back.guests[.max]?.access, .work)
+        XCTAssertEqual(back.guests[.max]?.keep, true)
+        XCTAssertEqual(back.guests[2]?.access, .look)
+        XCTAssertEqual(back.refused, [3])
+
+        let odd = #"[{"device":"2","access":"look","keep":false},{"device":"4","access":"pilot","keep":true},7]"#
+        XCTAssertEqual(try JSONDecoder().decode(CompanionFlightAllowances.self, from: Data(odd.utf8)).devices.map(\.device), ["2"])
+        XCTAssertEqual(try JSONDecoder().decode(CompanionFlightAllowances.self, from: Data("{}".utf8)).devices, [])
+    }
+
+    /// Let in while it was away: it sees the flight once its hello says it can be a guest, never before.
+    func testADeviceLetInWhileAwayIsStreamedToAfterItsHello() {
+        let (leader, _) = makeLeader()
+        connect(7, to: leader)
+        leader.answer(.device(7), .notThisFlight, now: start)
+        XCTAssertFalse(leader.answer(.device(9), .look(keep: false), now: at(1)), "a device never answered about")
+        XCTAssertFalse(leader.answer(.device(7), .own, now: at(1)), "the pilot's own is said to a device that is there")
+        XCTAssertTrue(leader.answer(.device(7), .work(keep: true), now: at(1)))
+
+        let back = Follower()
+        XCTAssertTrue(leader.open(connection: 20, identity: CompanionPeerIdentity(deviceID: 7, name: nil),
+                                  transport: back, now: at(2)))
+        XCTAssertEqual(back.link?.access, .waiting)
+        XCTAssertNil(back.data?.latitude)
+        leader.receive(hello(CompanionProtocol.current), on: 20, now: at(3))
+        XCTAssertEqual(back.link?.access, .work)
+        XCTAssertEqual(back.link?.keep, true)
+
+        // The same with a build before 6.12.0: it waits, for good.
+        leader.answer(.device(7), .notThisFlight, now: at(4))
+        leader.answer(.device(7), .look(keep: false), now: at(5))
+        let older = connect(7, to: leader, connection: 21, proto: nil, at: at(6))
+        XCTAssertEqual(leader.follower(on: 21)?.access, .waiting)
+        XCTAssertNil(older.data?.latitude)
+    }
+
+    /// Let in already, it takes the place of one that asks, before its hello too.
+    func testADeviceLetInWhileAwayHasItsPlace() {
+        let (leader, host) = makeLeader(own: [1, 2])
+        connect(7, to: leader)
+        leader.answer(.device(7), .notThisFlight, now: start)
+        leader.answer(.device(7), .look(keep: false), now: start)
+        for id in [1, 2, 3] as [UInt64] { connect(id, to: leader) }
+        connect(7, to: leader, connection: 20, at: at(1))
+        XCTAssertEqual(leader.follower(on: 20)?.access, .look)
+        XCTAssertEqual(host.ended.map(\.1), [.refused, .madeWay])
     }
 
     func testEndingTellsEveryone() {

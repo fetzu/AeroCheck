@@ -156,7 +156,7 @@ final class CompanionPeerAuthorizationTests: XCTestCase {
     }
 
     func testAPromptLostWithoutAnAnswerComesBack() throws {
-        // SwiftUI can drop an alert it cannot present; the device must not wait for good.
+        // SwiftUI can drop a sheet it cannot present; the device must not wait for good.
         let master = makeMaster()
         try connect(master.manager)
         let request = try XCTUnwrap(master.manager.pendingAuthorization)
@@ -172,8 +172,8 @@ final class CompanionPeerAuthorizationTests: XCTestCase {
         try connect(master.manager, id: nil)
         let request = try XCTUnwrap(master.manager.pendingAuthorization)
         XCTAssertNil(request.deviceName, "no guess from the paired list")
-        XCTAssertFalse(L10n.Companion.allowControlMessage(nil, canRemember: request.canRemember)
-            .contains("Pilot's iPhone"))
+        XCTAssertEqual(CompanionListRow(request).title, L10n.Companion.aPairedDevice)
+        XCTAssertFalse(L10n.Companion.asksToFollow(request.deviceName).contains("Pilot's iPhone"))
     }
 
     // MARK: - What each may do
@@ -561,9 +561,7 @@ final class CompanionPeerAuthorizationTests: XCTestCase {
         let number = try connect(master.manager, id: nil)
         let request = try XCTUnwrap(master.manager.pendingAuthorization)
         XCTAssertFalse(request.canRemember, "the prompt offers no Always")
-        XCTAssertNotEqual(L10n.Companion.allowControlMessage(nil, canRemember: false),
-                          L10n.Companion.allowControlMessage(nil, canRemember: true),
-                          "and says the answer is for this connection")
+        XCTAssertEqual(CompanionListRow(request).choices, [.look, .notThisFlight])
         for answer: CompanionAnswer in [.own, .work(keep: false)] {
             master.manager.answer(request.key, answer)
             XCTAssertEqual(master.manager.followers.map(\.access), [.waiting])

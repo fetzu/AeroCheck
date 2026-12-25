@@ -5,6 +5,33 @@ import DeviceDiscoveryUI
 #endif
 import WiFiAware
 
+/// Puts the pairing screen up, from Settings and from Menu › Companion Mode on the ground.
+///
+/// A full-screen modal per Apple's DevicePicker hosting rule, and so the pairing UI lives in its own
+/// presentation that a re-render of the page can't tear down / restart mid-discovery. (v4.1 pairing fix)
+/// It closes once pairing succeeds, returning to the page instead of leaving the user stranded on the system
+/// "paired" sheet. (v4.1) Succeeds = a system pairing record that was not there when it opened, so pairing
+/// again a device already listed closes it too. (6.1.0)
+struct CompanionPairingCover: ViewModifier {
+    @Binding var isPresented: Bool
+    @ObservedObject var manager: CompanionConnectivityManager
+    /// The system pairing records when the pairing screen opened (`CompanionPairingCompletion`).
+    @State private var baseline: Set<UInt64> = []
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isPresented) { _, shown in
+                if shown { baseline = manager.pairedDeviceIDs }
+            }
+            .onChange(of: manager.pairedDeviceIDs) { _, ids in
+                guard isPresented, CompanionPairingCompletion.isComplete(baseline: baseline, current: ids) else { return }
+                manager.logPairing("Pairing: a new pairing record, closing the pairing screen")
+                isPresented = false
+            }
+            .fullScreenCover(isPresented: $isPresented) { CompanionPairingView(role: manager.deviceRole) }
+    }
+}
+
 /// Device pairing sheet for companion mode using Wi-Fi Aware.
 ///
 /// Both roles present a TAPPABLE button (the system pairing screen on the iPad, DevicePicker on the iPhone):
@@ -76,7 +103,7 @@ struct CompanionPairingView: View {
     /// over, done or cancelled, and closing ends pairing mode, which brings the link back.
     ///
     /// Pairing again two devices already paired adds no new pairing record on iOS 27, so the record rule
-    /// (`CompanionPairingCompletion`, in CompanionSettingsView) never fired. Both covers stayed up and the
+    /// (`CompanionPairingCompletion`) never fired. Both covers stayed up and the
     /// iPad kept the link paused until Companion mode was toggled there (6.1.0 device check, 2 Oct 2026).
     /// The iPhone closes only after a device was picked: a picker dismissed without a pick leaves the
     /// cover up for another try. The system screen is whatever is presented over this cover; if the

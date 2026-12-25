@@ -775,6 +775,9 @@ struct ActiveFlightState: Codable {
     /// relaunch's catch-up dismissed with the detector's cards, so the landing was never counted. Optional, so an
     /// older checkpoint still decodes (no card). (review ST11-23)
     let landedCard: LandedCard?
+    /// Who may follow this flight on another device, and who may not (`AppState.companionAllowances`). Optional, so
+    /// an older checkpoint still decodes (each device asks again). (6.12.0)
+    let companionAllowances: CompanionFlightAllowances?
     let savedAt: Date
 
     /// Builds a snapshot from a **non-optional** flight, so a nil `currentFlight` can never
@@ -800,6 +803,7 @@ struct ActiveFlightState: Codable {
         self.startedAsCircuits = appState.startedAsCircuits
         self.radioHandover = appState.radioHandover
         self.landedCard = appState.landedCard
+        self.companionAllowances = appState.companionAllowances
         self.highestCompletedPhase = appState.highestCompletedPhase
         self.currentHighlightedItem = appState.currentHighlightedItem
         self.deferredItems = appState.deferredItems
@@ -846,6 +850,7 @@ struct ActiveFlightState: Codable {
         appState.startedAsCircuits = startedAsCircuits ?? isCircuitMode
         appState.radioHandover = radioHandover
         appState.landedCard = landedCard
+        appState.companionAllowances = companionAllowances
         appState.highestCompletedPhase = highestCompletedPhase
         appState.currentHighlightedItem = currentHighlightedItem
         appState.deferredItems = deferredItems ?? [:]
@@ -987,6 +992,20 @@ class AppState {
     /// Set from the checkpoint too (`ActiveFlightState.landedCard`), so a card waiting when the app was killed comes
     /// back. (review ST11-23)
     fileprivate(set) var landedCard: LandedCard?
+
+    // MARK: - Who follows this flight (6.12.0)
+
+    /// The pilot's answers about the devices that asked to follow this flight, for its checkpoint only: the Companion
+    /// session decides by its own list, and takes this one back after a relaunch. Nil with no answer given.
+    fileprivate(set) var companionAllowances: CompanionFlightAllowances?
+
+    /// The Companion session's answers changed: on disk at once.
+    func keepCompanionAllowances(_ allowances: CompanionFlightAllowances) {
+        let kept = allowances.devices.isEmpty ? nil : allowances
+        guard isFlightActive, kept != companionAllowances else { return }
+        companionAllowances = kept
+        checkpointActiveFlight(force: true)
+    }
 
     // MARK: - FREDA in cruise (6.1, "Checks in flight" Q6)
     // The rules are `FredaSchedule`'s (Freda.swift); this is where the flight keeps and records them.
@@ -1784,6 +1803,7 @@ class AppState {
         radioHandover = nil
         radioNextIsDue = false
         landedCard = nil
+        companionAllowances = nil
         deferredItems = [:]
         deferredChecks = []
         highestCompletedPhase = .preflight
@@ -1867,6 +1887,7 @@ class AppState {
         radioHandover = nil
         radioNextIsDue = false
         landedCard = nil
+        companionAllowances = nil
         deferredItems = [:]
         deferredChecks = []
         currentPhase = .preflight
@@ -1943,6 +1964,7 @@ class AppState {
         radioHandover = nil
         radioNextIsDue = false
         landedCard = nil
+        companionAllowances = nil
         currentFlight = nil
         flightAircraft = nil
         isFlightActive = false

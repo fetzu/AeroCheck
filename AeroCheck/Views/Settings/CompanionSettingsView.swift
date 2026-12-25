@@ -12,8 +12,6 @@ struct CompanionSettingsView: View {
     @State private var enableCompanionMode: Bool = false
     @State private var isLoadingSettings: Bool = false
     @State private var showPairingSheet: Bool = false
-    /// The system pairing records when the pairing screen opened (`CompanionPairingCompletion`).
-    @State private var pairingBaseline: Set<UInt64> = []
 
     private let tint: Color = .aviationGold
 
@@ -52,25 +50,11 @@ struct CompanionSettingsView: View {
             if on { companionConnectivityManager.autoConnectIfReady() }
             else { companionConnectivityManager.disconnect() }
         }
-        // Auto-close the pairing modal once pairing succeeds, returning to this screen instead of leaving
-        // the user stranded on the system "paired" sheet. (v4.1) Succeeds = a system pairing record that
-        // was not there when it opened, so pairing again a device already listed closes it too. (6.1.0)
-        .onChange(of: companionConnectivityManager.pairedDeviceIDs) { _, ids in
-            guard showPairingSheet,
-                  CompanionPairingCompletion.isComplete(baseline: pairingBaseline, current: ids) else { return }
-            companionConnectivityManager.logPairing("Pairing: a new pairing record, closing the pairing screen")
-            showPairingSheet = false
-        }
-        // Full-screen modal per Apple's DevicePicker hosting rule, and so the pairing UI lives in its own
-        // presentation that a settings re-render can't tear down / restart mid-discovery. (v4.1 pairing fix)
-        .fullScreenCover(isPresented: $showPairingSheet) {
-            CompanionPairingView(role: deviceRole)
-        }
-        // SEC-C40: a paired peer asked to drive checklist/waypoint state. Being paired is not
-        // authorisation — on a shared cockpit iPad the pairing may belong to a previous user —
-        // so the person holding the master confirms it: for this flight, or always for a phone
-        // of their own. (6.1.0)
-        .modifier(CompanionCommandAuthorizationAlert(manager: companionConnectivityManager))
+        .modifier(CompanionPairingCover(isPresented: $showPairingSheet, manager: companionConnectivityManager))
+        // SEC-C40: a paired device asks to follow. Being paired is not enough — on a shared cockpit iPad
+        // the pairing may belong to a previous user — so the person holding this one lets it in: for this
+        // flight, or always when it is their own. (6.1.0; 6.12.0)
+        .modifier(CompanionAskPresenter(manager: companionConnectivityManager))
     }
 
     // MARK: - Enable Section
@@ -113,16 +97,13 @@ struct CompanionSettingsView: View {
 
             SettingsButtonRow(icon: "plus.circle", title: L10n.Companion.pairNewDevice,
                               tint: tint, showsChevron: false,
-                              action: {
-                                  pairingBaseline = companionConnectivityManager.pairedDeviceIDs
-                                  showPairingSheet = true
-                              })
+                              action: { showPairingSheet = true })
                 .disabled(!companionConnectivityManager.isWiFiAwareSupported)
         }
     }
 
-    /// A paired device, with Forget, or Allow Again once forgotten (S9-09); and, for a phone the iPad
-    /// always allows, Ask Each Flight. (6.1.0)
+    /// A paired device, with Forget, or Allow Again once forgotten (S9-09); for the pilot's own, Ask Each
+    /// Flight (6.1.0); and for one whose question was closed, Answer (6.12.0).
     ///
     /// Single line: `name` and `pairingName` are usually identical, so showing both is redundant.
     /// Prefer whichever is present. (v4.1) Wi-Fi Aware has no API to undo a system pairing, so
@@ -132,13 +113,27 @@ struct CompanionSettingsView: View {
         let name = device.displayName ?? L10n.Companion.unknownDevice
         let forgotten = companionConnectivityManager.isForgotten(device)
         let alwaysAllowed = !forgotten && companionConnectivityManager.isAlwaysAllowed(device)
+        let follower = forgotten ? nil : companionConnectivityManager.follower(device).map(CompanionListRow.init)
         return HStack(spacing: 10) {
             SettingsRowLabel(icon: forgotten ? "nosign" : "checkmark.circle.fill",
                              title: name,
                              subtitle: forgotten ? L10n.Companion.deviceForgotten
-                                : alwaysAllowed ? L10n.Companion.deviceAlwaysAllowed : nil,
+                                : alwaysAllowed ? L10n.Companion.ownStatus : follower?.status,
                              tint: forgotten ? .secondaryText : .aviationGreen,
                              titleColor: forgotten ? .secondaryText : .primaryText)
+            if let follower, follower.access == .waiting {
+                Button {
+                    companionConnectivityManager.askAgain(about: follower.key)
+                } label: {
+                    Text(L10n.Companion.answer)
+                        .font(.aero(.subheadline).weight(.semibold))
+                        .foregroundColor(tint)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.Companion.answerAccessibility(name))
+            }
             if alwaysAllowed {
                 Button {
                     companionConnectivityManager.stopAlwaysAllowing(device)
@@ -347,48 +342,5 @@ struct CompanionSettingsView: View {
     private func saveSettings() {
         appState.settings.enableCompanionMode = enableCompanionMode
         appState.saveSettings()
-    }
-}
-
-/// Confirmation prompt shown on the master before a paired peer may control the flight. (SEC-C40)
-///
-/// Extracted as a `ViewModifier` to keep it off an already-long body chain (the same type-checker
-/// budget problem the waypoint editor hit).
-/// Presents the peer-command authorisation prompt. Mounted in TWO places on purpose — see the call
-/// site in `ContentView` for why. Internal (not private) so the root can mount it too.
-///
-/// The connection itself asks: a device sees nothing of the flight before the answer. (6.12.0) The answer is
-/// bound to the device that asked. Allow holds for this flight, reconnections included, and Always Allow
-/// makes it the pilot's own until they forget it or choose Ask Each Flight; one Wi-Fi Aware did not identify
-/// may look, for this connection only. Don't Allow holds for the flight. (S9-08, S9-28; 6.1.0)
-struct CompanionCommandAuthorizationAlert: ViewModifier {
-    @ObservedObject var manager: CompanionConnectivityManager
-
-    private var isPresented: Binding<Bool> {
-        Binding(
-            get: { manager.pendingAuthorization != nil },
-            set: { presented in
-                if !presented, let request = manager.pendingAuthorization {
-                    manager.authorizationPromptDismissed(request)
-                }
-            }
-        )
-    }
-
-    func body(content: Content) -> some View {
-        content.alert(L10n.Companion.allowControlTitle, isPresented: isPresented,
-                      presenting: manager.pendingAuthorization) { request in
-            if request.canBeGuest {
-                Button(request.canRemember ? L10n.Companion.allowControlForFlight : L10n.Companion.allowControl) {
-                    manager.answer(request.key, request.canRemember ? .work(keep: false) : .look(keep: false))
-                }
-            }
-            if request.canRemember {
-                Button(L10n.Companion.alwaysAllowControl) { manager.answer(request.key, .own) }
-            }
-            Button(L10n.Companion.denyControl, role: .cancel) { manager.answer(request.key, .notThisFlight) }
-        } message: { request in
-            Text(L10n.Companion.allowControlMessage(request.deviceName, canRemember: request.canRemember))
-        }
     }
 }

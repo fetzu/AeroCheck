@@ -4420,24 +4420,60 @@ enum L10n {
 
     // MARK: - Companion Mode
     enum Companion {
-        // Companion command authorisation (SEC-C40)
-        static let allowControlTitle = String(localized: "companion.allowControlTitle")
-        /// For a peer Wi-Fi Aware did not identify: this connection only.
-        static let allowControl = String(localized: "companion.allowControl")
-        static let allowControlForFlight = String(localized: "companion.allowControlForFlight")
-        static let alwaysAllowControl = String(localized: "companion.alwaysAllowControl")
-        static let denyControl = String(localized: "companion.denyControl")
-        /// `device` nil when Wi-Fi Aware did not name the peer: the prompt then says "a paired device"
-        /// rather than guess one from the paired list (S9-28). `canRemember` false for a peer it did not
-        /// identify, which is asked about this connection only. (6.1.0)
-        static func allowControlMessage(_ device: String?, canRemember: Bool) -> String {
-            guard canRemember else { return String(localized: "companion.allowControlMessageUnnamed") }
-            guard let device else { return String(localized: "companion.allowControlMessageUnnamedDevice") }
-            return String(format: String(localized: "companion.allowControlMessage"), device)
+        // A device asks to follow (SEC-C40; 6.12.0)
+        /// `device` nil when Wi-Fi Aware did not name it: the sheet then says "a paired device" rather than guess
+        /// one from the paired list. (S9-28)
+        static func asksToFollow(_ device: String?) -> String {
+            guard let device else { return String(localized: "companion.asksToFollowUnnamed") }
+            return String(format: String(localized: "companion.asksToFollow"), device)
+        }
+        static let askNote = String(localized: "companion.askNote")
+        /// For a device Wi-Fi Aware did not identify: this connection only.
+        static let askNoteUnrecognised = String(localized: "companion.askNoteUnrecognised")
+        static let olderCannotBeGuest = String(localized: "companion.olderCannotBeGuest")
+        static let letItLook = String(localized: "companion.letItLook")
+        static let lookAndWork = String(localized: "companion.lookAndWork")
+        static let myOwnDevice = String(localized: "companion.myOwnDevice")
+        static let ownDeviceHint = String(localized: "companion.ownDeviceHint")
+        static let notThisFlight = String(localized: "companion.notThisFlight")
+        static let mayKeep = String(localized: "companion.mayKeep")
+        static let mayKeepHint = String(localized: "companion.mayKeepHint")
+
+        // Who follows: Menu › Companion Mode (6.12.0)
+        static let whoFollows = String(localized: "companion.whoFollows")
+        static let aPairedDevice = String(localized: "companion.aPairedDevice")
+        static let ownStatus = String(localized: "companion.ownStatus")
+        static let guestLooks = String(localized: "companion.guestLooks")
+        static let guestWorks = String(localized: "companion.guestWorks")
+        static let mayKeepShort = String(localized: "companion.mayKeepShort")
+        static let notConnectedNow = String(localized: "companion.notConnectedNow")
+        static let notFollowing = String(localized: "companion.notFollowing")
+        static let asks = String(localized: "companion.asks")
+        static let asksOlder = String(localized: "companion.asksOlder")
+        static let asksUnrecognised = String(localized: "companion.asksUnrecognised")
+        static let looks = String(localized: "companion.looks")
+        static let worksWithYou = String(localized: "companion.worksWithYou")
+        static let end = String(localized: "companion.end")
+        static func endAccessibility(_ device: String) -> String {
+            String(format: String(localized: "companion.endAccessibility"), device)
+        }
+        /// "2 of 3": those that follow, of the most that can.
+        static func followingCount(_ count: Int, of most: Int) -> String {
+            String(format: String(localized: "companion.followingCount"), count, most)
+        }
+        static let nobodyFollows = String(localized: "companion.nobodyFollows")
+        static let whatAFollowerSees = String(localized: "companion.whatAFollowerSees")
+        static let pairingDropsFollowers = String(localized: "companion.pairingDropsFollowers")
+        /// The mark on Menu and the one in the header, spoken.
+        static func askingSpoken(_ count: Int) -> String { String(localized: "companion.askingSpoken \(count)") }
+        static func followingSpoken(_ count: Int) -> String { String(localized: "companion.followingSpoken \(count)") }
+        /// Settings: the question the pilot closed.
+        static let answer = String(localized: "companion.answer")
+        static func answerAccessibility(_ device: String) -> String {
+            String(format: String(localized: "companion.answerAccessibility"), device)
         }
 
-        // Always Allow (6.1.0)
-        static let deviceAlwaysAllowed = String(localized: "companion.deviceAlwaysAllowed")
+        // The pilot's own devices (6.1.0)
         static let askEachFlight = String(localized: "companion.askEachFlight")
         static func askEachFlightAccessibility(_ device: String) -> String {
             String(format: String(localized: "companion.askEachFlightAccessibility"), device)

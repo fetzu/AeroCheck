@@ -891,12 +891,13 @@ struct FlightView: View {
         companionConnectivityManager.effectiveGPSSource == .peer
     }
 
-    /// The cockpit GPS label: "GPS", or "GPS · iPhone" when position is sourced from the paired
-    /// companion. (Both verbatim — aviation abbreviation + brand — so no localization.) (shared-GPS)
+    /// The cockpit GPS label: "GPS", or "GPS · iPhone" ("GPS · iPad") when position is sourced from another
+    /// device of the pilot's. (All verbatim — aviation abbreviation + brand — so no localization.) (shared-GPS)
     /// "GPS · SIM" while the developer option holds a simulated position. (S9-25)
     private var gpsSourceLabel: String {
         if locationManager.isSimulatingPosition { return "GPS · SIM" }
-        return isBorrowingCompanionGPS ? "GPS · iPhone" : "GPS"
+        guard isBorrowingCompanionGPS else { return "GPS" }
+        return companionConnectivityManager.borrowedFromAnIPad ? "GPS · iPad" : "GPS · iPhone"
     }
 
 }
@@ -1365,15 +1366,8 @@ extension FlightView {
         }
     }
 
-    @ViewBuilder
     private var cockpitCompanionIndicator: some View {
-        if companionConnectivityManager.connectionState == .connected {
-            HStack(spacing: 4) {
-                Image(systemName: "iphone").font(.aero(size: 16))
-                StatusIndicator(.active, size: 8)
-            }
-            .foregroundColor(theme.onTarget)
-        }
+        CompanionFollowingMark(followers: companionConnectivityManager.followers)
     }
 
     private var cockpitFlightTime: some View {
@@ -1446,6 +1440,10 @@ extension FlightView {
             .frame(minHeight: minHeight ?? CockpitType.size(kneeboard: 52, phone: 46))
             .background(RoundedRectangle(cornerRadius: 12).fill(theme.action.opacity(0.12)))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.action.opacity(0.45), lineWidth: 1))
+            // A device asks to follow: over the corner, so nothing moves for it. (6.12.0)
+            .overlay(alignment: .topTrailing) {
+                CompanionAskingMark(count: companionConnectivityManager.askingCount).offset(x: 8, y: -8)
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1453,6 +1451,8 @@ extension FlightView {
         .coachTarget(.menu)
         .accessibilityIdentifier("cockpit.menu")
         .accessibilityLabel(L10n.Cockpit.menu)
+        .accessibilityValue(companionConnectivityManager.askingCount == 0
+                            ? "" : L10n.Companion.askingSpoken(companionConnectivityManager.askingCount))
     }
 
     // MARK: Page bar
@@ -2316,6 +2316,8 @@ struct FlightInfoSheet: View {
                         toggleRow(L10n.Settings.sunlightBoost, optionBinding(\.sunlightBoost))
                     }
 
+                    companionCard
+
                     // The most useful settings without leaving the flight.
                     settingsCard(title: L10n.Cockpit.options) {
                         allLimitsRow
@@ -2328,27 +2330,6 @@ struct FlightInfoSheet: View {
                         .coachTarget(.memoryItemsToggle)
                         rowDivider
                         toggleRow(L10n.Settings.alwaysUseUTC, optionBinding(\.alwaysUseUTC))
-                        // Companion mode only makes sense once a device is paired (pairing happens in
-                        // the main Settings, not mid-flight). Show the toggle when paired; otherwise a
-                        // hint pointing to Settings. (companion — HUD gating) Never in a dry run: its
-                        // Companion is off (D8), and the toggle is the real app's. (6.4.0)
-                        if isDryRun {
-                            EmptyView()
-                        } else if companion.hasPairedDevices, companion.deviceRole == .master {
-                            rowDivider
-                            // Toggle the second screen on/off without leaving the flight. Mirrors the main
-                            // settings toggle: enabling auto-connects to a paired device, disabling tears
-                            // down. Not on a device that follows another: it doesn't during its own flight.
-                            toggleRow(L10n.Companion.enableCompanionMode, Binding(
-                                get: { appState.settings.enableCompanionMode },
-                                set: { on in
-                                    appState.settings.enableCompanionMode = on
-                                    appState.saveSettings()
-                                    if on { CompanionConnectivityManager.shared.autoConnectIfReady() }
-                                    else { CompanionConnectivityManager.shared.disconnect() }
-                                }
-                            ))
-                        }
                     }
 
                     settingsCard(title: L10n.GPS.status) {
@@ -2513,6 +2494,55 @@ struct FlightInfoSheet: View {
                 .accessibilityIdentifier("menu.allLimits")
             rowDivider
         }
+    }
+
+    /// Companion Mode, on or off, and who follows. Once a device is paired; before that on the ground only, where
+    /// one can be paired from the list. Never in a dry run, whose Companion is off (D8), nor on a device that
+    /// follows another: it doesn't during its own flight. (6.4.0; its own card, 6.12.0)
+    @ViewBuilder private var companionCard: some View {
+        let onTheGround = CompanionAskRule.asksAtOnce(isFlightActive: appState.isFlightActive, phase: appState.currentPhase)
+        if !isDryRun, companion.deviceRole == .master,
+           companion.hasPairedDevices || (companion.isWiFiAwareSupported && onTheGround) {
+            settingsCard(title: L10n.Companion.companionMode) {
+                // Mirrors the main settings toggle: enabling auto-connects to a paired device, disabling
+                // tears down.
+                toggleRow(L10n.Companion.enableCompanionMode, Binding(
+                    get: { appState.settings.enableCompanionMode },
+                    set: { on in
+                        appState.settings.enableCompanionMode = on
+                        appState.saveSettings()
+                        if on { companion.autoConnectIfReady() } else { companion.disconnect() }
+                    }
+                ))
+                rowDivider
+                NavigationLink {
+                    CompanionFollowersPage(manager: companion)
+                } label: {
+                    followersRow
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("menu.followers")
+            }
+        }
+    }
+
+    /// Who follows: "2 of 3", and the mark when a device asks.
+    private var followersRow: some View {
+        HStack(spacing: 10) {
+            Text(L10n.Companion.whoFollows).font(.aero(size: CockpitType.label)).foregroundColor(theme.textPrimary)
+            Spacer()
+            Text(L10n.Companion.followingCount(companion.followingCount, of: companion.mostFollowers))
+                .font(.aero(size: CockpitType.label))
+                .foregroundColor(theme.textSecondary)
+            CompanionAskingMark(count: companion.askingCount)
+            Image(systemName: "chevron.right")
+                .font(.aero(size: CockpitType.label, weight: .semibold))
+                .foregroundColor(theme.action)
+        }
+        .frame(minHeight: CockpitTarget.row)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(companion.askingCount == 0 ? "" : L10n.Companion.askingSpoken(companion.askingCount))
     }
 
     private var circuitsRow: some View {

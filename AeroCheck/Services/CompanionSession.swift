@@ -184,6 +184,46 @@ enum CompanionAskRule {
     }
 }
 
+/// The pilot's answer about one device, as the flight's checkpoint keeps it: a relaunch in flight would
+/// otherwise put every guest back to waiting, and let a device kept out ask again. No name in it: the paired
+/// devices have it. The pilot's own devices aren't here, they are kept with this device's settings.
+struct CompanionFlightAllowance: Codable, Equatable {
+    enum Access: String, Codable { case look, work, refused }
+
+    /// `WAPairedDevice.ID`, as text: JSON numbers above `Int64.max` don't survive every reader.
+    let device: String
+    let access: Access
+    let keep: Bool
+
+    init(device: UInt64, access: Access, keep: Bool = false) {
+        self.device = String(device)
+        self.access = access
+        self.keep = keep
+    }
+}
+
+/// The list as the checkpoint has it. An entry this build can't read is left out, so that device asks again:
+/// it must never cost the flight its checkpoint.
+struct CompanionFlightAllowances: Codable, Equatable {
+    private struct Lossy: Decodable {
+        let value: CompanionFlightAllowance?
+        init(from decoder: Decoder) throws { value = try? CompanionFlightAllowance(from: decoder) }
+    }
+
+    var devices: [CompanionFlightAllowance]
+
+    init(_ devices: [CompanionFlightAllowance]) { self.devices = devices }
+
+    init(from decoder: Decoder) throws {
+        devices = ((try? decoder.singleValueContainer().decode([Lossy].self)) ?? []).compactMap(\.value)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(devices)
+    }
+}
+
 /// The guests let in for this flight, and the devices kept out of it. Given with no flight in progress, an
 /// answer holds for the next flight started, and ends with that one.
 struct CompanionFlightRoster: Equatable {
@@ -191,6 +231,9 @@ struct CompanionFlightRoster: Equatable {
         var works: Bool
         /// May keep the flight's logbook line.
         var keep: Bool
+        /// Let in while it wasn't connected (after End, or from the checkpoint): it sees the flight once its
+        /// hello says a version that can be a guest.
+        var awaitsHello = false
 
         var access: CompanionLinkStatus.Access { works ? .work : .look }
     }
@@ -199,6 +242,32 @@ struct CompanionFlightRoster: Equatable {
     private(set) var refused: Set<UInt64> = []
     /// The flight the answers belong to; nil while none was in progress since they were given.
     private(set) var flightID: UUID?
+
+    init() {}
+
+    /// From the checkpoint of `flightID`.
+    init(_ allowances: CompanionFlightAllowances, flightID: UUID) {
+        self.flightID = flightID
+        for allowance in allowances.devices {
+            guard let id = UInt64(allowance.device) else { continue }
+            switch allowance.access {
+            case .look, .work:
+                guests[id] = Guest(works: allowance.access == .work, keep: allowance.keep, awaitsHello: true)
+            case .refused:
+                refused.insert(id)
+            }
+        }
+    }
+
+    /// For the checkpoint, in a fixed order.
+    var allowances: CompanionFlightAllowances {
+        CompanionFlightAllowances(
+            guests.sorted { $0.key < $1.key }.map {
+                CompanionFlightAllowance(device: $0.key, access: $0.value.works ? .work : .look, keep: $0.value.keep)
+            } + refused.sorted().map { CompanionFlightAllowance(device: $0, access: .refused) })
+    }
+
+    func knows(_ deviceID: UInt64) -> Bool { guests[deviceID] != nil || refused.contains(deviceID) }
 
     /// Keep in step with the flight in progress (nil: none). True when the answers ended.
     @discardableResult
@@ -223,6 +292,11 @@ struct CompanionFlightRoster: Equatable {
     mutating func refuse(_ deviceID: UInt64) {
         guests[deviceID] = nil
         refused.insert(deviceID)
+    }
+
+    /// Its hello came, and it can be a guest.
+    mutating func heardHello(from deviceID: UInt64) {
+        if guests[deviceID]?.awaitsHello == true { guests[deviceID]?.awaitsHello = false }
     }
 
     /// Back to no answer at all: the device became the pilot's own, or was forgotten.
@@ -303,6 +377,8 @@ protocol CompanionLeaderHost: AnyObject {
     func companionFixArrived()
     /// The list of followers changed, or one of them did.
     func followersChanged()
+    /// The answers given for this flight changed, or ended.
+    func answersChanged(_ roster: CompanionFlightRoster)
     /// A follower's connection ended; `remaining` are still connected.
     func followerEnded(_ follower: CompanionFollower, reason: CompanionFollowerEnd, remaining: Int)
 }
@@ -343,7 +419,9 @@ final class CompanionLeaderSession {
     /// This build's version, as followers are told.
     let app: String?
     let ceiling: Int
-    private(set) var roster: CompanionFlightRoster
+    private(set) var roster: CompanionFlightRoster {
+        didSet { if roster != oldValue { host?.answersChanged(roster) } }
+    }
     /// Frames dropped since the session started: of a type or a command that peer may not send.
     private(set) var droppedFrames = 0
     /// In the order they connected.
@@ -355,6 +433,11 @@ final class CompanionLeaderSession {
         self.app = app
         self.ceiling = min(max(1, ceiling), Self.mostFollowers)
         self.roster = roster
+    }
+
+    /// The answers of a flight restored from its checkpoint, before any device connects.
+    func restore(_ allowances: CompanionFlightAllowances, flightID: UUID) {
+        roster = CompanionFlightRoster(allowances, flightID: flightID)
     }
 
     var followers: [CompanionFollower] { peers.map(\.follower) }
@@ -392,8 +475,9 @@ final class CompanionLeaderSession {
             peers.remove(at: old).transport.close()
         }
         let access = standingAccess(of: deviceID)
+        let isLetIn = access.follows || deviceID.map { roster.guests[$0] != nil } == true
         if isFull {
-            guard access.follows, let waiting = longestWaiting else {
+            guard isLetIn, let waiting = longestWaiting else {
                 turnAway(transport, .full, now: now)
                 return false
             }
@@ -416,7 +500,8 @@ final class CompanionLeaderSession {
     private func standingAccess(of deviceID: UInt64?) -> CompanionLinkStatus.Access {
         guard let deviceID else { return .waiting }
         if host?.isOwnDevice(deviceID) == true { return .own }
-        return roster.guests[deviceID]?.access ?? .waiting
+        guard let guest = roster.guests[deviceID], !guest.awaitsHello else { return .waiting }
+        return guest.access
     }
 
     /// Say why, say goodbye (an older build stops retrying on that alone), and close.
@@ -486,12 +571,13 @@ final class CompanionLeaderSession {
         }
     }
 
-    /// The pilot's answer to a device that asks, or a change of mind about one that follows. False when the
-    /// device has gone, or can't be given that.
+    /// The pilot's answer to a device that asks, or a change of mind about one that follows, or that was
+    /// answered and isn't connected now. False when the device has gone, or can't be given that.
     @discardableResult
     func answer(_ key: CompanionFollowerKey, _ answer: CompanionAnswer, now: Date = Date()) -> Bool {
         followFlight(now: now)
-        guard let index = index(of: key), Self.isPossible(answer, for: peers[index].follower) else { return false }
+        guard let index = index(of: key) else { return answerAway(key, answer) }
+        guard Self.isPossible(answer, for: peers[index].follower) else { return false }
         let deviceID = peers[index].follower.identity?.deviceID
         switch answer {
         case .look(let keep), .work(let keep):
@@ -512,6 +598,25 @@ final class CompanionLeaderSession {
             if let deviceID { roster.refuse(deviceID) }
             end(at: index, reason: .refused, telling: .refused, now: now)
             return true
+        }
+        host?.followersChanged()
+        return true
+    }
+
+    /// A change of mind about a device that isn't connected: a guest that dropped, or one kept out ("Let it look"
+    /// after End). It counts when the device comes back. A device never answered has nothing to change: the
+    /// question went with its connection. (S9-28)
+    private func answerAway(_ key: CompanionFollowerKey, _ answer: CompanionAnswer) -> Bool {
+        guard case .device(let id) = key, roster.knows(id) else { return false }
+        switch answer {
+        case .look(let keep):
+            roster.admit(id, as: CompanionFlightRoster.Guest(works: false, keep: keep, awaitsHello: true))
+        case .work(let keep):
+            roster.admit(id, as: CompanionFlightRoster.Guest(works: true, keep: keep, awaitsHello: true))
+        case .notThisFlight:
+            roster.refuse(id)
+        case .own:
+            return false
         }
         host?.followersChanged()
         return true
@@ -605,6 +710,12 @@ final class CompanionLeaderSession {
         peers[index].follower.version = (hello.proto ?? 0) >= CompanionProtocol.current ? .current : .older
         peers[index].follower.app = hello.app
         peers[index].follower.device = hello.device
+        if peers[index].follower.isAsking, peers[index].follower.version == .current,
+           let id = peers[index].follower.identity?.deviceID, let guest = roster.guests[id] {
+            roster.heardHello(from: id)
+            peers[index].follower.keep = guest.keep
+            setAccess(guest.access, at: index, now: now)
+        }
         versionChanged(at: index, from: before, now: now)
     }
 
@@ -724,12 +835,13 @@ final class CompanionLeaderSession {
 
     // MARK: A borrowed position
 
-    /// The freshest position one of the pilot's own devices sent, and when it arrived on this clock. A
-    /// guest's is never taken: a borrowed position goes into the recorded track.
-    var freshestFix: (fix: CompanionPeerGPS, receivedAt: Date)? {
-        peers.compactMap { peer in peer.fix.flatMap { fix in peer.fixReceivedAt.map { (fix, $0) } } }
-            .max { $0.1 < $1.1 }
-            .map { (fix: $0.0, receivedAt: $0.1) }
+    /// The freshest position one of the pilot's own devices sent, when it arrived on this clock, and what that
+    /// device is ("phone", "pad"). A guest's is never taken: a borrowed position goes into the recorded track.
+    var freshestFix: (fix: CompanionPeerGPS, receivedAt: Date, device: String?)? {
+        peers.compactMap { peer in
+            peer.fix.flatMap { fix in peer.fixReceivedAt.map { (fix: fix, receivedAt: $0, device: peer.follower.device) } }
+        }
+        .max { $0.receivedAt < $1.receivedAt }
     }
 }
 

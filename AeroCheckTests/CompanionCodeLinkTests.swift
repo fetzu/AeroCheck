@@ -311,6 +311,26 @@ final class CompanionCodeLinkTests: XCTestCase {
         XCTAssertNotEqual(side.manager.joinedCode?.id, id, "another flight's code, another number")
     }
 
+    /// "End" on the pilot's side, then the code shown again: the page says that whoever scans it sees the flight.
+    func testSentAwayAndScanningAgainIsANewGuest() throws {
+        let side = makeSide(), manager = side.manager, code = CompanionCode.fresh()
+        manager.join(code)
+        let id = manager.joinedCode?.id, generation = manager.connectionGeneration
+        XCTAssertTrue(manager.adoptViewerConnection(identity: CompanionPeerIdentity(deviceID: 3, name: "Pilot's iPad"),
+                                                    generation: generation, send: { _ in }))
+        let no = try JSONEncoder().encode(CompanionFlightData.withheld(.refused, app: nil, at: Date()))
+        manager.handleReceivedMessage(CompanionMessage(type: .flightData, payload: no), generation: generation)
+        XCTAssertEqual(manager.turnedAway?.access, .refused)
+        manager.askToFollowAgain()
+        XCTAssertEqual(manager.joinedCode?.id, id, "asking again is the same device, still refused")
+        manager.join(code)
+        XCTAssertNotEqual(manager.joinedCode?.id, id)
+        XCTAssertNil(manager.turnedAway)
+        let fresh = manager.joinedCode?.id
+        manager.join(code)
+        XCTAssertEqual(manager.joinedCode?.id, fresh, "scanned twice, one guest")
+    }
+
     func testAFlightOfThisDevicesOwnIsNeverCovered() {
         let side = makeSide()
         side.appState.startFlight()

@@ -1330,7 +1330,9 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     @discardableResult
     func join(_ code: CompanionCode, now: Date = Date()) -> Bool {
         guard appState?.isFlightActive != true else { return false }
-        let again = joinedCode?.code == code ? joinedCode : nil
+        // Sent away, the same number would be refused again: whoever scans once more is a new guest, let in only while
+        // the pilot shows the code. "Ask again" keeps the number, and the pilot's no.
+        let again = joinedCode?.code == code && turnedAway == nil ? joinedCode : nil
         forgetFlightCode()
         endSession()
         keep(joinedCode: again ?? CompanionJoinedCode(code: code, id: CompanionCodeGreeting.freshID(), joinedAt: now))

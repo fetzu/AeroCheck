@@ -24,6 +24,52 @@
         }
       }
     },
+    "companion.aircraftFromThisGPS": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flugzeug laut GPS dieses Geräts"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aircraft from this device’s GPS"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avion selon le GPS de cet appareil"
+          }
+        }
+      }
+    },
+    "companion.aircraftLastKnown": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flugzeug, wo es vor %lld s war"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aircraft where it was %lld s ago"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avion là où il était il y a %lld s"
+          }
+        }
+      }
+    },
     "companion.answer": {
       "extractionState": "manual",
       "localizations": {
@@ -378,6 +424,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Terminer pour ce vol : %@"
+          }
+        }
+      }
+    },
+    "companion.figuresFromThisGPS": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werte vom GPS dieses Geräts"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "figures from this device’s GPS"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "valeurs du GPS de cet appareil"
           }
         }
       }
@@ -966,6 +1035,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ utilise un AéroCheck plus ancien. Mettez-le à jour pour accueillir des invités."
+          }
+        }
+      }
+    },
+    "companion.ownChart": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihre eigene Karte und Ebenen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own chart and layers"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre carte et vos couches"
           }
         }
       }

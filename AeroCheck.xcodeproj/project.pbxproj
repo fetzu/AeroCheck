@@ -178,6 +178,7 @@
 		C612A0010000000000000004 /* CompanionSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0010000000000000003 /* CompanionSessionTests.swift */; };
 		C612A0020000000000000004 /* CompanionSeveralFollowersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */; };
 		C612A0030000000000000002 /* CompanionRolesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0030000000000000001 /* CompanionRolesTests.swift */; };
+		C612A0060000000000000005 /* FollowedFlightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0060000000000000006 /* FollowedFlightTests.swift */; };
 		C612A0050000000000000007 /* CompanionFollowerScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0050000000000000008 /* CompanionFollowerScreensTests.swift */; };
 		C612A0050000000000000005 /* CompanionLostLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0050000000000000006 /* CompanionLostLinkTests.swift */; };
 		C612A0040000000000000005 /* CompanionFollowersListTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0040000000000000006 /* CompanionFollowersListTests.swift */; };
@@ -282,6 +283,7 @@
 		A1000001211111110000922 /* DivertSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000922 /* DivertSheet.swift */; };
 		A1000001211111110000CD1 /* CompanionDivertPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000CD1 /* CompanionDivertPicker.swift */; };
 		C0F7A6000000000000000011 /* CompanionNavScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F7A6000000000000000001 /* CompanionNavScreen.swift */; };
+		C612A0060000000000000001 /* CompanionMapPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0060000000000000002 /* CompanionMapPage.swift */; };
 		C612A0050000000000000003 /* CompanionLinkViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0050000000000000004 /* CompanionLinkViews.swift */; };
 		C612A0050000000000000001 /* CompanionBand.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0050000000000000002 /* CompanionBand.swift */; };
 		A1000001211111110000CD2 /* CompanionDivert.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000CD2 /* CompanionDivert.swift */; };
@@ -502,6 +504,7 @@
 		NM0000012111111100000001 /* Notam.swift in Sources */ = {isa = PBXBuildFile; fileRef = NM0000011111111100000001 /* Notam.swift */; };
 		EC22E3A0DBAD43EA911E2321 /* CompanionConnectivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A08F72FE734613BD614D58 /* CompanionConnectivityManager.swift */; };
 		C612A0010000000000000002 /* CompanionSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0010000000000000001 /* CompanionSession.swift */; };
+		C612A0060000000000000003 /* FollowedFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0060000000000000004 /* FollowedFlight.swift */; };
 		C612A0020000000000000002 /* CompanionOutbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0020000000000000001 /* CompanionOutbox.swift */; };
 		62889D5E704D465089384ECD /* CompanionConnectivityData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58FBA25D932544A8A504A2CD /* CompanionConnectivityData.swift */; };
 		0F1AFE06661D409A94896CE5 /* CompanionConnectivityData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58FBA25D932544A8A504A2CD /* CompanionConnectivityData.swift */; };
@@ -735,6 +738,7 @@
 		C612A0010000000000000003 /* CompanionSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionSessionTests.swift; sourceTree = "<group>"; };
 		C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionSeveralFollowersTests.swift; sourceTree = "<group>"; };
 		C612A0030000000000000001 /* CompanionRolesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionRolesTests.swift; sourceTree = "<group>"; };
+		C612A0060000000000000006 /* FollowedFlightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowedFlightTests.swift; sourceTree = "<group>"; };
 		C612A0050000000000000008 /* CompanionFollowerScreensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionFollowerScreensTests.swift; sourceTree = "<group>"; };
 		C612A0050000000000000006 /* CompanionLostLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionLostLinkTests.swift; sourceTree = "<group>"; };
 		C612A0040000000000000006 /* CompanionFollowersListTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionFollowersListTests.swift; sourceTree = "<group>"; };
@@ -843,6 +847,7 @@
 		A1000001111111110000922 /* DivertSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DivertSheet.swift; sourceTree = "<group>"; };
 		A1000001111111110000CD1 /* CompanionDivertPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionDivertPicker.swift; sourceTree = "<group>"; };
 		C0F7A6000000000000000001 /* CompanionNavScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionNavScreen.swift; sourceTree = "<group>"; };
+		C612A0060000000000000002 /* CompanionMapPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionMapPage.swift; sourceTree = "<group>"; };
 		C612A0050000000000000004 /* CompanionLinkViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionLinkViews.swift; sourceTree = "<group>"; };
 		C612A0050000000000000002 /* CompanionBand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionBand.swift; sourceTree = "<group>"; };
 		A1000001111111110000CD2 /* CompanionDivert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionDivert.swift; sourceTree = "<group>"; };
@@ -1058,6 +1063,7 @@
 		NM0000011111111100000001 /* Notam.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notam.swift; sourceTree = "<group>"; };
 		92A08F72FE734613BD614D58 /* CompanionConnectivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionConnectivityManager.swift; sourceTree = "<group>"; };
 		C612A0010000000000000001 /* CompanionSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionSession.swift; sourceTree = "<group>"; };
+		C612A0060000000000000004 /* FollowedFlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowedFlight.swift; sourceTree = "<group>"; };
 		C612A0020000000000000001 /* CompanionOutbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionOutbox.swift; sourceTree = "<group>"; };
 		58FBA25D932544A8A504A2CD /* CompanionConnectivityData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionConnectivityData.swift; sourceTree = "<group>"; };
 		D3A1E39F906E4080982C26BB /* CompanionFlightView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionFlightView.swift; sourceTree = "<group>"; };
@@ -1266,6 +1272,7 @@
 				C612A0010000000000000003 /* CompanionSessionTests.swift */,
 				C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */,
 				C612A0030000000000000001 /* CompanionRolesTests.swift */,
+				C612A0060000000000000006 /* FollowedFlightTests.swift */,
 				C612A0050000000000000008 /* CompanionFollowerScreensTests.swift */,
 				C612A0050000000000000006 /* CompanionLostLinkTests.swift */,
 				C612A0040000000000000006 /* CompanionFollowersListTests.swift */,
@@ -1433,6 +1440,7 @@
 				A1000001111111110000922 /* DivertSheet.swift */,
 				A1000001111111110000CD1 /* CompanionDivertPicker.swift */,
 				C0F7A6000000000000000001 /* CompanionNavScreen.swift */,
+				C612A0060000000000000002 /* CompanionMapPage.swift */,
 				C612A0050000000000000004 /* CompanionLinkViews.swift */,
 				C612A0050000000000000002 /* CompanionBand.swift */,
 				A1000001111111110000924 /* DeferredItemsViews.swift */,
@@ -1649,6 +1657,7 @@
 				A3000001111111110000001 /* WatchConnectivityManager.swift */,
 				92A08F72FE734613BD614D58 /* CompanionConnectivityManager.swift */,
 				C612A0010000000000000001 /* CompanionSession.swift */,
+				C612A0060000000000000004 /* FollowedFlight.swift */,
 				C612A0020000000000000001 /* CompanionOutbox.swift */,
 				B3000001111111110000001 /* SubscriptionManager.swift */,
 				B3000001111111110000002 /* AircraftDataService.swift */,
@@ -2127,6 +2136,7 @@
 				C612A0010000000000000004 /* CompanionSessionTests.swift in Sources */,
 				C612A0020000000000000004 /* CompanionSeveralFollowersTests.swift in Sources */,
 				C612A0030000000000000002 /* CompanionRolesTests.swift in Sources */,
+				C612A0060000000000000005 /* FollowedFlightTests.swift in Sources */,
 				C612A0050000000000000007 /* CompanionFollowerScreensTests.swift in Sources */,
 				C612A0050000000000000005 /* CompanionLostLinkTests.swift in Sources */,
 				C612A0040000000000000005 /* CompanionFollowersListTests.swift in Sources */,
@@ -2241,6 +2251,7 @@
 				A1000001211111110000922 /* DivertSheet.swift in Sources */,
 				A1000001211111110000CD1 /* CompanionDivertPicker.swift in Sources */,
 				C0F7A6000000000000000011 /* CompanionNavScreen.swift in Sources */,
+				C612A0060000000000000001 /* CompanionMapPage.swift in Sources */,
 				C612A0050000000000000003 /* CompanionLinkViews.swift in Sources */,
 				C612A0050000000000000001 /* CompanionBand.swift in Sources */,
 				A1000001211111110000924 /* DeferredItemsViews.swift in Sources */,
@@ -2323,6 +2334,7 @@
 				A1000001211111110000909 /* SigmetViews.swift in Sources */,
 				EC22E3A0DBAD43EA911E2321 /* CompanionConnectivityManager.swift in Sources */,
 				C612A0010000000000000002 /* CompanionSession.swift in Sources */,
+				C612A0060000000000000003 /* FollowedFlight.swift in Sources */,
 				C612A0020000000000000002 /* CompanionOutbox.swift in Sources */,
 				62889D5E704D465089384ECD /* CompanionConnectivityData.swift in Sources */,
 				3C226443148C497A84702219 /* CompanionFlightView.swift in Sources */,

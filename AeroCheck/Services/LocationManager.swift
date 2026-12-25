@@ -557,6 +557,16 @@ class LocationManager: NSObject, ObservableObject {
 
     /// Start location updates without recording (for navigation view)
     /// This enables GPS for real-time position display without storing track points
+    /// A start waits for the pilot's answer to the permission.
+    var isWaitingForPermission: Bool { pendingLocationUpdatesStart }
+
+    /// As `startLocationUpdates`, only where the pilot allowed it already: a follower whose link is lost never asks
+    /// in flight. (t8, 6.12.0)
+    func startLocationUpdatesIfAllowed() {
+        guard authorizationStatus == .authorizedWhenInUse || authorizationStatus == .authorizedAlways else { return }
+        startLocationUpdates()
+    }
+
     func startLocationUpdates() {
         guard !isDryRun else { return }
         guard authorizationStatus == .authorizedWhenInUse ||

@@ -232,6 +232,10 @@ final class PilotMapMarkers {
         // Riding the centre, the glide brings it to the fix with the map.
         if !ridesCentre { place(at: location.coordinate) }
         if !aircraftShown { mapView.addAnnotation(aircraft); aircraftShown = true }
+        if aircraft.isOld != map.aircraftIsOld {
+            aircraft.isOld = map.aircraftIsOld
+            (mapView.view(for: aircraft) as? PilotMarkerView)?.show(aircraft.image, shadow: !aircraft.isOld)
+        }
         turnAircraft(on: mapView)
     }
 
@@ -449,7 +453,7 @@ final class PilotMapMarkers {
     func view(for aircraft: PilotAircraftMarker, on mapView: MLNMapView) -> MLNAnnotationView {
         let view = PilotMarkerView(reuseIdentifier: nil)
         view.annotation = aircraft
-        view.show(AeroMapView.ownshipImage, shadow: true)
+        view.show(aircraft.image, shadow: !aircraft.isOld)
         view.layer.shadowRadius = 3
         view.layer.zPosition = 1000
         view.isEnabled = false
@@ -787,6 +791,9 @@ final class PilotTrackVectorView: UIView {
 final class PilotAircraftMarker: NSObject, MLNAnnotation {
     @objc dynamic var coordinate = CLLocationCoordinate2D()
     var heading: Double = 0
+    /// Drawn where it was last known (`AeroMapView.aircraftIsOld`).
+    var isOld = false
+    var image: UIImage? { isOld ? AeroMapView.oldOwnshipImage : AeroMapView.ownshipImage }
 }
 
 /// A marker's view: its image on the coordinate (or off it by `offset`), or a circuit's altitude pill turned along its

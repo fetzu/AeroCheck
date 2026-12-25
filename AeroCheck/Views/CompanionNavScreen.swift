@@ -150,14 +150,15 @@ extension FlightPlanWaypoint {
 
 extension StripReading {
     /// The iPad follower's strip, from the stream: the Cockpit's own, with no target speed and no vertical speed,
-    /// which aren't sent. Nil with no data. (6.12.0)
-    init?(companion data: CompanionFlightData?) {
+    /// which aren't sent. Nil with no data. `isBlank`: nothing is heard and this device has no fix, "---" in every
+    /// cell; the red flag stays for the flight's own GPS lost, which is another thing to say. (6.12.0)
+    init?(companion data: CompanionFlightData?, isBlank: Bool = false) {
         guard let data else { return nil }
-        let gps: GPSSignalStatus = data.latitude == nil ? .lost
+        let gps: GPSSignalStatus = isBlank ? .good : data.latitude == nil ? .lost
             : data.gpsSignalStatus == "good" ? .good : data.gpsSignalStatus == "degraded" ? .degraded : .lost
         self.init(speedKnots: (data.speedMPS ?? 0) * CompanionNav.knotsPerMetrePerSecond, targetSpeed: nil,
                   gpsSignalStatus: gps, altitudeFeet: data.altitudeFeet ?? 0, headingDegrees: data.courseDegrees,
-                  verticalSpeedFPM: nil, altitudeKnown: data.altitudeFeet != nil)
+                  verticalSpeedFPM: nil, altitudeKnown: data.altitudeFeet != nil, speedKnown: !isBlank)
     }
 }
 
@@ -253,6 +254,8 @@ struct CompanionReadBand: View {
     let onShowNav: () -> Void
     /// A tap on NEXT, while the iPad takes it (`radioSwitch`): the switch, sent there. Nil: NAV. (6.4.3)
     var onNextTap: (() -> Void)? = nil
+    /// The frequencies dimmed: old, under figures that go on from this device's GPS. (6.12.0)
+    var frequenciesOpacity: Double = 1
 
     @Environment(\.cockpitTheme) private var theme
 
@@ -264,6 +267,7 @@ struct CompanionReadBand: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.panelStroke, lineWidth: 1))
             CompanionNowLineView(line: CompanionNowLine.make(flightData: flightData, plan: nav.plan), onTap: onShowNav,
                                  onNextTap: onNextTap)
+                .opacity(frequenciesOpacity)
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 2)

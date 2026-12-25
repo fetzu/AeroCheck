@@ -57,6 +57,9 @@ struct MapFeatures: OptionSet, Hashable, Sendable {
     static let cockpit: MapFeatures = navigation.subtracting(.airspaceLabels).union(.airspaceTags)
     /// The dry run: the Cockpit's map without the pilot's notes, which a dry run neither shows nor writes (n7 B).
     static let dryRun: MapFeatures = cockpit.subtracting([.noteCallout, .notamAreas])
+    /// A follower's MAP: the Cockpit's without what is the pilot's to do from it (a time over, a diversion), nor a
+    /// track, which isn't sent. (6.12.0)
+    static let follower: MapFeatures = cockpit.subtracting([.track, .recordATO, .divertCallout])
     /// EVERY AIRSPACE turned on, on either: the boundary labels instead of the tags (a10 A).
     func showingAllLimits() -> MapFeatures { subtracting(.airspaceTags).union(.airspaceLabels) }
     /// The route builder: the markers, the airspace the route crosses with its limits, the procedures, the route being

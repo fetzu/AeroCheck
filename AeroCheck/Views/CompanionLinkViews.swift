@@ -29,6 +29,8 @@ struct CompanionLinkBar: View {
     let receivedAt: Date?
     /// The other device, once the connection itself is down and this one looks for it again.
     let lookingFor: String?
+    /// The figures go on from this device's GPS: said here, on every page, before what is looked for.
+    var isOnOwnGPS = false
     /// "Go Standalone", with the connection down: the way out while the other device is gone.
     var onStandalone: (() -> Void)? = nil
 
@@ -70,6 +72,7 @@ struct CompanionLinkBar: View {
 
     private func text(at now: Date) -> String {
         let age = L10n.Companion.noData(seconds: CompanionLinkAge.seconds(since: receivedAt, now: now))
+        if isOnOwnGPS { return "\(age) · \(L10n.Companion.figuresFromThisGPS)" }
         return lookingFor.map { "\(age) · \(L10n.Companion.lookingFor($0))" } ?? age
     }
 }

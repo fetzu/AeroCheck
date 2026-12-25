@@ -129,7 +129,7 @@ struct CompanionAskControls: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if choices.contains(.look) { keepRow }
+            if choices.contains(.look) { CompanionKeepTick(isOn: $mayKeep) }
             ForEach(Array(stride(from: 0, to: choices.count, by: 2)), id: \.self) { first in
                 HStack(spacing: 10) {
                     ForEach(choices[first..<min(first + 2, choices.count)], id: \.self) { choice in
@@ -165,11 +165,17 @@ struct CompanionAskControls: View {
                 .accessibilityIdentifier("companion.notThisFlight")
         }
     }
+}
 
-    private var keepRow: some View {
-        Button { mayKeep.toggle() } label: {
+/// "May keep the flight", with what that is.
+struct CompanionKeepTick: View {
+    @Binding var isOn: Bool
+    @Environment(\.cockpitTheme) private var theme
+
+    var body: some View {
+        Button { isOn.toggle() } label: {
             HStack(spacing: 12) {
-                Image(systemName: mayKeep ? "checkmark.square.fill" : "square")
+                Image(systemName: isOn ? "checkmark.square.fill" : "square")
                     .font(.aero(size: CockpitType.row))
                     .foregroundColor(theme.action)
                 VStack(alignment: .leading, spacing: 2) {
@@ -187,8 +193,34 @@ struct CompanionAskControls: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(mayKeep ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("companion.mayKeep")
+    }
+}
+
+/// The short way in for a passenger: one tap brings Apple's screen up, and pairing is the pilot's yes for this flight. On the
+/// ground only, as any pairing: it takes the service for itself, so the link of those who follow drops. (6.12.0)
+struct CompanionLetPassengerFollow: View {
+    @ObservedObject var manager: CompanionConnectivityManager
+    @State private var mayKeep = false
+    @State private var isPairing = false
+    @Environment(\.cockpitTheme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            CompanionChoiceButton(title: L10n.Companion.letPassengerFollow) {
+                manager.invitePassenger(mayKeep: mayKeep)
+                isPairing = true
+            }
+            .disabled(manager.followingCount >= manager.mostFollowers)
+            .accessibilityIdentifier("companion.letPassengerFollow")
+            CompanionKeepTick(isOn: $mayKeep)
+            Text(L10n.Companion.letPassengerFollowHint)
+                .font(.aero(size: CockpitType.label))
+                .foregroundColor(theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .modifier(CompanionPairingCover(isPresented: $isPairing, manager: manager, isForAPassenger: true))
     }
 }
 
@@ -222,6 +254,8 @@ struct CompanionFollowersPage: View {
                 // Pairing takes the service for itself, so the link of those who follow drops: on the ground only.
                 if manager.isWiFiAwareSupported,
                    CompanionAskRule.asksAtOnce(isFlightActive: appState.isFlightActive, phase: appState.currentPhase) {
+                    CompanionLetPassengerFollow(manager: manager)
+                    PassengerAppCode(isInCockpit: true)
                     CompanionChoiceButton(title: L10n.Companion.pairNewDevice) { isPairing = true }
                         .accessibilityIdentifier("companion.pair")
                     note(L10n.Companion.pairingDropsFollowers)

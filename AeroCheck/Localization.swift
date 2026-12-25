@@ -4657,6 +4657,9 @@ enum L10n {
         static let waitingForPairing = String(localized: "companion.waitingForPairing")
         static let pairWithTheLeader = String(localized: "companion.pairWithTheLeader")
         static let pairAFollower = String(localized: "companion.pairAFollower")
+        static let letPassengerFollow = String(localized: "companion.letPassengerFollow")
+        static let letPassengerFollowHint = String(localized: "companion.letPassengerFollowHint")
+        static let pairingPassengerDescription = String(localized: "companion.pairingPassengerDescription")
         static let scanForDevices = String(localized: "companion.scanForDevices")
         static let makeDiscoverable = String(localized: "companion.makeDiscoverable")
         // The pairing screen's steps, per side: the one that runs the flight taps Make discoverable FIRST and

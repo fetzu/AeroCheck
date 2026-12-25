@@ -4433,13 +4433,27 @@ enum L10n {
         static let goOn = String(localized: "door.goOn")
         static let join = String(localized: "door.join")
         static let askThePilot = String(localized: "door.askThePilot")
-        static let findDevice = String(localized: "door.findDevice")
+        static let scan = String(localized: "door.scan")
+        static let scanAgain = String(localized: "door.scanAgain")
+        static let pairInstead = String(localized: "door.pairInstead")
+        static let stopLooking = String(localized: "door.stopLooking")
         static let looking = String(localized: "door.looking")
         static let lookingHint = String(localized: "door.lookingHint")
-        static let lookAgain = String(localized: "door.lookAgain")
-        static let anotherPilot = String(localized: "door.anotherPilot")
-        static let codeTitle = String(localized: "door.codeTitle")
-        static let codeText = String(localized: "door.codeText")
+    }
+
+    /// The pilot's code and the passenger's scanner. (6.12.0)
+    enum PassengerCode {
+        static let scanThis = String(localized: "passengerCode.scanThis")
+        static let whatItGives = String(localized: "passengerCode.whatItGives")
+        static let noAppYet = String(localized: "passengerCode.noAppYet")
+        static let pairInstead = String(localized: "passengerCode.pairInstead")
+        static let localNetwork = String(localized: "passengerCode.localNetwork")
+        static let openSettings = String(localized: "passengerCode.openSettings")
+        static let pointAtTheCode = String(localized: "passengerCode.pointAtTheCode")
+        static let anotherCode = String(localized: "passengerCode.anotherCode")
+        static let noCamera = String(localized: "passengerCode.noCamera")
+        static let ownFlight = String(localized: "passengerCode.ownFlight")
+        static let scanFooter = String(localized: "passengerCode.scanFooter")
     }
 
     // MARK: - A passenger's screen (6.12.0)

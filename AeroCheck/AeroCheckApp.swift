@@ -59,6 +59,8 @@ struct AeroCheckApp: App {
     /// The single data-freshness "brain": aggregates per-source DataSets → ambient Home-dot health. (v4.1.0 Data Freshness)
     @StateObject private var dataStatusManager: DataStatusManager
     @State private var showUpdateReminder = false
+    /// A code was scanned while a flight ran here: said, not swallowed.
+    @State private var ownFlightKeepsScreen = false
     @State private var isInitialized = false
     @Environment(\.scenePhase) private var scenePhase
 
@@ -196,6 +198,9 @@ struct AeroCheckApp: App {
                 .environmentObject(dataStatusManager)
                 .onOpenURL { url in
                     handleDeepLink(url)
+                }
+                .alert(L10n.PassengerCode.ownFlight, isPresented: $ownFlightKeepsScreen) {
+                    Button(L10n.Button.close, role: .cancel) {}
                 }
                 .modifier(PlanningCalibrationFollower(flightPlanManager: flightPlanManager,
                                                       store: EETCalibrationStore.shared))
@@ -493,7 +498,19 @@ struct AeroCheckApp: App {
         #endif
     }
 
+    /// A pilot's code, from the Camera (a universal link) or the website's page. On a new install it says who flies: a
+    /// passenger, whose notice then comes first. (6.12.0)
+    private func follow(_ code: CompanionCode) {
+        guard !appState.isFlightActive, !DryRunCenter.shared.isRunning else {
+            ownFlightKeepsScreen = true
+            return
+        }
+        if appState.firstScreen(showsCompanion: false) == .whoFlies { appState.setDeviceUse(.passenger) }
+        companionConnectivityManager.join(code)
+    }
+
     private func handleDeepLink(_ url: URL) {
+        if let code = CompanionCode(url: url) { return follow(code) }
         guard url.scheme == "aerocheck" else { return }
 
         switch url.host {

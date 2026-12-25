@@ -16,7 +16,7 @@ enum FirstScreen: Equatable {
     case safetyNotice
     case onboarding
     case passengerNotice
-    /// A passenger's home.
+    /// A passenger's home; a pilot's too, while their device looks for a friend's flight.
     case joinFlight
     /// Another device's flight.
     case companion
@@ -24,7 +24,7 @@ enum FirstScreen: Equatable {
     case app
 
     static func make(use: DeviceUse?, needsSafetyNotice: Bool, isNew: Bool, hasSeenOnboarding: Bool, hasSeenPassengerNotice: Bool,
-                     showsCompanion: Bool, isFlightActive: Bool) -> FirstScreen {
+                     showsCompanion: Bool, isFlightActive: Bool, isJoining: Bool = false) -> FirstScreen {
         // A passenger's device never runs a flight; were one there, it is a pilot's and gets a pilot's screens.
         if use == .passenger, !isFlightActive {
             guard hasSeenPassengerNotice else { return .passengerNotice }
@@ -32,6 +32,8 @@ enum FirstScreen: Equatable {
         }
         if needsSafetyNotice { return use == nil && isNew ? .whoFlies : .safetyNotice }
         if !hasSeenOnboarding { return .onboarding }
+        // A pilot who scanned a friend's code: the search is on screen, or the scan seems to do nothing.
+        if isJoining, !showsCompanion, !isFlightActive { return .joinFlight }
         return showsCompanion ? .companion : .app
     }
 }

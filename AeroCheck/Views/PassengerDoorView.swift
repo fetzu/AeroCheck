@@ -82,62 +82,60 @@ struct PassengerNoticeView: View {
 
 // MARK: - A passenger's home
 
-/// Pair with the pilot's device the first time; from then on, look for it. (p4 A)
+/// Scan the pilot's code; then, or with a pilot's device paired before, look for it. (p4 A) A pilot who scanned a friend's
+/// code sees it too, while it looks. (6.12.0)
 struct JoinFlightView: View {
     @ObservedObject var manager: CompanionConnectivityManager
     @Environment(AppState.self) private var appState
-    @State private var isPairing = false
+    @State private var isScanning = false
 
-    private enum Stage { case unavailable, pair, look, looking }
+    private enum Stage { case scan, looking, denied }
 
     private var stage: Stage {
-        if !manager.isWiFiAwareSupported { return .unavailable }
-        if manager.pairedDevices.isEmpty { return .pair }
-        return appState.settings.enableCompanionMode ? .looking : .look
+        if manager.joinedCode != nil { return manager.localNetworkDenied ? .denied : .looking }
+        return manager.hasPairedDevices && appState.settings.enableCompanionMode ? .looking : .scan
     }
 
     var body: some View {
         DoorPage {
-            DoorIcon(name: stage == .unavailable ? "wifi.exclamationmark" : "airplane.departure")
             switch stage {
-            case .unavailable:
-                DoorTitle(title: L10n.Companion.wifiAwareUnavailable, text: L10n.Companion.wifiAwareRequirement)
-            case .pair:
+            case .scan:
+                DoorIcon(name: "qrcode.viewfinder")
                 DoorTitle(title: L10n.Door.join, text: L10n.Door.askThePilot)
-            case .look:
-                DoorTitle(title: L10n.Door.join, text: L10n.Door.lookAgain)
             case .looking:
+                DoorIcon(name: "airplane.departure")
                 DoorTitle(title: L10n.Door.looking, text: L10n.Door.lookingHint)
                 ProgressView().tint(.aviationGold).controlSize(.large)
+            case .denied:
+                LocalNetworkDenied()
             }
         } foot: {
             VStack(spacing: 10) {
-                switch stage {
-                case .pair:
+                DoorButton(title: stage == .scan ? L10n.Door.scan : L10n.Door.scanAgain, isQuiet: stage != .scan) { isScanning = true }
+                    .accessibilityIdentifier("door.scan")
+                if stage == .scan, manager.isWiFiAwareSupported, manager.pairedDevices.isEmpty {
                     DoorPicker(manager: manager).accessibilityIdentifier("door.pair")
-                case .look:
-                    DoorButton(title: L10n.Door.findDevice) { manager.followAsPassenger() }.accessibilityIdentifier("door.look")
-                case .looking:
-                    DoorButton(title: L10n.Door.anotherPilot, isQuiet: true) { isPairing = true }.accessibilityIdentifier("door.pairAnother")
-                case .unavailable:
-                    EmptyView()
                 }
-                IAmAPilotButton(manager: manager)
+                if appState.deviceUse == .passenger {
+                    IAmAPilotButton(manager: manager)
+                } else {
+                    DoorButton(title: L10n.Door.stopLooking, isQuiet: true) { manager.leaveCode() }
+                        .accessibilityIdentifier("door.stopLooking")
+                }
             }
         }
-        .modifier(CompanionPairingCover(isPresented: $isPairing, manager: manager))
+        .fullScreenCover(isPresented: $isScanning) { PassengerScanner { manager.join($0) } }
         .onChange(of: manager.pairedDevices.isEmpty) { _, isEmpty in
-            guard !isEmpty, !isPairing else { return }   // the first pilot: paired from this page
+            guard !isEmpty, appState.deviceUse == .passenger else { return }   // the first pilot: paired from this page
             manager.endPairing()
             manager.followAsPassenger()
         }
-        .onChange(of: isPairing) { _, shown in if !shown, !manager.pairedDevices.isEmpty { manager.followAsPassenger() } }
         .accessibilityIdentifier("door.join")
     }
 }
 
-/// Apple's picker on the page itself, for a device with no pilot yet: one tap less than through the pairing screen, which
-/// stays for another pilot. The page keeps pairing mode for as long as it is there; with nothing paired nothing of ours
+/// Apple's picker on the page itself, for a device with no pilot yet: the way in without
+/// a code. The page keeps pairing mode for as long as it is there; with nothing paired nothing of ours
 /// ran anyway.
 private struct DoorPicker: View {
     let manager: CompanionConnectivityManager

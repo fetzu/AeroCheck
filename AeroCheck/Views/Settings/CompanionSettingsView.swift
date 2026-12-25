@@ -12,6 +12,7 @@ struct CompanionSettingsView: View {
     @State private var enableCompanionMode: Bool = false
     @State private var isLoadingSettings: Bool = false
     @State private var showPairingSheet: Bool = false
+    @State private var isScanning = false
 
     private let tint: Color = .aviationGold
 
@@ -31,6 +32,7 @@ struct CompanionSettingsView: View {
             if enableCompanionMode {
                 connectionSection
             }
+            scanSection
             infoSection
             if appState.settings.developerMode {
                 diagnosticsSection
@@ -51,6 +53,7 @@ struct CompanionSettingsView: View {
             else { companionConnectivityManager.disconnect() }
         }
         .modifier(CompanionPairingCover(isPresented: $showPairingSheet, manager: companionConnectivityManager))
+        .fullScreenCover(isPresented: $isScanning) { PassengerScanner { companionConnectivityManager.join($0) } }
         // SEC-C40: a paired device asks to follow. Being paired is not enough — on a shared cockpit iPad
         // the pairing may belong to a previous user — so the person holding this one lets it in: for this
         // flight, or always when it is their own. (6.1.0; 6.12.0)
@@ -68,6 +71,17 @@ struct CompanionSettingsView: View {
         return SettingsGroup(title: nil, tint: tint, footer: footer) {
             SettingsToggleRow(icon: "ipad.and.iphone", title: L10n.Companion.enableCompanionMode,
                               tint: tint, isOn: $enableCompanionMode)
+        }
+    }
+
+    // MARK: - A friend's flight, by code (6.12.0)
+
+    /// A pilot in the passenger's seat: the Camera app does it too, once iOS knows the address is the app's.
+    private var scanSection: some View {
+        SettingsGroup(title: nil, tint: tint, footer: L10n.PassengerCode.scanFooter) {
+            SettingsButtonRow(icon: "qrcode.viewfinder", title: L10n.Door.scan, tint: tint, showsChevron: false,
+                              action: { isScanning = true })
+                .accessibilityIdentifier("companion.scan")
         }
     }
 

@@ -71,7 +71,7 @@ final class CompanionCodeLinkTests: XCTestCase {
         let here = try XCTUnwrap(pilot), there = try XCTUnwrap(passenger)
         // As large as a long checklist, and several at once: each arrives whole, in order.
         let sent = (1...5).map { CompanionMessage(type: .checklistUpdate, payload: Data(repeating: UInt8($0), count: $0 * 20_000)) }
-        Task { for message in sent { try await here.send(message) } }
+        Task { for message in sent { try? await here.send(message) } }
         for message in sent {
             let got = try await there.receive()
             XCTAssertEqual(got?.type, message.type)
@@ -196,6 +196,23 @@ final class CompanionCodeLinkTests: XCTestCase {
         XCTAssertTrue(manager.alwaysAllowedDevices.ids.isEmpty)
         manager.answer(row.key, .work(keep: false))
         XCTAssertEqual(manager.followers.map(\.access), [.work])
+    }
+
+    /// Three in all. An iPad whose Wi-Fi Aware connects one device still takes passengers by code beside it.
+    func testApplesLimitIsNotTheCodes() {
+        let session = CompanionLeaderSession(app: nil, ceiling: 1)
+        final class Line: CompanionTransport {
+            func send(_ message: CompanionMessage) {}
+            func close() {}
+        }
+        func open(_ id: UInt64, byCode: Bool) -> Bool {
+            session.open(connection: Int(id), identity: CompanionPeerIdentity(deviceID: id, name: nil, isByCode: byCode), transport: Line())
+        }
+        XCTAssertTrue(open(1, byCode: false))
+        XCTAssertFalse(open(2, byCode: false), "Wi-Fi Aware connects one here")
+        XCTAssertTrue(open(3, byCode: true))
+        XCTAssertTrue(open(4, byCode: true))
+        XCTAssertFalse(open(5, byCode: true), "three in all")
     }
 
     /// A picture of the code is worth nothing once the page is closed, and one who is in comes back at any time.

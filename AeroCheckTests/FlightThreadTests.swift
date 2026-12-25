@@ -918,6 +918,13 @@ final class FlightThreadTests: XCTestCase {
         XCTAssertFalse(manager.thread(withId: thread.id)?.hasOpenFlightPlan ?? true)
     }
 
+    /// Old data's amber banner hid the red one on Today: they share the top of the screen. (6.12.0)
+    func testNoOtherBannerComesOverAnOpenFlightPlan() {
+        XCTAssertFalse(GroundBannerRule.mayShowOverTheRest(bannersAllowed: true, flightPlanIsOpen: true))
+        XCTAssertTrue(GroundBannerRule.mayShowOverTheRest(bannersAllowed: true, flightPlanIsOpen: false), "once it is closed or put away")
+        XCTAssertFalse(GroundBannerRule.mayShowOverTheRest(bannersAllowed: false, flightPlanIsOpen: false), "in flight, none at all")
+    }
+
     // MARK: - Regeneration from the plan (v5.x)
 
     /// The defect this guards: `regenerateTasks` had NO callers, so the AUTO rows kept the values

@@ -2862,13 +2862,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat keinen Platz mehr"
+            "value": "Kein Platz mehr auf %@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ has no place left"
+            "value": "No place left on %@"
           }
         },
         "fr": {
@@ -3121,7 +3121,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A line for its logbook and a picture with the route, when the flight ends."
+            "value": "A line for their logbook and a picture with the route, when the flight ends."
           }
         },
         "fr": {
@@ -3299,7 +3299,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicht auf diesem Flug"
+            "value": "Nicht für diesen Flug"
           }
         },
         "en": {
@@ -3506,19 +3506,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Pilot teilt diesen Flug nicht mit diesem Gerät, oder hat es beendet. Es erhält nichts."
+            "value": "Der Pilot teilt diesen Flug nicht oder nicht mehr mit diesem Gerät. Es erhält nichts."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The pilot chose not to share this flight with this device, or ended it. It receives nothing."
+            "value": "The pilot doesn’t share this flight with this device, or no longer does. It receives nothing."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le pilote a choisi de ne pas partager ce vol avec cet appareil, ou y a mis fin. Il ne reçoit rien."
+            "value": "Le pilote ne partage pas ce vol avec cet appareil, ou plus. Il ne reçoit rien."
           }
         }
       }
@@ -3736,7 +3736,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitten Sie den Piloten, im Menü von AéroCheck auf «Passagier folgen lassen» zu tippen, und scannen Sie dann den Code auf dem Bildschirm."
+            "value": "Bitten Sie den Piloten, im Menü von AéroCheck auf «Passagier folgen lassen» zu tippen, und scannen Sie dann den Code auf seinem Bildschirm."
           }
         },
         "en": {
@@ -3851,19 +3851,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "AéroCheck muss dort offen sein, mit eingeschaltetem Begleitmodus."
+            "value": "Es muss in der Nähe sein, mit geöffnetem AéroCheck."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AéroCheck must be open on it, with Companion Mode on."
+            "value": "It must be close to this one, with AéroCheck open."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "AéroCheck doit y être ouvert, mode compagnon activé."
+            "value": "Il doit être à proximité, avec AéroCheck ouvert."
           }
         }
       }
@@ -4426,7 +4426,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Am schnellsten"
+            "value": "Höchstes Tempo"
           }
         },
         "en": {
@@ -4438,7 +4438,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Au plus vite"
+            "value": "Vitesse max."
           }
         }
       }
@@ -4564,7 +4564,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Am höchsten"
+            "value": "Höchster Punkt"
           }
         },
         "en": {
@@ -4576,7 +4576,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Au plus haut"
+            "value": "Altitude max."
           }
         }
       }
@@ -4771,7 +4771,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bald am Boden. Bitte einen Moment Ruhe."
+            "value": "Landung. Bitte einen Moment Ruhe."
           }
         },
         "en": {
@@ -5438,19 +5438,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch kein AéroCheck auf dem Telefon? Derselbe Code führt dorthin."
+            "value": "Noch kein AéroCheck auf dem Telefon? Derselbe Code führt zum App Store."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No AéroCheck on their phone yet? The same code leads to it."
+            "value": "No AéroCheck on their phone yet? The same code takes them to the App Store."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas encore AéroCheck sur son téléphone ? Le même code y mène."
+            "value": "Pas encore AéroCheck sur son téléphone ? Le même code mène à l’App Store."
           }
         }
       }
@@ -5634,7 +5634,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La personne qui le scanne voit ce vol et ne peut rien modifier. Une fois cette page fermée, personne d'autre ne peut entrer."
+            "value": "La personne qui le scanne voit ce vol et ne peut rien modifier. Une fois cette page fermée, plus personne ne peut rejoindre le vol."
           }
         }
       }

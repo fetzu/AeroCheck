@@ -37,6 +37,11 @@ struct ContentView: View {
                 || companionConnectivityManager.passengerClosing != nil)
     }
 
+    /// Those drawn over the red "Close your ATC flight plan" wait until it is gone: the data's nudge hid it. (6.12.0)
+    private var lesserBannersAllowed: Bool {
+        GroundBannerRule.mayShowOverTheRest(bannersAllowed: bannersAllowed, flightPlanIsOpen: threadManager.openFlightPlanNotice != nil)
+    }
+
     /// A banner may come: no flight here, none on the Companion screen, and the safety gate passed.
     private var bannersAllowed: Bool {
         !appState.isFlightActive && !showsCompanionScreen && !appState.needsDisclaimerAcceptance
@@ -166,7 +171,7 @@ struct ContentView: View {
 
                 // v5.x: a circuit session that ended with nothing following it. An offer, not a
                 // thread created behind the pilot's back — dismissing it is a complete answer.
-                if let offer = threadManager.circuitCloseOutOffer, bannersAllowed {
+                if let offer = threadManager.circuitCloseOutOffer, lesserBannersAllowed {
                     VStack {
                         CircuitCloseOutBanner(
                             routeLabel: offer.routeLabel,
@@ -182,7 +187,7 @@ struct ContentView: View {
                 }
 
                 // v4.1.0 Data Freshness: snoozable nudge when a dataset is stale (Home only, not in flight).
-                if dataStatusManager.showStaleNudge && bannersAllowed && appState.settings.hasCompletedOnboarding {
+                if dataStatusManager.showStaleNudge && lesserBannersAllowed && appState.settings.hasCompletedOnboarding {
                     VStack {
                         DataFreshnessNudgeBanner(message: L10n.DataStorage.nudgeMessage) {
                             // Off for a week, and to where it can be put right.
@@ -891,6 +896,12 @@ private extension ContentView {
                                    companionState: companionConnectivityManager.connectionState,
                                    isDryRunning: dryRuns.isRunning, isResting: appState.isResting)
     }
+}
+
+/// The banners at the top of the ground's screens share one place, the later over the earlier. An ATC flight plan left open
+/// comes first: search and rescue is alerted for it, and nothing for old data or a circuits' logbook line. (6.12.0)
+enum GroundBannerRule {
+    static func mayShowOverTheRest(bannersAllowed: Bool, flightPlanIsOpen: Bool) -> Bool { bannersAllowed && !flightPlanIsOpen }
 }
 
 /// When the screen stays on: for as long as a flight runs, and only then, a kneeboard iPad must not

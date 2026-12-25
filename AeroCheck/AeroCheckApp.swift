@@ -213,6 +213,8 @@ struct AeroCheckApp: App {
                         flightPlanManager: flightPlanManager,
                         airportDataService: airportDataService
                     )
+                    // A passenger who is back: their pilot's device is looked for at once. (6.12.0, p4 A)
+                    if appState.deviceUse == .passenger, appState.hasSeenPassengerNotice { companionConnectivityManager.followAsPassenger() }
                     // This device's OWN entitlement: the master needs it before streaming premium
                     // checklist text (S9-30), the viewer reports it in its hello, which the master
                     // takes as one way to let the text through. (SA-26)
@@ -503,7 +505,8 @@ struct AeroCheckApp: App {
             }
             // UX-06: never overwrite a running flight from a widget tap / deep link. Nor start one under a
             // dry run's Cockpit. (6.4.0)
-            guard !appState.isFlightActive, !DryRunCenter.shared.isRunning else { return }
+            // Nor before the pilot's safety notice is accepted: a passenger's device never has. (6.12.0)
+            guard !appState.isFlightActive, !DryRunCenter.shared.isRunning, !appState.needsDisclaimerAcceptance else { return }
             // UX-11: resolve and select the requested aircraft (by id or registration); refuse an
             // unknown token rather than launching the wrong or an empty aircraft.
             guard appState.selectAircraft(id: aircraft, available: aircraftDataService.availableAircraft) else {

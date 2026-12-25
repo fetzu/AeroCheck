@@ -4418,9 +4418,37 @@ enum L10n {
         static let icaoFlightPlanCopied = String(localized: "nav.icaoFlightPlanCopied")
     }
 
+    // MARK: - A passenger's way in (6.12.0)
+
+    enum Door {
+        static let welcome = String(localized: "door.welcome")
+        static let howDoYouFly = String(localized: "door.howDoYouFly")
+        static let pilot = String(localized: "door.pilot")
+        static let pilotDetail = String(localized: "door.pilotDetail")
+        static let passenger = String(localized: "door.passenger")
+        static let passengerDetail = String(localized: "door.passengerDetail")
+        static let noticeTitle = String(localized: "door.noticeTitle")
+        static let noticeWhat = String(localized: "door.noticeWhat")
+        static let noticeSafety = String(localized: "door.noticeSafety")
+        static let goOn = String(localized: "door.goOn")
+        static let join = String(localized: "door.join")
+        static let askThePilot = String(localized: "door.askThePilot")
+        static let findDevice = String(localized: "door.findDevice")
+        static let looking = String(localized: "door.looking")
+        static let lookingHint = String(localized: "door.lookingHint")
+        static let lookAgain = String(localized: "door.lookAgain")
+        static let anotherPilot = String(localized: "door.anotherPilot")
+        static let codeTitle = String(localized: "door.codeTitle")
+        static let codeText = String(localized: "door.codeText")
+    }
+
     // MARK: - A passenger's screen (6.12.0)
 
     enum Passenger {
+        static let workAlong = String(localized: "passenger.workAlong")
+        static func getTheMapOf(_ place: String, _ size: String) -> String {
+            String(format: String(localized: "passenger.getTheMapOf"), place, size)
+        }
         static let addToLogbook = String(localized: "passenger.addToLogbook")
         static let inTheLogbook = String(localized: "passenger.inTheLogbook")
         static let keepHint = String(localized: "passenger.keepHint")

@@ -16,6 +16,8 @@ struct PassengerScreen: View {
     let data: CompanionFlightData?
     let snapshot: CompanionFlightPlanSnapshot?
     let onPilotView: () -> Void
+    /// The pilot lets this guest work along, and the pilot's safety notice isn't accepted here yet.
+    var onWorkAlong: (() -> Void)? = nil
 
     @Environment(\.cockpitTheme) private var theme
     @StateObject private var around = PassengerSurroundings()
@@ -136,8 +138,8 @@ struct PassengerScreen: View {
                 progress(arrival)
             }
             figures
-            Button(action: onPilotView) {
-                Text(L10n.Passenger.pilotView)
+            Button(action: onWorkAlong ?? onPilotView) {
+                Text(onWorkAlong == nil ? L10n.Passenger.pilotView : L10n.Passenger.workAlong)
                     .font(.aero(size: CockpitType.label, weight: .semibold))
                     .foregroundColor(theme.action)
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -359,6 +361,8 @@ final class PassengerSurroundings: ObservableObject {
 struct PassengerMapOffer: View {
     let route: [CLLocationCoordinate2D]
     let here: CLLocationCoordinate2D?
+    /// Before either is known, the country this device is set to, where one map covers it: named, since it is a guess.
+    var country: String? = nil
 
     @ObservedObject private var downloads = PilotMapDownloads.shared
     @Environment(\.cockpitTheme) private var theme
@@ -366,10 +370,12 @@ struct PassengerMapOffer: View {
     @State private var offered: [PilotMapRegion] = []
 
     var body: some View {
-        Group {
+        // A stack, not a Group: an empty Group has nothing to hang the task on, and never looked.
+        VStack(spacing: 0) {
             if !offered.isEmpty { offer }
         }
         .task {
+            look()   // what the list on this device says already, before the network answers
             await downloads.refreshIndex()
             look()
         }
@@ -378,14 +384,29 @@ struct PassengerMapOffer: View {
     }
 
     private func look() {
-        let missing = Self.missing(route: route, here: here, downloads: downloads)
+        let missing = Self.missing(route: route, here: here, country: country, downloads: downloads)
         for region in missing where !offered.contains(where: { $0.id == region.id }) { offered.append(region) }
     }
 
     /// The route's regions, or the one this device is in before there is a route.
-    static func missing(route: [CLLocationCoordinate2D], here: CLLocationCoordinate2D?, downloads: PilotMapDownloads) -> [PilotMapRegion] {
-        route.count >= 2 ? downloads.missingRegions(along: route)
-            : here.flatMap(downloads.missingRegion(at:)).map { [$0] } ?? []
+    static func missing(route: [CLLocationCoordinate2D], here: CLLocationCoordinate2D?, country: String?,
+                        downloads: PilotMapDownloads) -> [PilotMapRegion] {
+        if route.count >= 2 { return downloads.missingRegions(along: route) }
+        if let here { return downloads.missingRegion(at: here).map { [$0] } ?? [] }
+        let have = Set(downloads.downloaded.map(\.id))
+        return ofCountry(country, in: downloads.regions).filter { !have.contains($0.id) }
+    }
+
+    /// The country's one map. None where it is several: which one is flown over isn't known yet.
+    static func ofCountry(_ country: String?, in regions: [PilotMapRegion]) -> [PilotMapRegion] {
+        let of = regions.filter { $0.country != nil && $0.country?.uppercased() == country?.uppercased() }
+        return of.count == 1 ? of : []
+    }
+
+    /// "for this flight" once the route or the place is known; else the country's name.
+    private func getTheMap(_ size: String) -> String {
+        guard route.count < 2, here == nil, let region = offered.first else { return L10n.Passenger.getTheMap(size) }
+        return L10n.Passenger.getTheMapOf(region.displayName, size)
     }
 
     @ViewBuilder
@@ -406,7 +427,7 @@ struct PassengerMapOffer: View {
             VStack(spacing: 3) {
                 Text(isDone ? L10n.Passenger.mapReady
                      : isRunning ? L10n.Passenger.mapComing(Int(shares.reduce(0, +) / Double(shares.count) * 100))
-                     : L10n.Passenger.getTheMap(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)))
+                     : getTheMap(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)))
                     .font(.aero(size: CockpitType.label, weight: .bold))
                 if states.contains(.failed), !isRunning {
                     Text(L10n.Passenger.mapFailed).font(.aero(size: CockpitType.label))

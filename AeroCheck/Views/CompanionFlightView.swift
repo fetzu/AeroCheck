@@ -20,6 +20,7 @@ struct CompanionFlightView: View {
     @EnvironmentObject var companionConnectivityManager: CompanionConnectivityManager
     /// This device's own GPS: what stands in for the stream's position over a lost link.
     @EnvironmentObject private var locationManager: LocationManager
+    @Environment(AppState.self) private var appState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var pageChoice: CockpitPageChoice
@@ -27,6 +28,7 @@ struct CompanionFlightView: View {
     @StateObject private var followed = FollowedFlight()
     /// A guest who looks asked for the pilot's pages. (g2 A)
     @State private var showsPilotView = false
+    @State private var showsSafetyNotice = false
     /// This screen started this device's GPS, and stops it.
     @State private var startedOwnGPS = false
 
@@ -77,7 +79,16 @@ struct CompanionFlightView: View {
 
     /// As the last flight data said it: kept while the link is down, when the manager holds no link to ask.
     private var status: CompanionFollowedLink? { flightData.map(CompanionFollowedLink.init) }
-    private var access: CompanionLinkStatus.Access { status?.access ?? .waiting }
+    private var access: CompanionLinkStatus.Access {
+        Self.shownAccess(status?.access ?? .waiting, needsSafetyNotice: appState.needsDisclaimerAcceptance)
+    }
+    /// The pilot lets a passenger's device do more than look, and the pilot's notice stands before it.
+    private var mayWorkOnceAccepted: Bool { access != (status?.access ?? .waiting) }
+
+    /// Working along is a pilot's: until the pilot's safety notice is accepted on this device, it looks.
+    static func shownAccess(_ access: CompanionLinkStatus.Access, needsSafetyNotice: Bool) -> CompanionLinkStatus.Access {
+        access.follows && needsSafetyNotice ? .look : access
+    }
     /// The pilot's own device: the phase, the route and the radio too.
     private var isOwn: Bool { access == .own }
     /// A guest who looks, on the passenger's screen.
@@ -156,7 +167,8 @@ struct CompanionFlightView: View {
                 SeparateView {
                     PassengerScreen(flight: followed, record: companionConnectivityManager.passengerRecord,
                                     data: flightData?.positioned(followed.position, ownFix: ownFix), snapshot: flightPlan,
-                                    onPilotView: { showsPilotView = true })
+                                    onPilotView: { showsPilotView = true },
+                                    onWorkAlong: mayWorkOnceAccepted ? { showsSafetyNotice = true } : nil)
                 }
             } else if isFlightActive && access.follows {
                 SeparateView { readBand(isWide: isWide) }
@@ -178,18 +190,26 @@ struct CompanionFlightView: View {
                 CompanionPlainScreen(reason: CompanionNoFlight(status: status, isConnected: isConnected),
                                      device: otherDevice)
                 if isConnected, access == .waiting || access == .look {
-                    PassengerMapOffer(route: [], here: ownFix?.coordinate).padding(16)
+                    PassengerMapOffer(route: [], here: ownFix?.coordinate, country: Locale.current.region?.identifier).padding(16)
                 }
+                if appState.deviceUse == .passenger { IAmAPilotButton(manager: companionConnectivityManager) }
             }
         }
         .modifier(sheets)
+        .fullScreenCover(isPresented: $showsSafetyNotice) {
+            DisclaimerView(mode: .gate, onBack: { showsSafetyNotice = false }) {
+                appState.acceptDisclaimer()
+                showsSafetyNotice = false
+            }
+        }
     }
 
     /// The age of what is shown, over the header. (UX11-15)
     private var linkBar: some View {
         CompanionLinkBar(receivedAt: companionConnectivityManager.lastReceivedDataAt,
                          lookingFor: isConnected ? nil : otherDevice, isOnOwnGPS: isOnOwnGPS,
-                         onStandalone: isConnected ? nil : { companionConnectivityManager.switchToStandalone() })
+                         // A passenger's device has nothing of its own to go back to: it goes on looking.
+                         onStandalone: isConnected || appState.deviceUse == .passenger ? nil : { companionConnectivityManager.switchToStandalone() })
     }
 
     // MARK: - The pages
@@ -371,7 +391,8 @@ struct CompanionFlightView: View {
         HStack(alignment: .top) {
             HStack(spacing: 7) {
                 // GUEST on a friend's device: what it may do is the pilot's to say.
-                Text(access.isGuest ? L10n.Companion.guestTag : "COMPANION")
+                // On a passenger's device before the answer too: the other word means nothing to them.
+                Text(access.isGuest || (appState.deviceUse == .passenger && access != .own) ? L10n.Companion.guestTag : "COMPANION")
                     .font(.aero(size: CockpitType.label, weight: .bold, design: .monospaced))
                     .foregroundColor(theme.actionText)
                     .padding(.horizontal, 6).padding(.vertical, 2)

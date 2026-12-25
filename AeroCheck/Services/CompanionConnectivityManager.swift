@@ -1070,6 +1070,25 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         autoConnectIfReady()
     }
 
+    /// A passenger's device follows, and nothing else: Companion mode on, this side the follower. At each launch too, so
+    /// that it looks for the pilot's device by itself. (6.12.0)
+    func followAsPassenger() {
+        guard let appState else { return }
+        appState.settings.enableCompanionMode = true
+        appState.settings.followsAnotherDevice = true
+        appState.saveSettings()
+        autoConnectIfReady()
+    }
+
+    /// "I'm a pilot" on a passenger's device: Companion mode as a new pilot finds it, off, each kind of device on its
+    /// usual side. The pairings stay.
+    func stopFollowingAsPassenger() {
+        disconnect()
+        appState?.settings.enableCompanionMode = false
+        appState?.settings.followsAnotherDevice = nil
+        appState?.saveSettings()
+    }
+
     /// Nothing else holds it back since 6.1.0: the idle saving no longer stops the iPad's listener, so
     /// there is no idle state for a "forced" call to clear.
     func autoConnectIfReady() {

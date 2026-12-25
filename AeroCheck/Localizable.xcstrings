@@ -1361,6 +1361,443 @@
         }
       }
     },
+    "door.anotherPilot": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit einem anderen Piloten fliegen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fly with another pilot"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voler avec un autre pilote"
+          }
+        }
+      }
+    },
+    "door.askThePilot": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitten Sie den Piloten, in AéroCheck Menü › Begleitmodus › Neues Gerät koppeln zu öffnen, und halten Sie beide Geräte nahe beieinander."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask the pilot to open Menu › Companion Mode › Pair New Device in AéroCheck, and keep both devices close together."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demandez au pilote d'ouvrir Menu › Mode compagnon › Appairer un nouvel appareil dans AéroCheck, et gardez les deux appareils proches."
+          }
+        }
+      }
+    },
+    "door.codeText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Code mit der Kamera scannen, dann «Ich bin Passagier» wählen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They scan this with the camera, then choose “I'm a passenger”."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il suffit de scanner ce code avec l'appareil photo, puis de choisir « Je suis passager »."
+          }
+        }
+      }
+    },
+    "door.codeTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein AéroCheck auf dem Telefon?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No AéroCheck on their phone yet?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore AéroCheck sur leur téléphone ?"
+          }
+        }
+      }
+    },
+    "door.findDevice": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerät des Piloten suchen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find the pilot's device"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher l'appareil du pilote"
+          }
+        }
+      }
+    },
+    "door.goOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer"
+          }
+        }
+      }
+    },
+    "door.howDoYouFly": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie fliegen Sie heute?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How are you flying today?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment volez-vous aujourd'hui ?"
+          }
+        }
+      }
+    },
+    "door.join": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einem Flug folgen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join a flight"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejoindre un vol"
+          }
+        }
+      }
+    },
+    "door.lookAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie haben den letzten Flug verlassen. Suchen Sie das Gerät des Piloten erneut, wenn Sie bereit sind."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You left the last flight. Look for the pilot's device again when you are ready."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez quitté le dernier vol. Vous pouvez chercher à nouveau l'appareil du pilote quand vous voulez."
+          }
+        }
+      }
+    },
+    "door.looking": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerät des Piloten wird gesucht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for the pilot's device"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche de l'appareil du pilote"
+          }
+        }
+      }
+    },
+    "door.lookingHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AéroCheck muss dort offen sein, mit eingeschaltetem Begleitmodus."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AéroCheck must be open on it, with Companion Mode on."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AéroCheck doit y être ouvert, mode compagnon activé."
+          }
+        }
+      }
+    },
+    "door.noticeSafety": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur zu Ihrer Information. Nie zum Navigieren verwenden und den Piloten nicht damit ablenken."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For your information only. Never use it to navigate, and don't distract the pilot with it."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À titre d'information seulement. Ne l'utilisez jamais pour naviguer et n'en distrayez pas le pilote."
+          }
+        }
+      }
+    },
+    "door.noticeTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guten Flug!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enjoy the flight"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bon vol !"
+          }
+        }
+      }
+    },
+    "door.noticeWhat": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie sehen, wo Sie sind, was unter Ihnen liegt und wann Sie landen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You will see where you are, what is down there and when you land."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous verrez où vous êtes, ce qu'il y a en dessous et quand vous atterrissez."
+          }
+        }
+      }
+    },
+    "door.passenger": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich bin Passagier"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'm a passenger"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je suis passager"
+          }
+        }
+      }
+    },
+    "door.passengerDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verfolgen Sie den Flug des Piloten von Ihrem Platz aus"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow the pilot's flight from your seat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivez le vol du pilote depuis votre siège"
+          }
+        }
+      }
+    },
+    "door.pilot": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich bin Pilot"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'm a pilot"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je suis pilote"
+          }
+        }
+      }
+    },
+    "door.pilotDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checklisten, Karte, Funk und Flugbuch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checklists, map, radio and logbook"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checklists, carte, radio et carnet de vol"
+          }
+        }
+      }
+    },
+    "door.welcome": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Willkommen bei AéroCheck"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to AéroCheck"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bienvenue dans AéroCheck"
+          }
+        }
+      }
+    },
     "logbook.durationLabel": {
       "extractionState": "manual",
       "localizations": {
@@ -1725,6 +2162,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Télécharger la carte de ce vol · %@"
+          }
+        }
+      }
+    },
+    "passenger.getTheMapOf": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte laden: %1$@ · %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get the map: %1$@ · %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger la carte : %1$@ · %2$@"
           }
         }
       }
@@ -2530,6 +2990,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "restantes"
+          }
+        }
+      }
+    },
+    "passenger.workAlong": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie dürfen mitarbeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pilot lets you work along"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le pilote vous laisse participer"
           }
         }
       }
@@ -59611,19 +60094,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beginnen Sie hier: Tippen Sie auf «Sichtbar machen» und lassen Sie das Fenster, das sich öffnet, auf dem Bildschirm. Tippen Sie dann auf dem anderen Gerät, bei dem «Einem anderen Gerät folgen» eingeschaltet ist, auf «Neues Gerät koppeln», dann auf «Nach Geräten suchen», wählen Sie dieses Gerät und bestätigen Sie den Code auf beiden."
+            "value": "Beginnen Sie hier: Tippen Sie auf «Sichtbar machen» und lassen Sie das Fenster, das sich öffnet, auf dem Bildschirm. Auf dem anderen Gerät tippt ein Passagier auf «Gerät des Piloten suchen», ein Pilot auf «Neues Gerät koppeln», wobei «Einem anderen Gerät folgen» eingeschaltet ist. Tippen Sie dort dann auf «Nach Geräten suchen», wählen Sie dieses Gerät und bestätigen Sie den Code auf beiden."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start here: tap \"Make discoverable\" and keep the window that opens on screen. Then, on the other device, with \"Follow Another Device\" on, tap \"Pair New Device\", then \"Scan for Devices\", choose this device and confirm the code on both."
+            "value": "Start here: tap \"Make discoverable\" and keep the window that opens on screen. On the other device, a passenger taps \"Find the pilot's device\"; a pilot taps \"Pair New Device\", with \"Follow Another Device\" on. Then tap \"Scan for Devices\" there, choose this device and confirm the code on both."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commencez ici : touchez « Rendre détectable » et gardez à l’écran la fenêtre qui s’ouvre. Ensuite, sur l’autre appareil, avec « Suivre un autre appareil » activé, touchez « Appairer un nouvel appareil », puis « Rechercher des appareils », choisissez cet appareil et confirmez le code sur les deux."
+            "value": "Commencez ici : touchez « Rendre détectable » et gardez à l’écran la fenêtre qui s’ouvre. Sur l’autre appareil, un passager touche « Chercher l’appareil du pilote » ; un pilote touche « Appairer un nouvel appareil », avec « Suivre un autre appareil » activé. Touchez-y ensuite « Rechercher des appareils », choisissez cet appareil et confirmez le code sur les deux."
           }
         }
       }

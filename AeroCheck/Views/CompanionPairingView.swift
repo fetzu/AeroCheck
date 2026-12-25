@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import CoreImage.CIFilterBuiltins
 #if canImport(DeviceDiscoveryUI)
 import DeviceDiscoveryUI
 #endif
@@ -196,6 +197,15 @@ struct CompanionPairingView: View {
     /// advertising. The user must tap it (and the matching button on the iPhone).
     @available(iOS 26.0, *)
     private var masterPairingContent: some View {
+        GeometryReader { proxy in
+            // With the code under it, taller than a small phone.
+            ScrollView { leadingSteps.frame(minHeight: proxy.size.height) }
+                .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private var leadingSteps: some View {
         VStack(spacing: 18) {
             Spacer()
 
@@ -210,6 +220,7 @@ struct CompanionPairingView: View {
                 .font(.aero(.subheadline))
                 .foregroundColor(.secondaryText)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 40)
 
             // The system pairing screen as one UIKit controller, made on the tap and presented from
@@ -227,6 +238,9 @@ struct CompanionPairingView: View {
             }
 
             pairingPausesLinkNote
+
+            PassengerAppCode()
+                .padding(.top, 8)
 
             wifiAwareFootnote
 
@@ -305,6 +319,46 @@ struct CompanionPairingView: View {
         wifiAwareUnavailableContent
     }
     #endif
+}
+
+/// For a friend without the app: a code their camera reads, to the page that leads to the App Store. The address is the
+/// website's, so that where it leads can change without a release. (p5 A, 6.12.0)
+struct PassengerAppCode: View {
+    static let url = URL(string: "https://aerocheck.app/passenger")!
+
+    var body: some View {
+        HStack(spacing: 16) {
+            if let image = Self.image {
+                Image(uiImage: image)
+                    .interpolation(.none)
+                    .resizable()
+                    .frame(width: 116, height: 116)
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L10n.Door.codeTitle).font(.aero(.subheadline).weight(.semibold)).foregroundColor(.primaryText)
+                Text(L10n.Door.codeText).font(.aero(.footnote)).foregroundColor(.secondaryText)
+                Text(verbatim: "aerocheck.app/passenger").font(.aero(.footnote)).foregroundColor(.secondaryText)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: 440)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Color.cardBackground))
+        .padding(.horizontal, 24)
+        .accessibilityElement(children: .combine)
+    }
+
+    static let image: UIImage? = {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(url.absoluteString.utf8)
+        filter.correctionLevel = "M"
+        guard let output = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)),
+              let image = CIContext().createCGImage(output, from: output.extent) else { return nil }
+        return UIImage(cgImage: image)
+    }()
 }
 
 /// What the pairing screen needs to know of the system picker it hosts. Not observed: the cover's body must

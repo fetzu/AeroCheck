@@ -62,7 +62,10 @@ enum ThreadTaskEngine {
         /// DABS and GAFOR on a route through it. (6.5.0)
         var registry: BriefingRegistry?
 
-        /// A route that touches Switzerland: the Swiss side of a customs task.
+        /// What each country asks at its border. Nil (a trip rebuilt at load): the copy the app shipped with. (6.12.0)
+        var borders: BorderRegistry?
+
+        /// A route that touches Switzerland: the rule before 6.5.0.
         var touchesSwitzerland: Bool { countries.contains("CH") }
 
         /// The route's countries whose registry entry has pages for `category`, the departure's first.
@@ -74,10 +77,12 @@ enum ThreadTaskEngine {
         /// The country the flight lands in when it is not the one it leaves: its one border block. Customs follows the
         /// landing (the author's answer, 24 Oct 2026): a country only flown over, or only within `countries`' 10 NM,
         /// has none. Nil without an arrival. (6.6.0)
-        /// Between two EU countries in Schengen there is none: no customs, no passport control.
+        /// Between two EU countries in Schengen there is none: no customs, no passport control. Nor into a country with a
+        /// red line in place of formalities (the page shows it). (6.12.0)
         var borderCountry: String? {
-            guard let arrivalCountry, !arrivalCountry.isEmpty,
-                  BorderCrossingGuide.hasFormalities(from: homeCountry, to: arrivalCountry) else { return nil }
+            guard let arrivalCountry, !arrivalCountry.isEmpty, let borders = borders ?? BorderDataService.shipped,
+                  borders.hasFormalities(from: homeCountry, to: arrivalCountry),
+                  borders.countries[borders.resolved(arrivalCountry)]?.state == nil else { return nil }
             return arrivalCountry
         }
     }

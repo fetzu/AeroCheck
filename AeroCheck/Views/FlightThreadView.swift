@@ -42,42 +42,12 @@ struct ThreadTaskPresentation {
         case .pprObtained:
             return .init(title: L10n.Thread.taskPPR(task.subject ?? ""), hint: L10n.Thread.hintPPR, icon: "phone")
         case .customsNotified:
-            // The hint carries the two facts that decide the pilot's afternoon: whether they must
-            // land at a customs field, and whether anyone has to be told first. A country nobody has
-            // curated says so rather than implying there is nothing to do.
-            let hint: String = {
-                guard let country = task.subject, let rule = BorderCrossingGuide.rule(for: country) else {
-                    return L10n.Border.notCurated
-                }
-                // Checked for Switzerland's crossings: France's "not required" is wrong for a flight from the UK,
-                // which its préavis catches. The official link stays. (6.6.0)
-                guard BorderCrossingGuide.factsApply(to: country, from: briefing?.departureCountry) else {
-                    return L10n.Border.swissCrossingsOnly
-                }
-                var parts = [L10n.Format.labelled(L10n.Border.customsAerodrome, rule.customsAerodrome.label),
-                             L10n.Format.labelled(L10n.Border.priorNotification, rule.priorNotification.label)]
-                if let lead = rule.noticeLeadTime {
-                    parts.append(L10n.Format.labelled(L10n.Border.noticeLeadTime, lead))
-                }
-                // The review date is part of the answer, not a footnote. Nothing here refreshes
-                // itself, so how recently a human read the source is what tells the pilot whether to
-                // trust these four words or go and look.
-                parts.append(L10n.Border.reviewed(rule.lastReviewed))
-                // The pack's own caveats, which were written and translated and then never shown.
-                // `unknownWarning` only when something in this rule actually IS unknown or
-                // disputed — a pilot reading "Official sources disagree" needs to be told what to
-                // do about it, and the rest of the time it is noise. (review F28)
-                if rule.hasOpenQuestion {
-                    parts.append(L10n.Border.unknownWarning)
-                }
-                parts.append(L10n.Border.advisory)
-                return parts.joined(separator: " · ")
-            }()
             // The country is shown as a NAME, not the raw ISO-3166 code the task carries as its
             // subject — "Border crossing — DE" was never localized in either language, and the app
             // already resolves this twice over. (review, localization 14)
             let country = task.subject.map { OpenAIPConfig.countryName(for: $0) } ?? ""
-            return .init(title: L10n.Thread.taskCustoms(country), hint: hint, icon: "globe.europe.africa")
+            // What it asks is the block's own body (`BorderBlockBody`), not a line of text. (6.12.0)
+            return .init(title: L10n.Thread.taskCustoms(country), hint: nil, icon: "globe.europe.africa")
         case .flightPlanClosed:
             // The rule of the country landed in. (6.5.0)
             return .init(title: L10n.Thread.taskFlightPlanClose, hint: briefing?.closeOut?.rule ?? L10n.CloseOut.ruleUnknown,
@@ -96,9 +66,6 @@ struct ThreadTaskPresentation {
     /// beats an integration that can be switched off upstream.
     /// `tariffURL` is resolved by the caller (which is on the main actor) rather than looked up
     /// here, so this stays a pure presentation helper with no service reach-through.
-    /// `touchesSwitzerland` gates the Swiss half of a customs task. It is passed in rather than
-    /// assumed: offering "Swiss side" on a Slovakia → Germany flight is the app claiming a country is
-    /// involved that is 300 km away.
     /// `chartLink` is the task's aerodrome's official chart, resolved by the caller like the tariff.
     /// (6.2.0)
     /// `briefing` holds the server's registry and the flight's countries: the briefing tasks' links are its official
@@ -108,7 +75,6 @@ struct ThreadTaskPresentation {
     static func links(for task: ThreadTask,
                       tariffURL: URL? = nil,
                       chartLink: OfficialChartLink? = nil,
-                      touchesSwitzerland: Bool = false,
                       briefing: ThreadBriefing? = nil) -> [ThreadTaskLink] {
         let chart = chartLink.map { [ThreadTaskLink(label: $0.title, url: $0.url)] } ?? []
         switch task.key {
@@ -134,19 +100,6 @@ struct ThreadTaskPresentation {
             // nobody has verified yet, which is the honest state rather than a guessed link. The
             // field's official chart next to it. (6.2.0)
             return (tariffURL.map { [ThreadTaskLink(label: L10n.Cost.openTariff, url: $0)] } ?? []) + chart
-        case .customsNotified:
-            // The authority's own page, in its own language, is the source — the app only points at
-            // it. The Swiss side applies whichever country is at the other end, but only when the
-            // flight actually touches Switzerland.
-            var links: [ThreadTaskLink] = []
-            if let country = task.subject, let rule = BorderCrossingGuide.rule(for: country) {
-                links.append(ThreadTaskLink(label: L10n.Border.openOfficial, url: rule.officialURL))
-            }
-            // Once: the block into Switzerland already links its page. (6.6.0)
-            if touchesSwitzerland, !links.contains(where: { $0.url == BorderCrossingGuide.switzerland.officialURL }) {
-                links.append(ThreadTaskLink(label: L10n.Border.swissSide, url: BorderCrossingGuide.switzerland.officialURL))
-            }
-            return links
         default:
             return []
         }
@@ -342,6 +295,7 @@ struct FlightThreadView: View {
     @ObservedObject private var officialCharts = OfficialChartService.shared
     /// The briefing registry: the briefing tasks' links when it arrives. (6.5.0)
     @ObservedObject private var briefingRegistry = BriefingRegistryService.shared
+    @ObservedObject private var borderData = BorderDataService.shared
     @ObservedObject private var notamService = NotamService.shared
     /// The reports, for the iPhone weather row's verdict ("No SIGMET"). (6.6.0)
     @ObservedObject private var weatherService = PrepareWeatherService.shared
@@ -434,6 +388,7 @@ struct FlightThreadView: View {
                             }
                             continuationCard(thread)
                             prohibitedCard(thread)
+                            SeparateView { borderLinesCard(thread) }
                             airspaceDataCard(thread)
                             SeparateView { chapters(thread) }
                             SeparateView { footer(thread) }
@@ -1193,14 +1148,45 @@ struct FlightThreadView: View {
     @ViewBuilder
     private func prohibitedCard(_ thread: FlightThread) -> some View {
         let prohibited = briefing(for: thread).prohibited
-        if !prohibited.isEmpty, thread.state == .planned || thread.state == .ready {
+        // The two ends of the flight EASA warns about, in place of their border's formalities; one the briefing names as
+        // prohibited already has its row. (6.12.0, b2 A)
+        let warned = (borderData.registry.map { BorderCrossing.states(from: thread.homeCountry, to: thread.arrivalCountry, in: $0) } ?? [])
+            .filter { state in !prohibited.contains { $0.country == state.country } }
+        if !prohibited.isEmpty || !warned.isEmpty, thread.state == .planned || thread.state == .ready {
             VStack(spacing: 0) {
                 ForEach(prohibited, id: \.country) { item in
-                    ProhibitedCountryRow(country: item.country, directive: item.directive) { openURL($0) }
+                    ProhibitedCountryRow(country: item.country, title: L10n.Thread.prohibitedTitle(OpenAIPConfig.countryName(for: item.country)),
+                                         hint: L10n.Thread.prohibitedHint, link: item.directive.displayName(), url: item.directive.url) { openURL($0) }
+                }
+                ForEach(warned, id: \.country) { item in
+                    ProhibitedCountryRow(country: item.country,
+                                         title: L10n.Format.labelled(OpenAIPConfig.countryName(for: item.country), BorderWords.state(item.entry)),
+                                         hint: BorderWords.text("state.nothing"), link: item.entry.measure?.name, url: item.entry.measure?.url) { openURL($0) }
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 14))
         }
+    }
+
+    /// A flight between two EU countries in Schengen has no border block: a country's own rule, if it kept one, and the
+    /// passport checks one has brought back, before the flight. Nothing to tick. (6.12.0, b4 A)
+    @ViewBuilder
+    private func borderLinesCard(_ thread: FlightThread) -> some View {
+        if thread.state == .planned || thread.state == .ready, thread.borderCountries.isEmpty,
+           let registry = borderData.registry, let from = thread.homeCountry, let to = thread.arrivalCountry {
+            let day = thread.scheduledDeparture ?? FlightClock.displayNow
+            let parts = BorderCrossing.linesWithin(from: from, to: to, in: registry, on: day)
+            let controls = BorderCrossing.controls(from: from, to: to, in: registry, on: day)
+            if !parts.isEmpty || !controls.isEmpty {
+                BorderLinesCard(parts: parts, controls: controls, controlsPage: registry.controlsPage) { openURL($0) }
+            }
+        }
+    }
+
+    /// The crossing of a border block, whose country is where the flight lands.
+    private func crossing(to country: String, _ thread: FlightThread) -> BorderCrossing? {
+        guard let registry = borderData.registry, let from = thread.homeCountry, !from.isEmpty else { return nil }
+        return .make(from: from, to: country, in: registry, on: thread.scheduledDeparture ?? FlightClock.displayNow)
     }
 
     /// The chapters (f1 A): before the flight in their order; after it CLOSE first, then FLY's line, then PLAN and
@@ -1562,9 +1548,7 @@ struct FlightThreadView: View {
             if let by = fileBy(for: thread) { return FlightBlockMeta(text: L10n.FlightPage.fileBy(shortTime(by)), tone: .deadline) }
             return FlightBlockMeta(text: L10n.FlightPage.fileBeforeOffBlock)
         case .border(let country):
-            // A notice time is one of the facts: only on a crossing to or from Switzerland, as the hint. (6.6.0)
-            guard BorderCrossingGuide.factsApply(to: country, from: thread.homeCountry) else { return nil }
-            return BorderCrossingGuide.rule(for: country)?.noticeLeadTime.map {
+            return crossing(to: country, thread).flatMap(BorderWords.leadTime).map {
                 FlightBlockMeta(text: L10n.FlightPage.notice($0), tone: .deadline)
             }
         case .logbook:
@@ -1616,7 +1600,6 @@ struct FlightThreadView: View {
                     }
                     ThreadTaskDetails(task: task, onOpen: { openURL($0) }, tariffURL: tariffURL(for: task),
                                       chartLink: chartLink(for: task),
-                                      touchesSwitzerland: thread.countries?.contains("CH") ?? false,
                                       briefing: briefing(for: thread),
                                       caution: task.key == .flightPlanFiled ? activationLine(for: thread) : nil,
                                       toolLabel: toolLabel(for: task, in: thread),
@@ -1624,6 +1607,15 @@ struct FlightThreadView: View {
                                       warning: fuelWarning(for: task, in: thread),
                                       massBalance: massBalanceState(for: task, in: thread),
                                       massBalanceYourFigures: massBalanceIsPilots(in: thread))
+                    if case .border(let country) = block.kind, task.state != .notApplicable, let crossing = crossing(to: country, thread) {
+                        let registry = borderData.registry
+                        SeparateView {
+                            BorderBlockBody(crossing: crossing, controls: registry.map {
+                                BorderCrossing.controls(from: thread.homeCountry ?? "", to: country, in: $0,
+                                                        on: thread.scheduledDeparture ?? FlightClock.displayNow)
+                            } ?? []) { openURL($0) }
+                        }
+                    }
                     if block.kind == .route {
                         routeTools(thread)
                         // The pilot's notes on the flight's aerodromes, never a task; not in a dry run (n7 B). (6.7.0)
@@ -2385,7 +2377,11 @@ private struct FlightInProgressNote: View {
 /// when the route does. Nothing is blocked. (q5)
 private struct ProhibitedCountryRow: View {
     let country: String
-    let directive: BriefingRegistry.Link
+    let title: String
+    let hint: String
+    /// The directive or the bulletin, and its page.
+    let link: String?
+    let url: URL?
     let onOpen: (URL) -> Void
 
     var body: some View {
@@ -2396,18 +2392,18 @@ private struct ProhibitedCountryRow: View {
                 .frame(width: 44, height: 22, alignment: .leading)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(L10n.Thread.prohibitedTitle(OpenAIPConfig.countryName(for: country)))
+                Text(title)
                     .scaledFont(size: 14, weight: .semibold, relativeTo: .subheadline)
                     .foregroundColor(.aviationRedText)   // (review UX11-31)
-                Text(L10n.Thread.prohibitedHint)
+                Text(hint)
                     .scaledFont(size: 12, relativeTo: .caption)
                     .foregroundColor(.dimText)
                     .fixedSize(horizontal: false, vertical: true)
                 // A row, as every link on the page. (6.5.0, q3)
-                ThreadLinkRow(link: ThreadTaskLink(label: directive.displayName(), url: directive.url)) {
-                    onOpen(directive.url)
+                if let link, let url {
+                    ThreadLinkRow(link: ThreadTaskLink(label: link, url: url)) { onOpen(url) }
+                        .padding(.top, 4)
                 }
-                .padding(.top, 4)
             }
             Spacer(minLength: 0)
         }
@@ -2443,8 +2439,6 @@ struct ThreadTaskDetails: View {
     var tariffURL: URL?
     /// The official chart of a PPR or fee task's aerodrome, resolved by the parent view. (6.2.0)
     var chartLink: OfficialChartLink?
-    /// Whether this flight actually touches Switzerland, which gates the Swiss customs link.
-    var touchesSwitzerland: Bool = false
     /// The registry and the flight's countries, for the briefing tasks' links and hints. (6.5.0)
     var briefing: ThreadBriefing?
     /// A line in amber under the hint: on Flight plan filed, a plan to activate after take-off. (6.5.0, q4)
@@ -2461,15 +2455,13 @@ struct ThreadTaskDetails: View {
 
     private var presentation: ThreadTaskPresentation { .make(for: task, briefing: briefing) }
     private var links: [ThreadTaskLink] {
-        ThreadTaskPresentation.links(for: task, tariffURL: tariffURL, chartLink: chartLink,
-                                     touchesSwitzerland: touchesSwitzerland, briefing: briefing)
+        ThreadTaskPresentation.links(for: task, tariffURL: tariffURL, chartLink: chartLink, briefing: briefing)
     }
 
-    /// The border's facts one a line, as the author's round 2 drew them; they were joined by dots.
     private var lines: [String] {
         if let detail = task.detail, !detail.isEmpty { return [detail] }
         guard massBalance == nil, let hint = presentation.hint else { return [] }
-        return task.key == .customsNotified ? hint.components(separatedBy: " · ") : [hint]
+        return [hint]
     }
 
     var body: some View {

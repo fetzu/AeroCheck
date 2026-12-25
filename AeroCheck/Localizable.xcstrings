@@ -70,6 +70,29 @@
         }
       }
     },
+    "companion.askAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut fragen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask again"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redemander"
+          }
+        }
+      }
+    },
     "companion.askNote": {
       "extractionState": "manual",
       "localizations": {
@@ -112,6 +135,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il ne reçoit rien avant votre réponse. AéroCheck ne peut pas reconnaître cet appareil : il peut seulement regarder, jusqu’à sa déconnexion."
+          }
+        }
+      }
+    },
+    "companion.askingAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneute Anfrage…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking again…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle demande…"
           }
         }
       }
@@ -418,6 +464,52 @@
         }
       }
     },
+    "companion.fullText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höchstens drei Geräte folgen einem Flug. Versuchen Sie es erneut, wenn eines davon weg ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At most three devices follow a flight. Try again once one of them has left."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trois appareils au plus suivent un vol. Réessayez quand l’un d’eux sera parti."
+          }
+        }
+      }
+    },
+    "companion.fullTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat keinen Platz mehr"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ has no place left"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus de place sur %@"
+          }
+        }
+      }
+    },
     "companion.guestLooks": {
       "extractionState": "manual",
       "localizations": {
@@ -437,6 +529,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Invité · regarde seulement"
+          }
+        }
+      }
+    },
+    "companion.guestTag": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GAST"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GUEST"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "INVITÉ"
           }
         }
       }
@@ -506,6 +621,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Regarder et agir"
+          }
+        }
+      }
+    },
+    "companion.lookingFor": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "suche %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "looking for %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "recherche de %@"
+          }
+        }
+      }
+    },
+    "companion.lookingOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie schauen nur zu · der Pilot führt den Flug"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking only · the pilot works the flight"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous regardez seulement · le pilote mène le vol"
           }
         }
       }
@@ -625,6 +786,29 @@
         }
       }
     },
+    "companion.noData": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seit %lld s keine Daten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No data for %lld s"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune donnée depuis %lld s"
+          }
+        }
+      }
+    },
     "companion.nobodyFollows": {
       "extractionState": "manual",
       "localizations": {
@@ -694,6 +878,29 @@
         }
       }
     },
+    "companion.notSent": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NICHT GESENDET"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOT SENT"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NON ENVOYÉ"
+          }
+        }
+      }
+    },
     "companion.notThisFlight": {
       "extractionState": "manual",
       "localizations": {
@@ -736,6 +943,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il utilise un AéroCheck plus ancien et ne peut pas suivre comme invité. Si c’est votre appareil, il peut suivre tous vos vols."
+          }
+        }
+      }
+    },
+    "companion.olderLeader": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verwendet ein älteres AéroCheck. Aktualisieren Sie es dort, um Gäste zuzulassen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ runs an older AéroCheck. Update it there for guests."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ utilise un AéroCheck plus ancien. Mettez-le à jour pour accueillir des invités."
           }
         }
       }
@@ -805,6 +1035,167 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les appareils qui suivent se déconnectent un instant pendant l’appairage."
+          }
+        }
+      }
+    },
+    "companion.pilotGoesOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pilot fährt fort"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pilot goes on"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le pilote poursuit"
+          }
+        }
+      }
+    },
+    "companion.refusedText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pilot teilt diesen Flug nicht mit diesem Gerät, oder hat es beendet. Es erhält nichts."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pilot chose not to share this flight with this device, or ended it. It receives nothing."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le pilote a choisi de ne pas partager ce vol avec cet appareil, ou y a mis fin. Il ne reçoit rien."
+          }
+        }
+      }
+    },
+    "companion.thisDevice": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dieses Gerät"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this device"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cet appareil"
+          }
+        }
+      }
+    },
+    "companion.updateText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verwendet ein neueres AéroCheck. Diese Version kann ihm nicht als Gast folgen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ runs a newer AéroCheck. This version can’t follow it as a guest."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ utilise un AéroCheck plus récent. Cette version ne peut pas le suivre comme invité."
+          }
+        }
+      }
+    },
+    "companion.updateTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktualisieren Sie AéroCheck auf diesem Gerät"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update AéroCheck on this device"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettez AéroCheck à jour sur cet appareil"
+          }
+        }
+      }
+    },
+    "companion.waitingText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pilot entscheidet dort, was dieses Gerät verfolgen darf. Im Flug kann die Antwort dauern: Sie steht im Menü. Bis dahin erhält dieses Gerät nichts."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pilot decides there what this device may follow. In flight the answer can take a while: it is in the Menu. Until then this device receives nothing."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le pilote y décide de ce que cet appareil peut suivre. En vol, la réponse peut tarder : elle est dans le Menu. D’ici là, cet appareil ne reçoit rien."
+          }
+        }
+      }
+    },
+    "companion.waitingTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warten auf den Piloten auf %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the pilot on %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente du pilote sur %@"
           }
         }
       }
@@ -56772,52 +57163,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connexion"
-          }
-        }
-      }
-    },
-    "companion.connectionLost": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verbindung verloren"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connection lost"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connexion perdue"
-          }
-        }
-      }
-    },
-    "companion.dataStale": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Daten veraltet: Werte möglicherweise eingefroren"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Data stale: values may be frozen"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Données obsolètes : les valeurs sont peut-être figées"
           }
         }
       }

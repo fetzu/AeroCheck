@@ -308,10 +308,18 @@ final class ViewStackBudgetTests: XCTestCase {
             supportsFlightCues: true)
 
         let used = StackProbe.bytesUsed {
-            render(CompanionFlightView(initialMode: .nav), services: services, size: CGSize(width: 402, height: 874),
+            render(CompanionFlightView(initialPage: .route), services: services, size: CGSize(width: 402, height: 874),
                    companion: companion)
         }
         XCTAssertLessThan(used, Self.budget, "the Companion's NAV used \(used / 1_024) KB of stack")
+        // An iPad that follows: the Cockpit's read band and the wide page. (6.12.0)
+        for page in [CockpitPage.route, .checklist] {
+            let wide = StackProbe.bytesUsed {
+                render(CompanionFlightView(initialPage: page), services: services, size: CGSize(width: 820, height: 1_180),
+                       companion: companion)
+            }
+            XCTAssertLessThan(wide, Self.budget, "the follower's \(page) on an iPad used \(wide / 1_024) KB of stack")
+        }
     }
 
     /// A flight's page in the Flight Log with its checks (6.1, the debrief): an owed climb, a landing

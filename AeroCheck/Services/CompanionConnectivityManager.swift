@@ -83,6 +83,17 @@ struct CompanionLeaderLink: Equatable {
     var status: CompanionFollowedLink?
 }
 
+/// The other device turned this one away: not this flight, or three follow already. Its own screen says which, since
+/// the link is over the moment it is said. (6.12.0)
+struct CompanionTurnedAway: Equatable {
+    let deviceID: UInt64
+    let name: String?
+    /// `refused` or `full`.
+    let access: CompanionLinkStatus.Access
+    /// "Try again" was tapped, and nothing heard yet.
+    var isAsking = false
+}
+
 /// The question put to the pilot about a device that asks to follow, bound to that device (or to its
 /// connection, when Wi-Fi Aware won't say which it is), so an answer can't reach another one. (S9-28; 6.12.0)
 struct CompanionAuthorizationRequest: Identifiable, Equatable {
@@ -363,6 +374,16 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
 
     /// Viewer: the iPad this device follows.
     @Published private(set) var leaderLink: CompanionLeaderLink?
+
+    /// Viewer: the device followed, kept while its link is down and this one looks for it: `connectedDeviceName`
+    /// goes with the connection.
+    private(set) var followedDeviceName: String?
+
+    /// Viewer: the device to follow said no, or that it is full, until the pilot closes the screen that says so.
+    @Published private(set) var turnedAway: CompanionTurnedAway?
+    /// Viewer: what was closed, by device: said again at the next try, it stays quiet. This phone looks each time
+    /// its app comes to the front, and is for the rest of the flight the friend's own.
+    private var closedTurnedAway: [UInt64: CompanionLinkStatus.Access] = [:]
 
     /// Master: the device waiting for the pilot's answer, for the prompt to show. (SEC-C40)
     @Published private(set) var pendingAuthorization: CompanionAuthorizationRequest?
@@ -1426,6 +1447,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         viewerOutbox = makeOutbox(generation: generation, send: send)
         leaderLink = CompanionLeaderLink(generation: generation, identity: identity)
         connectedDeviceName = identity.name
+        followedDeviceName = identity.name
         viewerHeardFromIPad = false
         lastReceivedAt = Date()
         startConnectionHealthTimer()
@@ -1442,8 +1464,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// Send a command to the master device. One this follower may not send stays here: the iPad would drop
     /// it. (6.12.0)
     func sendCommand(_ command: CompanionCommand) {
-        guard connectionState == .connected, hasViewerConnection,
-              leaderLink?.status?.maySend(command) == true else { return }
+        guard canSend(command) else { return }
 
         do {
             let payload = try JSONEncoder().encode(command)
@@ -1452,6 +1473,13 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         } catch {
             AppLog.companion.debugLine("Failed to encode command: \(error)")
         }
+    }
+
+    /// Viewer: whether a command would go out now: a link that is up, and heard from lately, and this follower
+    /// allowed it. The screens ask before they offer a tap, so none is swallowed. (UX11-15, 6.12.0)
+    func canSend(_ command: CompanionCommand) -> Bool {
+        connectionState == .connected && hasViewerConnection && leaderLink?.status?.maySend(command) == true
+            && !CompanionLinkAge.isLost(connected: true, receivedAt: lastReceivedDataAt, now: Date())
     }
 
     // MARK: - Common Methods
@@ -1501,6 +1529,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         connectionState = .disconnected
         connectedDeviceName = nil
         currentRole = .none
+        turnedAway = nil
+        followedDeviceName = nil
         lastReceivedData = nil
         lastFlightPlanSnapshot = nil
         lastReceivedChecklist = nil
@@ -1881,7 +1911,9 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         switch message.type {
         case .flightData:
             if let flightData = try? JSONDecoder().decode(CompanionFlightData.self, from: message.payload) {
+                let connection = connectionGeneration
                 received(flightData)
+                if connection != connectionGeneration { return false }   // turned away: this connection is over
             }
 
         case .flightPlanUpdate:
@@ -1913,6 +1945,9 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
             }
             leaderLink?.status = status
         }
+        if status.access == .refused || status.access == .full { return wasTurnedAway(status.access) }
+        if turnedAway != nil { turnedAway = nil }
+        if let id = leaderLink?.identity.deviceID { closedTurnedAway[id] = nil }
         lastReceivedData = flightData
         guard status.access.follows else {
             // Not let in, or no longer: nothing of the flight stays on this screen.
@@ -1931,6 +1966,29 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
             ensureViewerLocationActive()
             sendPeerGPSIfAvailable()
         }
+    }
+
+    /// Viewer: turned away. The other device closes after saying it; this one doesn't wait for a goodbye that may
+    /// be lost, or it would look again at once, and be told again.
+    private func wasTurnedAway(_ access: CompanionLinkStatus.Access) {
+        if let leader = leaderLink?.identity, closedTurnedAway[leader.deviceID] != access || turnedAway?.isAsking == true {
+            turnedAway = CompanionTurnedAway(deviceID: leader.deviceID, name: leader.name, access: access)
+        }
+        viewerLinkEndedByIPad()
+    }
+
+    /// "Try again" on the screen that says so.
+    func askToFollowAgain() {
+        guard turnedAway != nil else { return }
+        turnedAway?.isAsking = true
+        connectToPairedDevice()
+    }
+
+    /// Closed: back to this device's own screens, and quiet about it from now on.
+    func closeTurnedAway() {
+        guard let closed = turnedAway else { return }
+        closedTurnedAway[closed.deviceID] = closed.access
+        turnedAway = nil
     }
 
     /// Viewer: the iPad ended the link (Companion mode off or Disconnect there, its idle saving, a
@@ -2004,6 +2062,18 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
 
         case .previousChecklistPhase:
             appState?.previousPhase()
+
+        // NEXT, only out of the phase it was tapped in. (6.12.0)
+        case .nextPhase(let phaseRawValue):
+            guard let appState, appState.isFlightActive, appState.currentPhase.rawValue == phaseRawValue else { return }
+            appState.nextPhase()
+
+        // The phase list's pick: the Cockpit's own jump. The checks it passes were done only if the pilot said so;
+        // whatever else the follower says, they are deferred, so none is lost. (6.12.0)
+        case .jumpToPhase(let phaseRawValue, let openItems):
+            guard let appState, appState.isFlightActive, let target = ChecklistPhase(rawValue: phaseRawValue),
+                  target != appState.currentPhase else { return }
+            appState.goToPhase(target, skipped: openItems == CompanionJump.Answer.done.rawValue ? .alreadyDone : .deferred)
 
         case .revealHiddenItems:
             // Hold-to-reveal on the viewer reveals hidden items on BOTH devices (single source of truth
@@ -2191,7 +2261,11 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
             },
             supportsFlightCues: true,
             offersNewCircuit: appState.offersNewCircuit,
-            supportsItemBoundCheck: true
+            supportsItemBoundCheck: true,
+            phaseList: CompanionPhaseList(
+                statuses: ChecklistPhase.allCases.map { appState.getPhaseStatus($0).rawValue },
+                undone: appState.phasesToCheck.map(\.rawValue),
+                leavingUntouched: appState.checkIsUntouched(phase), asks: appState.settings.stepByStepHighlighting)
         )
     }
 

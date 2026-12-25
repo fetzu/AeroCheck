@@ -8,8 +8,7 @@ import SwiftUI
 //   read band  the strip, the next line and the NOW line, over both modes (CHECKLIST too)
 //   page       the DEST line (the phone's: one line, the field, the distance · the ETE and Δ; no route to
 //              scale, no ETA, since #352), the legs, the radio; Emergency pinned under them
-//   act band   the iPad's check slot · START LEG, then MARK <wpt> · Divert · More (the leg timer, the nav
-//              log), in the Cockpit's four frames (`ActBandLayout`)
+//   act band   the four frames under both pages, `CompanionActBand` (CompanionBand.swift, 6.12.0)
 //
 // Everything here reads the iPad's stream and sends commands: the iPad stays the source of truth. Until
 // 6.2.0 the screen was a hero card with the turn arrow, the plan, FREQ and the chronometer, RECORD ATO and
@@ -146,6 +145,28 @@ extension FlightPlanWaypoint {
                   plannedGroundSpeed: waypoint.plannedGroundSpeed, estimatedElapsedTime: waypoint.estimatedElapsedTime,
                   legEETExtra: waypoint.legEETExtra, cumulativeEET: waypoint.cumulativeEET,
                   estimatedTimeOver: waypoint.estimatedTimeOver, actualTimeOver: waypoint.actualTimeOver)
+    }
+}
+
+extension StripReading {
+    /// The iPad follower's strip, from the stream: the Cockpit's own, with no target speed and no vertical speed,
+    /// which aren't sent. Nil with no data. (6.12.0)
+    init?(companion data: CompanionFlightData?) {
+        guard let data else { return nil }
+        let gps: GPSSignalStatus = data.latitude == nil ? .lost
+            : data.gpsSignalStatus == "good" ? .good : data.gpsSignalStatus == "degraded" ? .degraded : .lost
+        self.init(speedKnots: (data.speedMPS ?? 0) * CompanionNav.knotsPerMetrePerSecond, targetSpeed: nil,
+                  gpsSignalStatus: gps, altitudeFeet: data.altitudeFeet ?? 0, headingDegrees: data.courseDegrees,
+                  verticalSpeedFPM: nil, altitudeKnown: data.altitudeFeet != nil)
+    }
+}
+
+extension PhaseFrequency {
+    /// NOW or NEXT as the other device streams it.
+    init(companion frequency: CompanionFrequency, role: FreqRole) {
+        self.init(station: frequency.station, freq: frequency.frequency, highlighted: role == .current,
+                  isEmergency: false, role: role, listen: frequency.listen == true, due: frequency.due == true,
+                  dueLeft: frequency.dueLeft)
     }
 }
 
@@ -389,44 +410,22 @@ struct CompanionNowLineView: View {
 
 // MARK: - The page
 
-/// NAV: the DEST line, the legs and the radio in one scroll, Emergency under it, the act band at the foot.
-/// The phone Cockpit's ROUTE, from the stream.
+/// ROUTE: the DEST line, the legs and the radio, Emergency under them. The Cockpit's ROUTE, from the stream; the act
+/// band is the screen's, under every page (6.12.0). `isWide`: the iPad, the legs and the radio side by side.
 struct CompanionNavPage: View {
     let flightData: CompanionFlightData?
     let snapshot: CompanionFlightPlanSnapshot?
-    /// The iPad's check slot, from its checklist snapshot; nil from an iPad that sends none.
-    let checkSlot: CheckSlot?
-    let onCheckSlot: (CheckSlot) -> Void
-    /// ✓ DONE's UNDO, sent from the slot, offered for six seconds over the page's foot.
-    @Binding var memoryUndo: NavUndoOffer?
-    /// The iPad offers NEW CIRCUIT: S2's, in MARK's place, as on the Cockpit's MAP. (6.3.0)
-    var offersNewCircuit = false
+    var isWide = false
     var scale: CockpitScale = .current
-
-    @Environment(\.cockpitTheme) private var theme
 
     var body: some View {
         let nav = CompanionNav(flightData: flightData, snapshot: snapshot)
         VStack(spacing: 0) {
-            VStack(spacing: 0) {
-                SeparateView { CompanionDestSection(nav: nav, scale: scale) }
-                SeparateView { CompanionLegsAndRadio(nav: nav, flightData: flightData) }
-                    .frame(maxHeight: .infinity, alignment: .top)
-                CompanionEmergencyFoot()
-            }
-            .overlay(alignment: .bottom) {
-                if let offer = memoryUndo {
-                    NavUndoToast(offer: offer) { memoryUndo = nil }
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 8)
-                }
-            }
-            SeparateView {
-                CompanionActBand(nav: nav, flightData: flightData, snapshot: snapshot, checkSlot: checkSlot,
-                                 onCheckSlot: onCheckSlot, offersNewCircuit: offersNewCircuit, scale: scale)
-            }
+            SeparateView { CompanionDestSection(nav: nav, scale: scale) }
+            SeparateView { CompanionLegsAndRadio(nav: nav, flightData: flightData, isWide: isWide) }
+                .frame(maxHeight: .infinity, alignment: .top)
+            CompanionEmergencyFoot()
         }
-        .background(theme.background)
     }
 }
 
@@ -452,27 +451,22 @@ struct CompanionDestSection: View {
 struct CompanionLegsAndRadio: View {
     let nav: CompanionNav
     let flightData: CompanionFlightData?
+    var isWide = false
 
     var body: some View {
         let plan = nav.plan
-        let radio = CompanionRadio.stations(flightData: flightData, plan: plan)
         ScrollViewReader { reader in
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    if let plan, !plan.waypoints.isEmpty {
-                        legs(plan)
+                Group {
+                    if isWide {
+                        HStack(alignment: .top, spacing: 24) {
+                            route(plan)
+                            radio(plan)
+                        }
                     } else {
-                        Text(L10n.Companion.noFlightPlan)
-                            .font(.aero(size: CockpitType.label))
-                            .foregroundColor(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    if !radio.isEmpty {
-                        VStack(alignment: .leading, spacing: 0) {
-                            CompanionColumnHeader(title: L10n.Route.radio)
-                            ForEach(Array(radio.enumerated()), id: \.offset) { _, item in
-                                FrequencyRow(item: item, large: true)
-                            }
+                        VStack(alignment: .leading, spacing: 12) {
+                            route(plan)
+                            radio(plan)
                         }
                     }
                 }
@@ -483,6 +477,32 @@ struct CompanionLegsAndRadio: View {
             .modifier(SharpScrollEdges())
             .onAppear { reveal(reader, plan: plan) }
             .onChange(of: plan?.currentWaypointIndex) { _, _ in reveal(reader, plan: plan) }
+        }
+    }
+
+    @ViewBuilder
+    private func route(_ plan: FlightPlan?) -> some View {
+        if let plan, !plan.waypoints.isEmpty {
+            legs(plan)
+        } else {
+            Text(L10n.Companion.noFlightPlan)
+                .font(.aero(size: CockpitType.label))
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder
+    private func radio(_ plan: FlightPlan?) -> some View {
+        let radio = CompanionRadio.stations(flightData: flightData, plan: plan)
+        if !radio.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                CompanionColumnHeader(title: L10n.Route.radio)
+                ForEach(Array(radio.enumerated()), id: \.offset) { _, item in
+                    FrequencyRow(item: item, large: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -541,58 +561,6 @@ private struct CompanionEmergencyFoot: View {
 }
 
 // MARK: - The act band
-
-/// The Cockpit's four frames under NAV: the iPad's check slot · START LEG, then MARK · Divert · More. Each
-/// slot keeps its frame whatever it holds; one with nothing to do is dimmed, never gone.
-struct CompanionActBand: View {
-    let nav: CompanionNav
-    let flightData: CompanionFlightData?
-    let snapshot: CompanionFlightPlanSnapshot?
-    let checkSlot: CheckSlot?
-    let onCheckSlot: (CheckSlot) -> Void
-    /// The end of a circuits flight's after landing check: NEW CIRCUIT in MARK's place, the slot beside it
-    /// going on to the parking check. (6.3.0)
-    var offersNewCircuit = false
-    var scale: CockpitScale = .current
-    /// For the tests: each slot as laid out.
-    var onPlace: ((Int, CGRect) -> Void)? = nil
-
-    @EnvironmentObject private var companionConnectivityManager: CompanionConnectivityManager
-    @Environment(\.cockpitTheme) private var theme
-
-    var body: some View {
-        // Its own measures: the Cockpit's phone band is a line tall since 6.2.0, this one keeps MARK's
-        // waypoint and leg time.
-        let metrics = ActBandMetrics.companion(scale: scale)
-        ActBandLayout(metrics: metrics, onPlace: onPlace) {
-            slotOne
-            if offersNewCircuit {
-                ActNewCircuitButton(actions: CockpitActions(newCircuit: {
-                    companionConnectivityManager.sendCommand(.newCircuit)
-                }))
-            } else {
-                CompanionMarkSlot(state: CompanionMarkState.make(plan: nav.plan, flightData: flightData), scale: scale)
-            }
-            CompanionDivertButton(isEnabled: CompanionDivertButton.isOffered(
-                plan: snapshot, currentWaypointIndex: flightData?.currentWaypointIndex))
-            CompanionMoreMenu(plan: nav.plan, flightData: flightData)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background { theme.panel.ignoresSafeArea(edges: .bottom) }
-        .overlay(alignment: .top) { Rectangle().fill(theme.panelStroke).frame(height: 1) }
-    }
-
-    /// The iPad's check slot, its room kept from an iPad that sends none.
-    @ViewBuilder
-    private var slotOne: some View {
-        if let checkSlot {
-            CheckSlotButton(slot: checkSlot) { onCheckSlot(checkSlot) }
-        } else {
-            Color.clear.accessibilityHidden(true)
-        }
-    }
-}
 
 /// START LEG, then MARK with the waypoint and the leg time under it, sent to the iPad: `startChronometer`,
 /// then `recordATO` of the waypoint flown to, which starts the next leg's timer there.
@@ -671,9 +639,17 @@ extension CompanionMarkSlot {
 
 /// More: the leg timer started again after a pause, or reset to zero; the nav log. Every action is the
 /// iPad's, sent.
+///
+/// The leg timer is the pilot's own device's; the nav log and the deferred list are a guest's too, when they work
+/// with the pilot. While the link is lost only the nav log opens. (6.12.0)
 struct CompanionMoreMenu: View {
     let plan: FlightPlan?
     let flightData: CompanionFlightData?
+    var isOwn = true
+    var isLost = false
+    /// "2 deferred items", and what opens their list. Nil with none, or none this follower can open.
+    var deferredSummary: String? = nil
+    var onShowDeferred: (() -> Void)? = nil
 
     @EnvironmentObject private var companionConnectivityManager: CompanionConnectivityManager
     @Environment(\.cockpitTheme) private var theme
@@ -683,7 +659,7 @@ struct CompanionMoreMenu: View {
         let running = flightData?.chronometerStartTime != nil
         let started = running || (flightData?.chronometerElapsed ?? 0) > 0.5
         Menu {
-            if plan != nil && started {
+            if isOwn && !isLost && plan != nil && started {
                 if !running {
                     Button { companionConnectivityManager.sendCommand(.startChronometer) } label: {
                         Label(L10n.Nav.startChronometer, systemImage: "play.fill")
@@ -691,6 +667,11 @@ struct CompanionMoreMenu: View {
                 }
                 Button(role: .destructive) { companionConnectivityManager.sendCommand(.resetChronometer) } label: {
                     Label(L10n.Nav.resetChronometer, systemImage: "arrow.counterclockwise")
+                }
+            }
+            if let onShowDeferred, let deferredSummary, !isLost {
+                Button(action: onShowDeferred) {
+                    Label(deferredSummary, systemImage: "clock.arrow.circlepath")
                 }
             }
             Button { showNavLog = true } label: {
@@ -820,7 +801,7 @@ struct CompanionNavLogSheet: View {
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .disabled(wp.actualTimeOver != nil)
+            .disabled(wp.actualTimeOver != nil || !companionConnectivityManager.canSend(.recordATO(waypointIndex: index)))
         }
         .padding(.vertical, 2)
         .background(isCurrent ? theme.action.opacity(0.1) : Color.clear)

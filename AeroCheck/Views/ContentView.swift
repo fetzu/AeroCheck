@@ -32,7 +32,8 @@ struct ContentView: View {
     private var showsCompanionScreen: Bool {
         !appState.isFlightActive && companionConnectivityManager.currentRole == .viewer &&
             (companionConnectivityManager.connectionState == .connected
-                || companionConnectivityManager.connectionState == .reconnecting)
+                || companionConnectivityManager.connectionState == .reconnecting
+                || companionConnectivityManager.turnedAway != nil)
     }
 
     /// A banner may come: no flight here, none on the Companion screen, and the safety gate passed.

@@ -110,7 +110,7 @@ extension CompanionCommand {
             }
         case .confirmMemoryCheckAndNext, .nextChecklistPhase, .previousChecklistPhase, .newCircuit,
              .answerLandedCard, .divert, .resumeRoute, .switchRadio, .undoRadioSwitch, .resetChronometer,
-             .advanceWaypoint, .goToPreviousWaypoint, .updateGroundSpeed:
+             .advanceWaypoint, .goToPreviousWaypoint, .updateGroundSpeed, .jumpToPhase, .nextPhase:
             return .own
         }
     }
@@ -134,8 +134,8 @@ enum CompanionTextRule {
 
 extension CompanionChecklistSnapshot {
     /// The snapshot as a follower of that kind gets it. The pilot's own device: all of it. A guest: without
-    /// what only the pilot answers (the landed card, NEW CIRCUIT, the one tap that goes on to the next
-    /// check). A guest who looks: the check in progress alone, no words of what was deferred.
+    /// what only the pilot answers (the landed card, NEW CIRCUIT, the phase list, the one tap that goes on to
+    /// the next check). A guest who looks: the check in progress alone, no words of what was deferred.
     func limited(to access: CompanionLinkStatus.Access) -> CompanionChecklistSnapshot {
         guard access != .own else { return self }
         let looks = access != .work

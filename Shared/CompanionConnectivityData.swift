@@ -786,6 +786,25 @@ enum CompanionCommand: Codable {
     // `supportsItemBoundCheck`; an older one drops them, and gets the bare commands above. (review ST11-02)
     case checkChecklistItem(phaseRawValue: Int, index: Int)
     case deferChecklistItemAt(phaseRawValue: Int, index: Int)
+    // A pick in the phase list (6.12.0), with the answer to the Cockpit's question about the checks it leaves
+    // (`openItems`: "defer", "done", or "none" when nothing was asked); and NEXT, bound to the phase it was
+    // tapped in, so two devices tapping it don't go two phases on. Sent only to a device whose snapshot has a
+    // `phaseList`: an older one drops them, and gets `nextChecklistPhase`.
+    case jumpToPhase(phaseRawValue: Int, openItems: String)
+    case nextPhase(phaseRawValue: Int)
+}
+
+/// What the phase list of a follower needs: each phase's state, and what the Cockpit's question about a jump is
+/// asked from. No checklist text. Sent to the pilot's own device only. (6.12.0)
+struct CompanionPhaseList: Codable, Equatable {
+    /// The app's `PhaseCompletionStatus`, one per phase in flight order (opaque here: the Watch compiles this file).
+    let statuses: [String]
+    /// The phases whose check is still to do, as a jump over them counts them.
+    let undone: [Int]
+    /// Nothing is ticked in the current phase: a jump leaves its whole check, not some items.
+    let leavingUntouched: Bool
+    /// The Cockpit asks about a jump over two checks or more (step by step on).
+    let asks: Bool
 }
 
 /// The field the phone picked to divert to, as its own airport data has it: enough for the iPad to
@@ -961,6 +980,9 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
     let offersNewCircuit: Bool
     /// This iPad takes `checkChecklistItem` and `deferChecklistItemAt`. False from an older iPad. (review ST11-02)
     let supportsItemBoundCheck: Bool
+    /// The phase list, on the pilot's own device; and this device takes `jumpToPhase` and `nextPhase`. Nil for a
+    /// guest, and from a device before 6.12.0.
+    let phaseList: CompanionPhaseList?
 
     init(phaseTitle: String, phaseRawValue: Int, highlightedIndex: Int, visibleCount: Int,
          completedCount: Int, items: [CompanionChecklistItem], hiddenItemCount: Int,
@@ -969,7 +991,8 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
          deferredChecks: [CompanionDeferredCheck] = [], memoryCheck: Bool = false, memoryCheckDone: Bool = false,
          supportsMemoryConfirm: Bool = false, memoryCheckNextRawValue: Int? = nil,
          checkSlotData: Data? = nil, landedCard: CompanionLandedCard? = nil, supportsFlightCues: Bool = false,
-         offersNewCircuit: Bool = false, supportsItemBoundCheck: Bool = false) {
+         offersNewCircuit: Bool = false, supportsItemBoundCheck: Bool = false,
+         phaseList: CompanionPhaseList? = nil) {
         self.phaseTitle = phaseTitle
         self.phaseRawValue = phaseRawValue
         self.highlightedIndex = highlightedIndex
@@ -992,6 +1015,7 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
         self.supportsFlightCues = supportsFlightCues
         self.offersNewCircuit = offersNewCircuit
         self.supportsItemBoundCheck = supportsItemBoundCheck
+        self.phaseList = phaseList
     }
 
     /// Tolerant decoder: every field defaults so a field skew between independently-updated builds never
@@ -1029,5 +1053,6 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
         offersNewCircuit = (try? c.decodeIfPresent(Bool.self, forKey: .offersNewCircuit)) ?? false
         // Absent from an iPad before 6.11.1: the bare CHECK and DEFER. (review ST11-02)
         supportsItemBoundCheck = (try? c.decodeIfPresent(Bool.self, forKey: .supportsItemBoundCheck)) ?? false
+        phaseList = (try? c.decodeIfPresent(CompanionPhaseList.self, forKey: .phaseList)) ?? nil
     }
 }

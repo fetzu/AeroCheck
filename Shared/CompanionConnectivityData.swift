@@ -134,11 +134,15 @@ struct CompanionLinkStatus: Codable, Equatable {
     var keep: Bool?
     /// How many devices follow.
     var followers: Int?
+    /// The flight this guest followed was ended by its pilot, not abandoned, and not taken from this guest: said for
+    /// some minutes after, with `waiting`, since the guests are let go with the flight.
+    var over: Bool?
 
-    init(access: Access, keep: Bool? = nil, followers: Int? = nil) {
+    init(access: Access, keep: Bool? = nil, followers: Int? = nil, over: Bool? = nil) {
         self.access = access
         self.keep = keep
         self.followers = followers
+        self.over = over
     }
 
     /// An access a later release adds reads as "looks": the least of those that see the flight, and what
@@ -148,6 +152,7 @@ struct CompanionLinkStatus: Codable, Equatable {
         access = Access(rawValue: try c.decode(String.self, forKey: .access)) ?? .look
         keep = (try? c.decodeIfPresent(Bool.self, forKey: .keep)) ?? nil
         followers = CompanionWireLimits.bounded((try? c.decodeIfPresent(Int.self, forKey: .followers)) ?? nil, in: 0...100)
+        over = (try? c.decodeIfPresent(Bool.self, forKey: .over)) ?? nil
     }
 }
 

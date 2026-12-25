@@ -430,7 +430,8 @@ final class CompanionPeerAuthorizationTests: XCTestCase {
         XCTAssertNil(master.manager.pendingAuthorization, "not asked about again")
     }
 
-    func testAGuestIsAskedAboutAgainOnceTheFlightEnds() async throws {
+    /// Its answer ends with the flight. The pilot who has just parked isn't asked about it at once: the next flight asks.
+    func testAGuestIsAskedAboutAgainWithTheNextFlight() async throws {
         let master = makeMaster()
         startFlight(master)
         let number = try connect(master.manager)
@@ -438,13 +439,15 @@ final class CompanionPeerAuthorizationTests: XCTestCase {
         master.appState.cancelFlight()
         await settle()
         XCTAssertEqual(access(master), .waiting, "the connection outlived the flight, not the answer")
-        XCTAssertNotNil(master.manager.pendingAuthorization)
+        XCTAssertNil(master.manager.pendingAuthorization)
         master.manager.handleReceivedMessage(command(.revealHiddenItems), generation: number)
         XCTAssertFalse(master.appState.hiddenItemsRevealed)
 
         startFlight(master)
+        await settle()
         try connect(master.manager)
         XCTAssertEqual(access(master), .waiting, "nor does it come back with the next flight")
+        XCTAssertNotNil(master.manager.pendingAuthorization)
     }
 
     func testAnAnswerGivenBeforeTheFlightIsForTheNextOne() throws {

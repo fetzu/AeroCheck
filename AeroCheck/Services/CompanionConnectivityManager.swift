@@ -258,6 +258,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// A guest's flight as heard so far, in memory only: the line on its map and the closing screen's figures. Here and
     /// not in the view: the view goes when the link does. (6.12.0)
     private(set) var passengerRecord = PassengerRecord()
+    /// The record is a guest's who looks: one who works has the pilot's pages.
+    private var passengerLooks = false
     /// The flight just flown, shown to a passenger until it is closed.
     @Published private(set) var passengerClosing: PassengerRecord?
     /// The master's current checklist (phase + items + highlight), mirrored to the viewer so the iPhone
@@ -1857,8 +1859,15 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
                 self.watchFlight(of: appState, token: token)
             }
         }
+        let guests = Set(session.followers.filter(\.access.isGuest).map(\.key))
         session.followFlight()
         keepToThisDevicesFlight(isRunning: appState.isFlightActive)
+        // Let go with the flight, they wait like any device, and the pilot who has just parked isn't asked about each:
+        // the next flight asks. They are in Settings meanwhile.
+        if !appState.isFlightActive, !guests.isEmpty {
+            setAside.formUnion(guests)
+            refreshPendingAuthorization()
+        }
     }
 
     /// A flight started here (the widget, a link) while following another device: that link ends, Companion
@@ -1982,22 +1991,21 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// Viewer: what a guest's screen remembers of the flight while it runs, and shows once it is over. A guest who works
     /// has the pilot's pages; the record goes on, since the pilot can change that at any time. (6.12.0)
     private func keepPassengerRecord(_ flightData: CompanionFlightData, access: CompanionLinkStatus.Access) {
-        guard access.isGuest else {
-            if passengerRecord != PassengerRecord() { passengerRecord = PassengerRecord() }
-            return
-        }
-        if flightData.isFlightActive {
+        if access.isGuest, flightData.isFlightActive {
+            passengerLooks = access == .look
             if passengerClosing != nil { passengerClosing = nil }
             passengerRecord.add(flightData, plan: lastFlightPlanSnapshot, at: Date())
         } else {
-            if access == .look { closePassengerRecord() }
-            passengerRecord = PassengerRecord()
+            // The guests are let go with the flight: told that it ended, or it was abandoned, or this device was sent
+            // away, and then nothing of it stays.
+            if flightData.link?.over == true { closePassengerRecord() }
+            if passengerRecord != PassengerRecord() { passengerRecord = PassengerRecord() }
         }
     }
 
     /// The closing screen, for a flight that landed. An abandoned one has nothing to show.
     private func closePassengerRecord() {
-        guard passengerRecord.isFlown, lastReceivedData.map(CompanionFollowedLink.init)?.access == .look else { return }
+        guard passengerRecord.isFlown, passengerLooks else { return }
         passengerClosing = passengerRecord
     }
 
@@ -2535,6 +2543,8 @@ extension CompanionConnectivityManager: CompanionLeaderHost {
         guard let appState, appState.isFlightActive else { return nil }
         return appState.currentFlight?.id
     }
+
+    func flightWasFlown(_ id: UUID) -> Bool { appState?.flights.contains { $0.id == id } ?? false }
 
     func companionFlightData() -> CompanionFlightData? {
         guard let appState, let locationManager, let flightPlanManager else { return nil }

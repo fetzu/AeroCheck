@@ -285,6 +285,13 @@ final class PassengerScreenTests: XCTestCase {
         })
     }
 
+    /// What the leader sends its guests once the flight has ended.
+    private var theEnd: CompanionFlightData {
+        var data = CompanionFlightData.withheld(.waiting, app: nil, at: t0)
+        data.link?.over = true
+        return data
+    }
+
     private func fly(_ send: (CompanionFlightData) throws -> Void, access: CompanionLinkStatus.Access = .look, landing: TimeInterval? = 1_800) throws {
         try send(data(phase: .taxi, lineUp: nil, access: access))
         try send(data(access: access))
@@ -295,13 +302,13 @@ final class PassengerScreenTests: XCTestCase {
         let (follower, send) = follower()
         try fly(send)
         XCTAssertNil(follower.passengerClosing)
-        try send(data(phase: .preflight, lineUp: nil, latitude: nil, active: false))
+        try send(theEnd)
         XCTAssertEqual(follower.passengerClosing?.minutesInTheAir, 30)
-        try send(data(phase: .preflight, lineUp: nil, latitude: nil, active: false))
+        try send(theEnd)
         XCTAssertNotNil(follower.passengerClosing, "it stays")
         follower.dismissPassengerClosing()
         XCTAssertNil(follower.passengerClosing)
-        try send(data(phase: .preflight, lineUp: nil, latitude: nil, active: false))
+        try send(theEnd)
         XCTAssertNil(follower.passengerClosing, "and doesn't come back")
     }
 
@@ -318,10 +325,10 @@ final class PassengerScreenTests: XCTestCase {
         for (access, landing) in [(CompanionLinkStatus.Access.look, nil), (.own, 1_800), (.work, 1_800)] as [(CompanionLinkStatus.Access, TimeInterval?)] {
             let (follower, send) = follower()
             try fly(send, access: access, landing: landing)
-            try send(data(phase: .preflight, lineUp: nil, latitude: nil, active: false, access: access))
+            try send(theEnd)
             XCTAssertNil(follower.passengerClosing, "\(access)")
         }
-        // Let go after the landing: nothing of the flight stays.
+        // Sent away after the landing, or the flight abandoned: nothing of it stays.
         let (follower, send) = follower()
         try fly(send)
         try send(CompanionFlightData.withheld(.waiting, app: nil, at: t0))

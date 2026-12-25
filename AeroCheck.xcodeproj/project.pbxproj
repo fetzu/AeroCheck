@@ -176,6 +176,7 @@
 		A50000CD111111110000002 /* CompanionDivertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50000CD111111110000001 /* CompanionDivertTests.swift */; };
 		C0F7A6000000000000000012 /* CompanionNavScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F7A6000000000000000002 /* CompanionNavScreenTests.swift */; };
 		A5C0117E111111110000002 /* CompanionLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C0117E111111110000001 /* CompanionLinkTests.swift */; };
+		C612C0010000000000000004 /* CockpitMorePanelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612C0010000000000000003 /* CockpitMorePanelTests.swift */; };
 		C612A0080000000000000004 /* CompanionCodeLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0080000000000000003 /* CompanionCodeLinkTests.swift */; };
 		C612A0010000000000000004 /* CompanionSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0010000000000000003 /* CompanionSessionTests.swift */; };
 		C612A0020000000000000004 /* CompanionSeveralFollowersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */; };
@@ -226,6 +227,7 @@
 		A1000001211111110000927 /* Cockpit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000927 /* Cockpit.swift */; };
 		C5107A010000000000000B1 /* CheckSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5107A010000000000000F1 /* CheckSlot.swift */; };
 		C5107A020000000000000B1 /* CockpitActBand.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5107A020000000000000F1 /* CockpitActBand.swift */; };
+		C612C0010000000000000002 /* CockpitMorePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612C0010000000000000001 /* CockpitMorePanel.swift */; };
 		A0C7E2000000000000000011 /* CockpitRoutePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C7E2000000000000000001 /* CockpitRoutePage.swift */; };
 		A7EADBA00000000000000011 /* CockpitReadBand.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7EADBA00000000000000001 /* CockpitReadBand.swift */; };
 		A0C7E2000000000000000012 /* PhaseFrequencyPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C7E2000000000000000002 /* PhaseFrequencyPlanner.swift */; };
@@ -750,6 +752,7 @@
 		A50000CD111111110000001 /* CompanionDivertTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionDivertTests.swift; sourceTree = "<group>"; };
 		C0F7A6000000000000000002 /* CompanionNavScreenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionNavScreenTests.swift; sourceTree = "<group>"; };
 		A5C0117E111111110000001 /* CompanionLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionLinkTests.swift; sourceTree = "<group>"; };
+		C612C0010000000000000003 /* CockpitMorePanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitMorePanelTests.swift; sourceTree = "<group>"; };
 		C612A0080000000000000003 /* CompanionCodeLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionCodeLinkTests.swift; sourceTree = "<group>"; };
 		C612A0010000000000000003 /* CompanionSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionSessionTests.swift; sourceTree = "<group>"; };
 		C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionSeveralFollowersTests.swift; sourceTree = "<group>"; };
@@ -802,6 +805,7 @@
 		A1000001111111110000927 /* Cockpit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cockpit.swift; sourceTree = "<group>"; };
 		C5107A010000000000000F1 /* CheckSlot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckSlot.swift; sourceTree = "<group>"; };
 		C5107A020000000000000F1 /* CockpitActBand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitActBand.swift; sourceTree = "<group>"; };
+		C612C0010000000000000001 /* CockpitMorePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitMorePanel.swift; sourceTree = "<group>"; };
 		A0C7E2000000000000000001 /* CockpitRoutePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitRoutePage.swift; sourceTree = "<group>"; };
 		A7EADBA00000000000000001 /* CockpitReadBand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitReadBand.swift; sourceTree = "<group>"; };
 		A0C7E2000000000000000002 /* PhaseFrequencyPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseFrequencyPlanner.swift; sourceTree = "<group>"; };
@@ -1297,6 +1301,7 @@
 				A50000A2111111110000001 /* CompanionPeerAuthorizationTests.swift */,
 				A50000CD111111110000001 /* CompanionDivertTests.swift */,
 				A5C0117E111111110000001 /* CompanionLinkTests.swift */,
+				C612C0010000000000000003 /* CockpitMorePanelTests.swift */,
 				C612A0080000000000000003 /* CompanionCodeLinkTests.swift */,
 				C612A0010000000000000003 /* CompanionSessionTests.swift */,
 				C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */,
@@ -1431,6 +1436,7 @@
 				A1000001111111110000927 /* Cockpit.swift */,
 				C5107A010000000000000F1 /* CheckSlot.swift */,
 				C5107A020000000000000F1 /* CockpitActBand.swift */,
+				C612C0010000000000000001 /* CockpitMorePanel.swift */,
 				A0C7E2000000000000000001 /* CockpitRoutePage.swift */,
 				A7EADBA00000000000000001 /* CockpitReadBand.swift */,
 				DEB71EF00000000000000F2 /* FlightChecksViews.swift */,
@@ -2176,6 +2182,7 @@
 				A50000A2111111110000002 /* CompanionPeerAuthorizationTests.swift in Sources */,
 				A50000CD111111110000002 /* CompanionDivertTests.swift in Sources */,
 				A5C0117E111111110000002 /* CompanionLinkTests.swift in Sources */,
+				C612C0010000000000000004 /* CockpitMorePanelTests.swift in Sources */,
 				C612A0080000000000000004 /* CompanionCodeLinkTests.swift in Sources */,
 				C612A0010000000000000004 /* CompanionSessionTests.swift in Sources */,
 				C612A0020000000000000004 /* CompanionSeveralFollowersTests.swift in Sources */,
@@ -2238,6 +2245,7 @@
 				A1000001211111110000927 /* Cockpit.swift in Sources */,
 				C5107A010000000000000B1 /* CheckSlot.swift in Sources */,
 				C5107A020000000000000B1 /* CockpitActBand.swift in Sources */,
+				C612C0010000000000000002 /* CockpitMorePanel.swift in Sources */,
 				A0C7E2000000000000000011 /* CockpitRoutePage.swift in Sources */,
 				A7EADBA00000000000000011 /* CockpitReadBand.swift in Sources */,
 				A0C7E2000000000000000012 /* PhaseFrequencyPlanner.swift in Sources */,

@@ -2301,6 +2301,75 @@
         }
       }
     },
+    "cockpitMore.confirmReset": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurücksetzen? Nochmals tippen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset it? Tap again"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le réinitialiser ? Touchez encore"
+          }
+        }
+      }
+    },
+    "cockpitMore.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keine"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "none"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aucun"
+          }
+        }
+      }
+    },
+    "cockpitMore.sigmets": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SIGMETs"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SIGMETs"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SIGMET"
+          }
+        }
+      }
+    },
     "companion.aPairedDevice": {
       "extractionState": "manual",
       "localizations": {
@@ -63248,29 +63317,6 @@
         }
       }
     },
-    "mapChrome.more.hazards": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gefahren (%lld)"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hazards (%lld)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dangers (%lld)"
-          }
-        }
-      }
-    },
     "mapChrome.more.wholeRoute": {
       "extractionState": "manual",
       "localizations": {
@@ -69723,6 +69769,7 @@
       }
     },
     "nav.pauseChronometer": {
+      "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -69733,7 +69780,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pause chronometer"
+            "value": "Pause leg timer"
           }
         },
         "fr": {
@@ -69997,6 +70044,7 @@
       }
     },
     "nav.resetChronometer": {
+      "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -70007,7 +70055,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reset chronometer"
+            "value": "Reset leg timer"
           }
         },
         "fr": {
@@ -70593,23 +70641,24 @@
       }
     },
     "nav.startChronometer": {
+      "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stoppuhr starten"
+            "value": "Stoppuhr fortsetzen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start chronometer"
+            "value": "Resume leg timer"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Démarrer le chronomètre"
+            "value": "Reprendre le chronomètre"
           }
         }
       }

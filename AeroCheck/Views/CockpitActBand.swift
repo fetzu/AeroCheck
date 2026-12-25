@@ -47,7 +47,7 @@ enum ActSlotRole: Equatable {
     case deferItem(enabled: Bool)
     /// Divert: amber while diverting, disabled with no route or with the route flown.
     case divert(enabled: Bool, diverting: Bool)
-    /// More. `withDivert`: Divert is in it, where S3 holds something else.
+    /// More. `withDivert`: Divert is its first row, with a leg to fly, whatever S3 holds.
     case more(withDivert: Bool)
 }
 
@@ -103,7 +103,7 @@ enum ActBandRoles {
             guard hasRoute else {
                 return [.checkSlot, .routes, .divert(enabled: false, diverting: false), .more(withDivert: false)]
             }
-            return [.checkSlot, .mark, .divert(enabled: legToFly, diverting: diverting), .more(withDivert: false)]
+            return [.checkSlot, .mark, .divert(enabled: legToFly, diverting: diverting), .more(withDivert: legToFly)]
         }
     }
 
@@ -828,6 +828,7 @@ struct CockpitActBand: View {
         }
         .sensoryFeedback(.impact(weight: .light), trigger: appState.getHighlightedItem(for: appState.currentPhase))
         .modifier(ActBandPresentations())
+        .marksTheActBand()
     }
 
     /// Above the grid at the column's foot, and below it, over the home indicator's own 20 pt: the
@@ -1356,76 +1357,73 @@ struct ActRoutesButton: View {
     }
 }
 
-/// The rarer actions, on every page: Divert where its slot holds something else, the leg timer's pause
-/// and reset (the reset offers undo), the legs and frequencies (ROUTE), what is deferred (on MAP and
-/// ROUTE, whose picker row has no room for its chip since 6.2), V-SPEEDS on the phone, and the routes.
+/// The rarer actions, on every page, in `CockpitMorePanel`: Divert first, wherever there is a leg to fly, its own button on the
+/// page or not (the place is learnt once); the routes, the legs and frequencies, the SIGMETs, the whole route on MAP, what is
+/// deferred, V-SPEEDS on the phone; the leg timer's pause and, apart, its reset. (6.12.0, s1 A)
 struct CockpitMoreMenu: View {
     let page: CockpitPage
     let withDivert: Bool
     let actions: CockpitActions
 
     @Environment(CockpitNavState.self) private var navState
+    @Environment(CockpitMapState.self) private var cockpitMap: CockpitMapState?
     @Environment(AppState.self) private var appState
-    @Environment(\.cockpitTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var flightPlanManager: FlightPlanManager
 
-    var body: some View {
-        Menu {
-            if withDivert {
-                Button { navState.openDivert(nil) } label: {
-                    Label(L10n.Act.divert, systemImage: "arrow.triangle.turn.up.right.diamond.fill")
-                }
-            }
-            legTimerItems
-            if page != .route {
-                Button(action: actions.showRoute) {
-                    Label(L10n.Nav.legsAndFrequencies, systemImage: "list.bullet")
-                }
-            }
-            // The SIGMETs and the whole route, which left the chart for the status slot and here. (6.2, PR 4)
-            if page == .map { CockpitMapMoreItems() }
-            // On CHECKLIST the deferred chip is at the top of the list.
-            if page != .checklist && appState.hasDeferredWork {
-                Button(action: actions.showDeferred) {
-                    Label(L10n.Deferred.summary(checks: appState.deferredChecks.count, items: appState.deferredItemCount),
-                          systemImage: "clock.arrow.circlepath")
-                }
-            }
-            if CockpitScale.current == .phone {
-                // V-SPEEDS stays English in French, as on its chip.
-                Button(action: actions.showVSpeeds) {
-                    Label { Text(verbatim: "V-SPEEDS") } icon: { Image(systemName: "speedometer") }
-                }
-            }
-            Button { navState.showRoutes = true } label: {
-                Label(L10n.Ground.planRoutes, systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-            }
-        } label: {
-            ActNarrowLabel(icon: "ellipsis.circle", title: L10n.Nav.more, tint: theme.action)
-        }
-        .accessibilityLabel(L10n.Nav.more)
-        .accessibilityIdentifier("act.more")
-    }
+    var body: some View { CockpitMoreButton(identifier: "act.more", rows: { rows }) }
 
-    @ViewBuilder
-    private var legTimerItems: some View {
-        if flightPlanManager.activeFlightPlan != nil {
-            let running = flightPlanManager.isChronometerRunning
-            if running || flightPlanManager.chronometerElapsed > 0.5 {
-                Button {
-                    running ? flightPlanManager.pauseChronometer() : flightPlanManager.startChronometer()
-                } label: {
-                    Label(running ? L10n.Nav.pauseChronometer : L10n.Nav.startChronometer,
-                          systemImage: running ? "pause.fill" : "play.fill")
+    private var rows: [CockpitMoreRow] {
+        var rows: [CockpitMoreRow] = []
+        if withDivert {
+            rows.append(.init(id: "divert", title: L10n.Act.divert, icon: "arrow.triangle.turn.up.right.diamond.fill", tone: .caution) {
+                navState.openDivert(nil)
+            })
+        }
+        rows.append(.init(id: "routes", title: L10n.Ground.planRoutes, icon: "point.topleft.down.to.point.bottomright.curvepath") {
+            navState.showRoutes = true
+        })
+        if page != .route {
+            rows.append(.init(id: "legs", title: L10n.Nav.legsAndFrequencies, icon: "list.bullet", action: actions.showRoute))
+        }
+        if let cockpitMap {
+            let count = cockpitMap.hazardCount
+            rows.append(.init(id: "sigmets", title: L10n.CockpitMore.sigmets, detail: count == 0 ? L10n.CockpitMore.none : "\(count)",
+                              icon: "exclamationmark.triangle", isEnabled: count > 0) {
+                guard page != .map else { return cockpitMap.showHazards() }
+                actions.showMap()
+                // The chart answers a request made once it is there.
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(500))
+                    cockpitMap.showHazards()
                 }
-                Button(role: .destructive) {
-                    navState.resetLegTimer(in: flightPlanManager, animated: !reduceMotion)
-                } label: {
-                    Label(L10n.Nav.resetChronometer, systemImage: "arrow.counterclockwise")
-                }
+            })
+            if page == .map, (flightPlanManager.activeFlightPlan?.waypoints.count ?? 0) >= 2 {
+                rows.append(.init(id: "wholeRoute", title: L10n.MapChrome.wholeRoute(), icon: "arrow.up.left.and.arrow.down.right") {
+                    cockpitMap.showWholeRoute()
+                })
             }
         }
+        if appState.hasDeferredWork {
+            rows.append(.init(id: "deferred", title: L10n.Deferred.summary(checks: appState.deferredChecks.count, items: appState.deferredItemCount),
+                              icon: "clock.arrow.circlepath", action: actions.showDeferred))
+        }
+        if CockpitScale.current == .phone {
+            // V-SPEEDS stays English in French, as on its chip.
+            rows.append(.init(id: "vspeeds", title: "V-SPEEDS", icon: "speedometer", action: actions.showVSpeeds))
+        }
+        let running = flightPlanManager.isChronometerRunning
+        if flightPlanManager.activeFlightPlan != nil, running || flightPlanManager.chronometerElapsed > 0.5 {
+            rows.append(.init(id: "legTimer", title: running ? L10n.Nav.pauseChronometer : L10n.Nav.startChronometer,
+                              icon: running ? "pause.fill" : "play.fill") {
+                flightPlanManager.isChronometerRunning ? flightPlanManager.pauseChronometer() : flightPlanManager.startChronometer()
+            })
+            rows.append(.init(id: "resetLegTimer", title: L10n.Nav.resetChronometer, icon: "arrow.counterclockwise", tone: .danger,
+                              confirm: L10n.CockpitMore.confirmReset) {
+                navState.resetLegTimer(in: flightPlanManager, animated: !reduceMotion)
+            })
+        }
+        return rows
     }
 }
 

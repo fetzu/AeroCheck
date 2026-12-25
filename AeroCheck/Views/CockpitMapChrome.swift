@@ -1433,29 +1433,6 @@ struct CockpitChartChrome: View {
     #endif
 }
 
-/// More's items for the chart, on MAP: the SIGMETs, whose chip left the chart ("Hazards (2)"; the one on
-/// the aircraft's path is in the status slot too), and the whole route, which the off-screen route's pill
-/// showed. OFF ROUTE and the edge arrow say the rest of what the pill said.
-struct CockpitMapMoreItems: View {
-    @Environment(CockpitMapState.self) private var cockpitMap: CockpitMapState?
-    @EnvironmentObject private var flightPlanManager: FlightPlanManager
-
-    var body: some View {
-        if let cockpitMap {
-            if cockpitMap.hazardCount > 0 {
-                Button { cockpitMap.showHazards() } label: {
-                    Label(L10n.MapChrome.hazards(cockpitMap.hazardCount), systemImage: "exclamationmark.triangle")
-                }
-            }
-            if (flightPlanManager.activeFlightPlan?.waypoints.count ?? 0) >= 2 {
-                Button { cockpitMap.showWholeRoute() } label: {
-                    Label(L10n.MapChrome.wholeRoute(), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                }
-            }
-        }
-    }
-}
-
 // MARK: - Previews
 
 #if DEBUG

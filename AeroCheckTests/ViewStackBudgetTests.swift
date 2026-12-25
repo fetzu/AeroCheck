@@ -313,7 +313,7 @@ final class ViewStackBudgetTests: XCTestCase {
         }
         XCTAssertLessThan(used, Self.budget, "the Companion's NAV used \(used / 1_024) KB of stack")
         // An iPad that follows: the Cockpit's read band and the wide page. (6.12.0)
-        for page in [CockpitPage.route, .checklist] {
+        for page in [CockpitPage.route, .checklist, .map] {
             let wide = StackProbe.bytesUsed {
                 render(CompanionFlightView(initialPage: page), services: services, size: CGSize(width: 820, height: 1_180),
                        companion: companion)

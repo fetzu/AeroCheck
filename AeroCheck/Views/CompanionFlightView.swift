@@ -1,23 +1,31 @@
 import Combine
+import CoreLocation
 import SwiftUI
 
 /// Another device's flight, on this one. (6.12.0: any iPhone or iPad, the pilot's own or a guest's)
 /// - Over every page: the read band, as in the Cockpit (the strip, NEXT, NOW and NEXT's frequencies).
-/// - The pages, with the Cockpit's picker: CHECKLIST on the ground, ROUTE once airborne; a pick holds until the
-///   flight suggests another. CHECKLIST is the same hero and rows as the Cockpit's; ROUTE is its legs and radio
-///   (`CompanionNavScreen.swift`).
+/// - The pages, with the Cockpit's picker: CHECKLIST on the ground, MAP once airborne, ROUTE; a pick holds until the
+///   flight suggests another. CHECKLIST is the same hero and rows as the Cockpit's; MAP its chart, on this device's
+///   own layers (`CompanionMapPage`); ROUTE its legs and radio (`CompanionNavScreen.swift`).
 /// - At the foot of both, the Cockpit's four frames (`CompanionActBand`), or a quiet strip for a guest who looks.
 ///
 /// While nothing is heard from the other device the whole screen says so: its age across the top, the page dimmed,
-/// NOT SENT on what would send (UX11-15). With no flight to show, one plain screen says why (`CompanionNoFlight`).
+/// NOT SENT on what would send (UX11-15); the figures and the aircraft go on from this device's GPS if it has a fix
+/// (`FollowedPosition`). With no flight to show, one plain screen says why (`CompanionNoFlight`).
 ///
 /// Theming: the view renders in the other device's resolved day/sunlight/night cockpit theme (streamed in the
 /// flight data), overriding this device's own so the two screens match. (companion v2)
 struct CompanionFlightView: View {
     @EnvironmentObject var companionConnectivityManager: CompanionConnectivityManager
+    /// This device's own GPS: what stands in for the stream's position over a lost link.
+    @EnvironmentObject private var locationManager: LocationManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var pageChoice: CockpitPageChoice
+    /// The position and the plan MAP reads.
+    @StateObject private var followed = FollowedFlight()
+    /// This screen started this device's GPS, and stops it.
+    @State private var startedOwnGPS = false
 
     /// `initialPage`: a page picked from the start, as a tap would (the stack-budget test's ROUTE).
     init(initialPage: CockpitPage? = nil) {
@@ -113,7 +121,14 @@ struct CompanionFlightView: View {
         .onReceive(Self.tick) { date in
             if isLost(at: date) != isLost { now = date }
             followSlotTap()
+            updateFollowed()
         }
+        .onChange(of: companionConnectivityManager.lastReceivedDataAt, initial: true) { updateFollowed() }
+        .onChange(of: isLost) { _, lost in
+            useOwnGPS(lost && isFlightActive)
+            updateFollowed()
+        }
+        .onDisappear { useOwnGPS(false) }
         .onChange(of: suggestedPage) { pageChoice.suggestionChanged() }
         .onChange(of: checklist?.phaseRawValue) { followSlotTap() }
         .alert(L10n.Companion.exitConfirmTitle, isPresented: $showExitConfirm) {
@@ -132,12 +147,12 @@ struct CompanionFlightView: View {
                 .overlay { if isLost && flightData != nil { linkBar } }
             if isFlightActive && access.follows {
                 SeparateView { readBand(isWide: isWide) }
-                    .opacity(isLost ? CompanionLinkAge.opacity : 1)
+                    .opacity(isLost && !isOnOwnGPS ? CompanionLinkAge.opacity : 1)
                 pagePicker(isWide: isWide)
                 SeparateView { pageContent(isWide: isWide) }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.horizontal, isWide ? 4 : 0)   // the page's own 12 pt, to the Cockpit's 16
-                    .opacity(isLost ? CompanionLinkAge.opacity : 1)
+                    // MAP dims itself: not while the aircraft on it is where this device's GPS says.
+                    .opacity(isLost && page != .map ? CompanionLinkAge.opacity : 1)
                     .overlay(alignment: .bottom) {
                         if let offer = memoryUndo, !isLost {
                             NavUndoToast(offer: offer) { memoryUndo = nil }
@@ -157,21 +172,31 @@ struct CompanionFlightView: View {
     /// The age of what is shown, over the header. (UX11-15)
     private var linkBar: some View {
         CompanionLinkBar(receivedAt: companionConnectivityManager.lastReceivedDataAt,
-                         lookingFor: isConnected ? nil : otherDevice,
+                         lookingFor: isConnected ? nil : otherDevice, isOnOwnGPS: isOnOwnGPS,
                          onStandalone: isConnected ? nil : { companionConnectivityManager.switchToStandalone() })
     }
 
     // MARK: - The pages
 
-    private var suggestedPage: CockpitPage { isAirborne ? .route : .checklist }
+    private var suggestedPage: CockpitPage { isAirborne ? .map : .checklist }
     private var page: CockpitPage { pageChoice.page(suggested: suggestedPage) }
 
     /// A page picked by the pilot: the picker, the read band's lines, the slot's "open the list".
     private func pick(_ page: CockpitPage) { pageChoice.pick(page, suggested: suggestedPage) }
 
     private func pagePicker(isWide: Bool) -> some View {
-        CockpitPagePicker(selection: Binding(get: { page }, set: { pick($0) }), pages: [.checklist, .route],
-                          fillsWidth: !isWide)
+        let selection = Binding(get: { page }, set: { pick($0) })
+        return Group {
+            if isWide {
+                CockpitPagePicker(selection: selection)
+            } else {
+                // The words alone where the icons don't fit, as in the Cockpit.
+                ViewThatFits(in: .horizontal) {
+                    CockpitPagePicker(selection: selection, fillsWidth: true)
+                    CockpitPagePicker(selection: selection, fillsWidth: true, showsIcons: false)
+                }
+            }
+        }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, isWide ? 16 : 12)
             .padding(.top, isWide ? ReadBandMetrics.blockGap : 6)
@@ -180,27 +205,57 @@ struct CompanionFlightView: View {
 
     @ViewBuilder
     private func pageContent(isWide: Bool) -> some View {
-        if page == .checklist {
-            checklistPage
-        } else {
+        // The lists' own 12 pt, to the Cockpit's 16 on an iPad; the chart goes edge to edge.
+        switch page {
+        case .checklist:
+            checklistPage.padding(.horizontal, isWide ? 4 : 0)
+        case .map:
+            CompanionMapPage(flight: followed, layout: isWide ? .wide : .narrow)
+        case .route:
             CompanionNavPage(flightData: flightData, snapshot: flightPlan, isWide: isWide)
+                .padding(.horizontal, isWide ? 4 : 0)
         }
     }
 
     /// The Cockpit's read band on an iPad, whole; the phone's own, with the turn arrow and NOW beside NEXT.
     @ViewBuilder
     private func readBand(isWide: Bool) -> some View {
-        let nav = CompanionNav(flightData: flightData, snapshot: flightPlan)
+        // The figures as this device can still say them. (t8)
+        let shown = flightData?.positioned(followed.position, ownFix: ownFix)
+        let nav = CompanionNav(flightData: shown, snapshot: flightPlan)
+        let frequencies = isOnOwnGPS ? CompanionLinkAge.opacity : 1
         let onNextTap: (() -> Void)? = flightData?.radioSwitch == true && isOwn && !isLost ? { switchRadio() } : nil
         if isWide {
-            CockpitReadRows(layout: .wide, strip: StripReading(companion: flightData), next: NextFigures(companion: nav),
+            CockpitReadRows(layout: .wide, strip: StripReading(companion: shown, isBlank: isLost && !isOnOwnGPS), next: NextFigures(companion: nav),
                             now: flightData?.nowFrequency.map { PhaseFrequency(companion: $0, role: .current) },
                             nextFrequency: flightData?.nextFrequency.map { PhaseFrequency(companion: $0, role: .next) },
-                            onShowRoute: { pick(.route) }, onNextTap: onNextTap)
+                            onShowRoute: { pick(.route) }, onNextTap: onNextTap, frequenciesOpacity: frequencies)
                 .padding(.top, 4)
         } else {
-            CompanionReadBand(flightData: flightData, nav: nav, onShowNav: { pick(.route) }, onNextTap: onNextTap)
+            CompanionReadBand(flightData: shown, nav: nav, onShowNav: { pick(.route) }, onNextTap: onNextTap,
+                              frequenciesOpacity: frequencies)
         }
+    }
+
+    // MARK: - Whose position (t8)
+
+    /// This device's last fix. The latest, not the pipeline's: that one takes fixes 5 m apart, and a slow taxi would
+    /// look like no fix.
+    private var ownFix: CLLocation? { locationManager.latestFix ?? locationManager.currentLocation }
+    private var isOnOwnGPS: Bool { isLost && followed.position == .thisDevice }
+
+    private func updateFollowed() {
+        guard isFlightActive, access.follows else { return }
+        followed.update(data: flightData, receivedAt: companionConnectivityManager.lastReceivedDataAt,
+                        snapshot: flightPlan, isLost: isLost, ownFix: ownFix)
+    }
+
+    /// This device's GPS runs while the link is lost, where it is allowed already, and no longer: a guest's battery
+    /// pays for nothing else.
+    private func useOwnGPS(_ on: Bool) {
+        guard on != startedOwnGPS else { return }
+        startedOwnGPS = on
+        if on { locationManager.startLocationUpdatesIfAllowed() } else { locationManager.stopLocationUpdates() }
     }
 
     private var actBand: some View {

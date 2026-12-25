@@ -385,6 +385,8 @@ struct NavigationMapView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The callouts' official chart opens in the browser. (6.2.0)
     @Environment(\.openURL) private var openURL
+    /// A follower's map: another device's aircraft and route on this one's chart. (6.12.0)
+    @Environment(\.followedPosition) private var followedPosition
 
     @Binding var isPresented: Bool
     /// False in the Plan tab, where the map is a section of the screen rather than a cover to close.
@@ -586,7 +588,7 @@ struct NavigationMapView: View {
                                                    detector: flightEventDetector, appState: appState))
         // The pilot's note on an aerodrome, from its callout: written on the ground, read in flight. (6.7.0)
         .sheet(item: $aerodromeNote) { ref in
-            AerodromeNoteSheet(aerodrome: ref, readOnly: appState.isFlightActive)
+            AerodromeNoteSheet(aerodrome: ref, readOnly: appState.isFlightActive || followedPosition != nil)
                 .environmentObject(AerodromeNoteStore.shared)
         }
         // What the card or the map has on the device, read on request, in flight too. (decided 6 Nov 2026)
@@ -932,7 +934,10 @@ struct NavigationMapView: View {
 
     /// What this map draws: one style per screen, and EVERY AIRSPACE or the Map sheet's row can take it away.
     private var mapFeatures: MapFeatures {
-        var features: MapFeatures = dryRunSession != nil ? .dryRun : chrome == .plan ? .navigation : .cockpit
+        var features: MapFeatures = followedPosition != nil ? .follower
+            : dryRunSession != nil ? .dryRun : chrome == .plan ? .navigation : .cockpit
+        // Where the aircraft was, not where it goes. (6.12.0)
+        if followedPosition == .frozen { features.remove(.trackVector) }
         if cockpitMap?.allLimits == true, chrome != .plan { features = features.showingAllLimits() }
         if !appState.settings.showAirspaceLimits { features.subtract([.airspaceTags, .airspaceLabels]) }
         return features
@@ -1972,10 +1977,13 @@ struct NavigationMapView: View {
             legsBand: legsBand,
             onOpenOfficialChart: { openURL($0) },
             onOpenAerodromeNote: { aerodromeNote = $0 },
-            isInFlight: appState.isFlightActive,
+            isInFlight: appState.isFlightActive || followedPosition != nil,
             features: mapFeatures,
+            aircraftIsOld: followedPosition == .frozen,
             selectedAirspaceId: selectedStackAirspace
         )
+        // Old, all of it: dimmed with the rest of the follower's screen, but for the chrome, which works. (6.12.0)
+        .opacity(followedPosition == .frozen ? CompanionLinkAge.opacity : 1)
     }
 
     // MARK: - Top Bar
@@ -4404,6 +4412,8 @@ struct AeroMapView: View {
     var isInFlight: Bool = false
     /// What this surface draws and what its taps do; the inputs it leaves out are ignored. (6.7.0)
     var features: MapFeatures = .navigation
+    /// The aircraft is drawn where it was last known, hollow and grey: a follower's map over a lost link. (6.12.0)
+    var aircraftIsOld: Bool = false
     /// The route builder's route, its pins and its editing (`PlannedRouteLayer`). (6.7.0)
     var plannedRoute = PlannedRoute()
     /// The crossed airspace tapped in the route builder's list, drawn brighter. (#4)
@@ -4526,6 +4536,24 @@ struct AeroMapView: View {
 
     /// The ownship: the airplane symbol in white with a dark outline (the flight-deck convention; gold sank into the
     /// ICAO chart's own yellows), pointing east (heading 90°). Both map engines draw it. (v6.0 · P5, 6.8.0)
+    /// The aircraft where it was last known: the outline alone, dark, which is what shows grey on a dimmed map.
+    /// (6.12.0)
+    static let oldOwnshipImage: UIImage? = {
+        let config = UIImage.SymbolConfiguration(pointSize: 20, weight: .bold)
+        guard let image = UIImage(systemName: "airplane", withConfiguration: config) else { return nil }
+        let stroke: CGFloat = 2.5
+        let size = CGSize(width: image.size.width + stroke * 2, height: image.size.height + stroke * 2)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            let outline = image.withTintColor(UIColor(white: 0.05, alpha: 1), renderingMode: .alwaysOriginal)
+            for step in 0..<12 {
+                let angle = CGFloat(step) * .pi / 6
+                outline.draw(at: CGPoint(x: stroke + cos(angle) * stroke, y: stroke + sin(angle) * stroke))
+            }
+            context.cgContext.setBlendMode(.destinationOut)
+            image.withTintColor(.black, renderingMode: .alwaysOriginal).draw(at: CGPoint(x: stroke, y: stroke), blendMode: .destinationOut, alpha: 1)
+        }
+    }()
+
     static let ownshipImage: UIImage? = {
         let config = UIImage.SymbolConfiguration(pointSize: 20, weight: .bold)
         guard let image = UIImage(systemName: "airplane", withConfiguration: config) else { return nil }

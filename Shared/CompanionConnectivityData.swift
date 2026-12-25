@@ -169,13 +169,14 @@ struct CompanionFlightData: Codable {
     // Settings
     let alwaysUseUTC: Bool
 
-    // GPS data (the master's EFFECTIVE location — its own fix, or a companion's when borrowing)
-    let latitude: Double?
-    let longitude: Double?
-    let speedMPS: Double?
-    let altitudeFeet: Double?
-    let courseDegrees: Double?
-    let gpsSignalStatus: String
+    // GPS data (the master's EFFECTIVE location — its own fix, or a companion's when borrowing). `var`: a
+    // follower shows its own over a lost link (`positioned`). (6.12.0)
+    var latitude: Double?
+    var longitude: Double?
+    var speedMPS: Double?
+    var altitudeFeet: Double?
+    var courseDegrees: Double?
+    var gpsSignalStatus: String
 
     /// Whether the master has its OWN valid GPS fix. When false, a viewer that has a fix streams a
     /// `peerGPS` message up so the master can run the flight off the companion's location. (v4.1 shared-GPS)

@@ -4498,6 +4498,12 @@ enum L10n {
             String(format: String(localized: "companion.olderLeader"), device)
         }
         static let askAgain = String(localized: "companion.askAgain")
+        static let figuresFromThisGPS = String(localized: "companion.figuresFromThisGPS")
+        static let ownChart = String(localized: "companion.ownChart")
+        static let aircraftFromThisGPS = String(localized: "companion.aircraftFromThisGPS")
+        static func aircraftLastKnown(seconds: Int) -> String {
+            String(format: String(localized: "companion.aircraftLastKnown"), seconds)
+        }
         static let askingAgain = String(localized: "companion.askingAgain")
 
         // The pilot's own devices (6.1.0)

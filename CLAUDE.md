@@ -126,6 +126,7 @@ The thread carries the admin around a flight (PLAN, PREPARE, CLOSE); FLY, the 16
 - A thread is OPTIONAL and stays so: a flight without one starts and ends as it always did. END FLIGHT resolves it (`threadToCloseOut(…)`) BEFORE `deactivateFlightPlan()`; `nil` means nothing below runs, and `FlightLauncher`'s guards never depend on one.
 - `ThreadTaskEngine` is pure. A task stores a key, never words (`ThreadTaskPresentation`), and `ThreadTaskKey`'s raw value is persisted: add a case, never rename one.
 - The close-flight-plan reminder is the one that matters (Zurich RCC alerts 30 min after the ETA): only when "flight plan filed" was ticked, red, no auto-dismiss. `NotificationService` sends it and a T−24 h nudge, plus one notice per aircraft request sent from the app, when the app reads it live (6.3.0; read on foreground, no background work), and one per flight left open (6.12.0); nothing else.
+- A landing the app didn't measure is asked about on the red ATC card (`LandedWhere`, 6.12.0), since the card gives the rule of the country landed in; the answer is recorded as END FLIGHT records a landing elsewhere (`FlightCreator.landed`), and never over a measured one.
 - Reminders and links, never integrations: skybriefing and DABS are opened, then ticked.
 - `FlightThreadManager` takes `defaults:` (the test host shares the app's bundle id).
 

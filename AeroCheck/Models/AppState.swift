@@ -3821,6 +3821,15 @@ class AppState {
         }
     }
 
+    /// Where the pilot says the flight landed, when the app didn't measure it: the logbook's arrival. (6.12.0)
+    func recordArrival(_ ident: String, flightId: UUID, plan: FlightPlan?) {
+        guard let index = flights.firstIndex(where: { $0.id == flightId }), flights[index].landingTime == nil else { return }
+        flights[index].arrivalAirportIdent = ident
+        if let plan, flights[index].flightPlan?.id == plan.id { flights[index].flightPlan = plan }
+        flights[index].touch()
+        saveFlight(flights[index])
+    }
+
     func updateFlightName(_ flight: Flight, name: String) {
         if let index = flights.firstIndex(where: { $0.id == flight.id }) {
             flights[index].name = name

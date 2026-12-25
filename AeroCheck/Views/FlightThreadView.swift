@@ -1975,6 +1975,9 @@ struct FlightThreadView: View {
                             .scaledFont(size: 13, weight: .semibold, relativeTo: .footnote)
                             .foregroundColor(.primaryText)
                     }
+                    if let flight = flownFlight(thread), let planned = LandedWhere.planned(for: thread, flight: flight) {
+                        LandedWhereLine(threadId: thread.id, planned: planned, flight: flight)
+                    }
                 }
                 Spacer()
             }
@@ -2202,6 +2205,10 @@ struct FlightThreadView: View {
         return openAIPDataService.fisSectors(containing: at).first?.primaryFrequency.map { frequency in
             [frequency.name, frequency.value].compactMap { $0 }.joined(separator: " ")
         }
+    }
+
+    private func flownFlight(_ thread: FlightThread) -> Flight? {
+        thread.flightId.flatMap { id in appState.flights.first { $0.id == id } }
     }
 
     /// How this flight's plan is closed, the field's tower known from the app's data. (6.5.0)

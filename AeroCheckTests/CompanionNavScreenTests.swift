@@ -293,7 +293,7 @@ final class CompanionNavScreenTests: XCTestCase {
             if let current = snap { snap = Self.withDivert(current, divert) }
             var placed: [Int: CGRect] = [:]
             let band = CompanionActBand(nav: CompanionNav(flightData: data, snapshot: snap), flightData: data,
-                                        snapshot: snap, checkSlot: checkSlot, onCheckSlot: { _ in },
+                                        snapshot: snap, checkSlot: checkSlot,
                                         onPlace: { placed[$0] = $1 })
             Self.render(band.environmentObject(manager), size: CGSize(width: 820, height: 160))
             XCTAssertEqual(placed.count, 4, name)

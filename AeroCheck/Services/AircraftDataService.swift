@@ -883,7 +883,7 @@ class AircraftDataService: ObservableObject {
     // the device holds one at the same or a higher revision; the list's word that the file is withdrawn
     // (the registration listed with no revision) withdraws the bundled copy too.
 
-    private static let bundledMassBalanceResource = "wt9-dynamic-massbalance"
+    private nonisolated static let bundledMassBalanceResource = "wt9-dynamic-massbalance"
 
     nonisolated static func loadBundledMassBalance(bundle: Bundle = .main) -> AircraftMassBalance? {
         guard let url = bundle.url(forResource: bundledMassBalanceResource, withExtension: "json"),

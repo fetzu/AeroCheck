@@ -27,11 +27,19 @@ struct ContentView: View {
     /// A dry run's Cockpit covers the app while one runs. (6.4.0)
     @ObservedObject private var dryRuns = DryRunCenter.shared
 
-    /// The Companion screen is up: a flight surface, though the flight is the iPad's. No banner comes over it.
+    /// The Companion screen is up: a flight surface, though the flight is another device's. No banner comes over
+    /// it, and it never covers a flight of this device's own. (6.12.0)
     private var showsCompanionScreen: Bool {
-        companionConnectivityManager.currentRole == .viewer &&
+        !appState.isFlightActive && companionConnectivityManager.currentRole == .viewer &&
             (companionConnectivityManager.connectionState == .connected
-                || companionConnectivityManager.connectionState == .reconnecting)
+                || companionConnectivityManager.connectionState == .reconnecting
+                || companionConnectivityManager.turnedAway != nil
+                || companionConnectivityManager.passengerClosing != nil)
+    }
+
+    /// Those drawn over the red "Close your ATC flight plan" wait until it is gone: the data's nudge hid it. (6.12.0)
+    private var lesserBannersAllowed: Bool {
+        GroundBannerRule.mayShowOverTheRest(bannersAllowed: bannersAllowed, flightPlanIsOpen: threadManager.openFlightPlanNotice != nil)
     }
 
     /// A banner may come: no flight here, none on the Companion screen, and the safety gate passed.
@@ -54,32 +62,48 @@ struct ContentView: View {
                                                                    bottomInset: geometry.safeAreaInsets.bottom)
 
             ZStack {
-                if appState.needsDisclaimerAcceptance {
+                switch appState.firstScreen(showsCompanion: showsCompanionScreen,
+                                            isJoining: companionConnectivityManager.joinedCode != nil) {
+                case .whoFlies:
+                    WhoFliesView { use in withAnimation { appState.setDeviceUse(use) } }
+                        .transition(.opacity)
+                case .passengerNotice:
+                    PassengerNoticeView(onBack: { withAnimation { appState.setDeviceUse(nil) } }) {
+                        withAnimation { appState.acceptPassengerNotice() }
+                        companionConnectivityManager.followAsPassenger()
+                    }
+                    .transition(.opacity)
+                case .joinFlight:
+                    JoinFlightView(manager: companionConnectivityManager)
+                        .transition(.opacity)
+                case .safetyNotice:
                     // Ahead of onboarding, not inside it: onboarding's "Skip" jumps straight to
                     // completeOnboarding(), so a disclaimer page in that TabView would be one tap
                     // from being skipped. An acknowledgement that can be skipped is not one.
-                    DisclaimerView(mode: .gate) {
+                    // Back to the first screen for whoever has just answered it, a passenger who tapped "I'm a pilot".
+                    DisclaimerView(mode: .gate, onBack: appState.deviceUse == nil || appState.acceptedDisclaimerVersion > 0 ? nil
+                                   : { withAnimation { appState.setDeviceUse(nil) } }) {
                         withAnimation { appState.acceptDisclaimer() }
                     }
                     .transition(.opacity)
-                } else if !appState.hasSeenOnboarding {
+                case .onboarding:
                     OnboardingView()
                         .transition(.opacity)
-                } else if showsCompanionScreen {
-                    // A viewer iPhone mirrors the master iPad's flight and has no local flight of
-                    // its own, so this is checked BEFORE `isFlightActive` (always false on the
-                    // viewer — previously a connected viewer fell through to HomeView and never
-                    // showed the companion screen). Staying through `.reconnecting` avoids a flicker
-                    // back to Home on a transient drop; CompanionFlightView shows its own banner. (PR-16)
+                case .companion:
+                    // Another device's flight, never over one of this device's own. Staying through
+                    // `.reconnecting` avoids a flicker back to Home on a transient drop;
+                    // CompanionFlightView shows its own banner. (PR-16; 6.12.0)
                     CompanionFlightView()
                         .transition(.opacity)
-                } else if appState.isFlightActive {
-                    FlightView()
-                        .transition(.opacity)
-                } else {
-                    // On the ground: Today · Plan · Logbook · Aircraft · Settings. (v6.0 · P1)
-                    GroundView()
-                        .transition(.opacity)
+                case .app:
+                    if appState.isFlightActive {
+                        FlightView()
+                            .transition(.opacity)
+                    } else {
+                        // On the ground: Today · Plan · Logbook · Aircraft · Settings. (v6.0 · P1)
+                        GroundView()
+                            .transition(.opacity)
+                    }
                 }
 
                 // Rotation prompt on iPhone in landscape — but NEVER over a flight surface.
@@ -147,7 +171,7 @@ struct ContentView: View {
 
                 // v5.x: a circuit session that ended with nothing following it. An offer, not a
                 // thread created behind the pilot's back — dismissing it is a complete answer.
-                if let offer = threadManager.circuitCloseOutOffer, bannersAllowed {
+                if let offer = threadManager.circuitCloseOutOffer, lesserBannersAllowed {
                     VStack {
                         CircuitCloseOutBanner(
                             routeLabel: offer.routeLabel,
@@ -163,7 +187,7 @@ struct ContentView: View {
                 }
 
                 // v4.1.0 Data Freshness: snoozable nudge when a dataset is stale (Home only, not in flight).
-                if dataStatusManager.showStaleNudge && bannersAllowed && appState.settings.hasCompletedOnboarding {
+                if dataStatusManager.showStaleNudge && lesserBannersAllowed && appState.settings.hasCompletedOnboarding {
                     VStack {
                         DataFreshnessNudgeBanner(message: L10n.DataStorage.nudgeMessage) {
                             // Off for a week, and to where it can be put right.
@@ -177,6 +201,7 @@ struct ContentView: View {
                 }
             }
             .animation(.easeInOut(duration: 0.3), value: appState.acceptedDisclaimerVersion)
+            .animation(.easeInOut(duration: 0.3), value: appState.deviceUse)
             .animation(.easeInOut(duration: 0.3), value: appState.settings.hasCompletedOnboarding)
             .animation(.easeInOut(duration: 0.3), value: appState.isFlightActive)
             .animation(.easeInOut(duration: 0.3), value: companionConnectivityManager.connectionState)
@@ -435,18 +460,18 @@ struct ContentView: View {
                     .environmentObject(flightPlanManager)
             }
         }
-        // SEC-C40 follow-up: a paired peer asking to drive checklist/waypoint state must be
-        // authorised by whoever holds the master. That prompt was mounted ONLY on the Companion
+        // SEC-C40 follow-up: a paired device asking to follow must be let in by whoever holds the
+        // device that runs the flight. That prompt was mounted ONLY on the Companion
         // settings page, which is reachable only from HomeView — and HomeView is not in the
         // hierarchy while a flight is active. So during flight, exactly when a viewer is most
         // likely to reach for a control, the request had nowhere to present and was silently
         // swallowed. Mounting it here covers Home, FlightView and CompanionFlightView.
         //
         // It stays mounted on the settings page as well: Settings is presented as a
-        // `fullScreenCover` over HomeView, and this root alert cannot present above that cover.
+        // `fullScreenCover` over HomeView, and this root sheet cannot present above that cover.
         // The two are mutually exclusive in practice — whichever host is actually on screen owns
         // the prompt — and they share one binding, so answering either clears both.
-        .modifier(CompanionCommandAuthorizationAlert(manager: companionConnectivityManager))
+        .modifier(CompanionAskPresenter(manager: companionConnectivityManager))
         // PR-01: a crash-recovered flight resumed GPS recording automatically — tell the pilot so
         // they know tracking is live again (presented over FlightView, which a restored flight shows).
         .alert(L10n.Alert.flightRestoredTitle, isPresented: Binding(
@@ -869,19 +894,26 @@ private extension ContentView {
         ScreenAwakeRule.keepsAwake(isFlightActive: appState.isFlightActive,
                                    companionRole: companionConnectivityManager.currentRole,
                                    companionState: companionConnectivityManager.connectionState,
-                                   isDryRunning: dryRuns.isRunning)
+                                   isDryRunning: dryRuns.isRunning, isResting: appState.isResting)
     }
+}
+
+/// The banners at the top of the ground's screens share one place, the later over the earlier. An ATC flight plan left open
+/// comes first: search and rescue is alerted for it, and nothing for old data or a circuits' logbook line. (6.12.0)
+enum GroundBannerRule {
+    static func mayShowOverTheRest(bannersAllowed: Bool, flightPlanIsOpen: Bool) -> Bool { bannersAllowed && !flightPlanIsOpen }
 }
 
 /// When the screen stays on: for as long as a flight runs, and only then, a kneeboard iPad must not
 /// lock mid-approach and one on the desk should (v6.0 · P7). And on a Companion iPhone while it shows the
 /// iPad's flight (`.connected`, or `.reconnecting` within the grace after a drop): it runs no flight of
 /// its own, so it locked after its auto-lock delay, was suspended, and the link went with it. (6.2.0)
-/// And during a dry run, flown as a flight is. (6.4.0)
+/// And during a dry run, flown as a flight is. (6.4.0) Not with a flight left open, once the device rests. (6.12.0)
 enum ScreenAwakeRule {
     static func keepsAwake(isFlightActive: Bool, companionRole: CompanionRole,
-                           companionState: CompanionConnectionState, isDryRunning: Bool = false) -> Bool {
-        if isFlightActive || isDryRunning { return true }
+                           companionState: CompanionConnectionState, isDryRunning: Bool = false,
+                           isResting: Bool = false) -> Bool {
+        if (isFlightActive && !isResting) || isDryRunning { return true }
         return companionRole == .viewer && (companionState == .connected || companionState == .reconnecting)
     }
 }

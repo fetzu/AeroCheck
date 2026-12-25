@@ -693,6 +693,9 @@ private struct InvalidValueAlert: ViewModifier {
 
 /// The latitude or the longitude of a waypoint. A tap selects the figure, so what is typed replaces it, as in the mass
 /// and balance boxes; a second tap places the cursor. (device check of 6.11.2, w2-2)
+///
+/// The keyboard with digits and punctuation: an iPhone's number pad has no minus, so a longitude west of Greenwich or
+/// a latitude south of the equator couldn't be typed. (walk of 6.11.2)
 private struct CoordinateField: View {
     let label: String
     let placeholder: String
@@ -706,7 +709,8 @@ private struct CoordinateField: View {
                 .scaledFont(size: 11, relativeTo: .caption2)
                 .foregroundColor(.secondaryText)
             TextField(placeholder, text: $text)
-                .keyboardType(.decimalPad)
+                .keyboardType(.numbersAndPunctuation)
+                .autocorrectionDisabled()
                 .scaledFont(size: 14, design: .monospaced, relativeTo: .subheadline)
                 .foregroundColor(.primaryText)
                 .focused($focused)
@@ -722,9 +726,11 @@ private struct CoordinateField: View {
 /// dot, so "46,5" read as nothing: Done refused "invalid coordinates", and the map picker opened at 47, 7. The
 /// fuel, fee, cost, mass and plan boxes already took the comma. (review ST11-40)
 enum CoordinateEntry {
-    /// "--1.55" as "-1.55": a coordinate typed or pasted with its own minus after the one the box kept.
+    /// "--1.55" as "-1.55": a coordinate typed or pasted with its own minus after the one the box kept. Any dash in
+    /// front counts as the minus: the keyboard can turn two typed in a row into one long dash.
     static func withOneSign(_ text: String) -> String {
-        text.hasPrefix("--") ? String(text.dropFirst()) : text
+        let figure = text.drop { "-\u{2212}\u{2013}\u{2014}".contains($0) }
+        return figure.count == text.count ? text : "-" + figure
     }
 
     static func degrees(_ text: String) -> Double? {

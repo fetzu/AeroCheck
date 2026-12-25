@@ -17,13 +17,15 @@ struct DisclaimerView: View {
     enum Mode { case gate, review }
 
     let mode: Mode
+    var onBack: (() -> Void)?
     var onAccept: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
-    init(mode: Mode = .gate, onAccept: (() -> Void)? = nil) {
+    init(mode: Mode = .gate, onBack: (() -> Void)? = nil, onAccept: (() -> Void)? = nil) {
         self.mode = mode
+        self.onBack = onBack
         self.onAccept = onAccept
     }
 
@@ -32,6 +34,17 @@ struct DisclaimerView: View {
             Color.cockpitBackground.ignoresSafeArea()
 
             VStack(spacing: 0) {
+                if let onBack {
+                    Button(action: onBack) {
+                        Label(L10n.Button.back, systemImage: "chevron.left")
+                            .font(.aero(.subheadline).weight(.medium))
+                            .foregroundColor(.secondaryText)
+                            .padding(.horizontal, 20)
+                            .frame(minHeight: 44)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("disclaimer.back")
+                }
                 // GeometryReader + minHeight so the notice sits centred on an iPad, where it fits
                 // with room to spare, and scrolls normally on a phone or at large Dynamic Type.
                 // Without it the text hugs the top and leaves a third of the iPad blank.

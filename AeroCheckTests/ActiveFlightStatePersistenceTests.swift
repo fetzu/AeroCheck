@@ -508,6 +508,13 @@ final class ActiveFlightStatePersistenceTests: XCTestCase {
         let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
         XCTAssertNil(try decoder.decode(ActiveFlightState.self, from: JSONSerialization.data(withJSONObject: older)).landedCard)
 
+        // What a later build may write there never costs the flight its checkpoint. (6.12.0)
+        for odd: Any in ["text", [["device": 7]], [String: Any]()] {
+            older["companionAllowances"] = odd
+            let state = try decoder.decode(ActiveFlightState.self, from: JSONSerialization.data(withJSONObject: older))
+            XCTAssertEqual(state.companionAllowances?.devices, [])
+        }
+
         relaunched.clearActiveFlightState()
         relaunched.isFlightActive = false
         source.isFlightActive = false

@@ -288,7 +288,7 @@ struct CompanionDivertPicker: View {
                         .foregroundColor(theme.textPrimary)
                 }
                 .frame(maxWidth: .infinity, minHeight: CockpitTarget.control, alignment: .leading)
-                Text(L10n.Companion.divertAllowOnIPad)
+                Text(L10n.Companion.divertAllowThere)
                     .font(.aero(size: CockpitType.label))
                     .foregroundColor(theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

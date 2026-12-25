@@ -359,12 +359,27 @@ struct AppSettings: Codable, Equatable {
     /// same rule as a CloudKit record's (`preservingFieldsUnknownTo`), on the file path. (review ST11-13)
     static func takingFile(_ file: AppSettings, lastSavedHere: AppSettings?) -> AppSettings {
         var taken = file.clampedForIngest().migratedLocally()
-        guard let lastSavedHere else { return taken }
+        guard let lastSavedHere else {
+            // No copy: an update from a build that kept none, whose Companion mode stays as it was, or a fresh
+            // install reading another device's file, whose choice to follow or lead isn't this one's.
+            taken.followsAnotherDevice = nil
+            return taken
+        }
+        taken = taken.keepingCompanionChoices(of: lastSavedHere)
         // Only what the copy's own writer could express: a copy is never older than the field it fills in.
         for field in protectedFields where file.couldNotExpress(field) && !lastSavedHere.couldNotExpress(field) {
             field.keep(&taken, lastSavedHere)
         }
         return taken
+    }
+
+    /// Companion mode and which side this device is on are its own, whatever record or shared file comes in:
+    /// "Go Standalone" on the phone turned Companion mode off on the iPad too. (6.12.0)
+    func keepingCompanionChoices(of here: AppSettings) -> AppSettings {
+        var kept = self
+        kept.enableCompanionMode = here.enableCompanionMode
+        kept.followsAnotherDevice = here.followsAnotherDevice
+        return kept
     }
 
     /// Whether `preservingFieldsUnknownTo(incoming)` gave back a value `incoming` doesn't hold: the
@@ -422,7 +437,11 @@ struct AppSettings: Codable, Equatable {
     var shareCardMapLayer: ShareCardMapLayer = .standard
 
     // Companion mode
-    var enableCompanionMode: Bool = false // When true, companion connectivity is available
+    var enableCompanionMode: Bool = false // When true, companion connectivity is available. This device's own
+    /// "Follow Another Device": on, this device shows another one's flight; off, it runs the flight and others
+    /// follow it. nil: never touched, the device kind's default (`CompanionRole.automatic`). This device's own.
+    /// (6.12.0)
+    var followsAnotherDevice: Bool?
     var companionRole: CompanionRoleSetting = .auto // DEPRECATED (v4.1): role is now auto by device type; retained for decode compat only
 
     // Developer mode is NOT persisted - revealed by tapping the version 5× in About, it resets to false
@@ -505,6 +524,7 @@ struct AppSettings: Codable, Equatable {
         case enableAirspaceStreaming
         case autoUpdateOfflineData
         case enableCompanionMode
+        case followsAnotherDevice
         case companionRole
         case pilotName, aircraftRates, weightBalanceProfiles, sunlightBoost
         case massBalance
@@ -597,6 +617,7 @@ struct AppSettings: Codable, Equatable {
         enableAirspaceStreaming = (try? container.decodeIfPresent(Bool.self, forKey: .enableAirspaceStreaming)) ?? false
         autoUpdateOfflineData = (try? container.decodeIfPresent(Bool.self, forKey: .autoUpdateOfflineData)) ?? true
         enableCompanionMode = (try? container.decodeIfPresent(Bool.self, forKey: .enableCompanionMode)) ?? false
+        followsAnotherDevice = try? container.decodeIfPresent(Bool.self, forKey: .followsAnotherDevice)
         companionRole = (try? container.decodeIfPresent(CompanionRoleSetting.self, forKey: .companionRole)) ?? .auto
         // developerMode intentionally excluded - always defaults to false each launch
         // v5.0.0 numbers. Absent on every existing save; empty dictionaries mean "not set up yet",
@@ -754,6 +775,9 @@ struct ActiveFlightState: Codable {
     /// relaunch's catch-up dismissed with the detector's cards, so the landing was never counted. Optional, so an
     /// older checkpoint still decodes (no card). (review ST11-23)
     let landedCard: LandedCard?
+    /// Who may follow this flight on another device, and who may not (`AppState.companionAllowances`). Optional, so
+    /// an older checkpoint still decodes (each device asks again). (6.12.0)
+    let companionAllowances: CompanionFlightAllowances?
     let savedAt: Date
 
     /// Builds a snapshot from a **non-optional** flight, so a nil `currentFlight` can never
@@ -779,6 +803,7 @@ struct ActiveFlightState: Codable {
         self.startedAsCircuits = appState.startedAsCircuits
         self.radioHandover = appState.radioHandover
         self.landedCard = appState.landedCard
+        self.companionAllowances = appState.companionAllowances
         self.highestCompletedPhase = appState.highestCompletedPhase
         self.currentHighlightedItem = appState.currentHighlightedItem
         self.deferredItems = appState.deferredItems
@@ -825,6 +850,7 @@ struct ActiveFlightState: Codable {
         appState.startedAsCircuits = startedAsCircuits ?? isCircuitMode
         appState.radioHandover = radioHandover
         appState.landedCard = landedCard
+        appState.companionAllowances = companionAllowances
         appState.highestCompletedPhase = highestCompletedPhase
         appState.currentHighlightedItem = currentHighlightedItem
         appState.deferredItems = deferredItems ?? [:]
@@ -950,6 +976,12 @@ class AppState {
     var isFlightActive: Bool = false
     var currentFlight: Flight?
 
+    /// The device rests with this flight left open (`FlightRestKeeper`). Never written to disk: a launch wakes it. (6.12.0)
+    var rest: FlightRest? {
+        didSet { if rest != oldValue { liveActivity?.sync(from: self) } }
+    }
+    var isResting: Bool { isFlightActive && rest != nil && rest?.flightId == currentFlight?.id }
+
     /// What the flight says is due, and what it has passed with the check still open, this leg: set by
     /// the detector's cues (`noteFlightCue`), read by the check slot and the phase bar. (6.1, cues from
     /// the flight)
@@ -966,6 +998,20 @@ class AppState {
     /// Set from the checkpoint too (`ActiveFlightState.landedCard`), so a card waiting when the app was killed comes
     /// back. (review ST11-23)
     fileprivate(set) var landedCard: LandedCard?
+
+    // MARK: - Who follows this flight (6.12.0)
+
+    /// The pilot's answers about the devices that asked to follow this flight, for its checkpoint only: the Companion
+    /// session decides by its own list, and takes this one back after a relaunch. Nil with no answer given.
+    fileprivate(set) var companionAllowances: CompanionFlightAllowances?
+
+    /// The Companion session's answers changed: on disk at once.
+    func keepCompanionAllowances(_ allowances: CompanionFlightAllowances) {
+        let kept = allowances.devices.isEmpty ? nil : allowances
+        guard isFlightActive, kept != companionAllowances else { return }
+        companionAllowances = kept
+        checkpointActiveFlight(force: true)
+    }
 
     // MARK: - FREDA in cruise (6.1, "Checks in flight" Q6)
     // The rules are `FredaSchedule`'s (Freda.swift); this is where the flight keeps and records them.
@@ -1154,6 +1200,12 @@ class AppState {
     /// be shown it there too rather than have it silently pre-accepted from the cloud. A reinstall
     /// re-asks for the same reason.
     var acceptedDisclaimerVersion: Int = 0
+
+    /// Who uses this device, as said on the very first screen: nil until then, and on every device set up before 6.12.0,
+    /// which is a pilot's. Device-local, as the notice above is.
+    private(set) var deviceUse: DeviceUse?
+    /// A passenger has read the short notice that stands in for the pilot's.
+    private(set) var hasSeenPassengerNotice = false
     var settings: AppSettings = AppSettings()
     var showFlightLog: Bool = false
 
@@ -1371,6 +1423,8 @@ class AppState {
         // install AND for an in-place upgrade from a build that predates the notice: an existing user
         // has never been shown it either, so they see it once on the next launch.
         acceptedDisclaimerVersion = defaults.integer(forKey: acceptedDisclaimerVersionKey)
+        deviceUse = defaults.string(forKey: deviceUseKey).flatMap(DeviceUse.init)
+        hasSeenPassengerNotice = defaults.bool(forKey: passengerNoticeKey)
 
         // The chart the pilot last picked, on this device. (6.2, device check)
         navigationMapState.selectedLayer = NavigationMapState.savedLayer(in: defaults)
@@ -1450,7 +1504,7 @@ class AppState {
             // record always has them at their defaults) AND anything the writer's schema could
             // not express — otherwise a device on an older build erases the pilot's mass &
             // balance profiles and hourly rates for every device. (v4.1 + review F8)
-            var merged = self.settings.preservingFieldsUnknownTo(settings)
+            var merged = self.settings.preservingFieldsUnknownTo(settings).keepingCompanionChoices(of: self.settings)
             merged.developerMode = self.settings.developerMode
             // Where this device keeps its data is its own choice, never another device's.
             merged.iCloudSyncEnabled = self.settings.iCloudSyncEnabled
@@ -1763,6 +1817,7 @@ class AppState {
         radioHandover = nil
         radioNextIsDue = false
         landedCard = nil
+        companionAllowances = nil
         deferredItems = [:]
         deferredChecks = []
         highestCompletedPhase = .preflight
@@ -1846,6 +1901,7 @@ class AppState {
         radioHandover = nil
         radioNextIsDue = false
         landedCard = nil
+        companionAllowances = nil
         deferredItems = [:]
         deferredChecks = []
         currentPhase = .preflight
@@ -1922,6 +1978,7 @@ class AppState {
         radioHandover = nil
         radioNextIsDue = false
         landedCard = nil
+        companionAllowances = nil
         currentFlight = nil
         flightAircraft = nil
         isFlightActive = false
@@ -2119,7 +2176,7 @@ class AppState {
     }
 
     /// A jump over this many checks or more asks first. (J2)
-    static let jumpQuestionThreshold = 2
+    nonisolated static let jumpQuestionThreshold = 2
 
     /// The checks a jump to `target` passes over: the flown phases strictly between here and there
     /// (cruise and descent aren't flown in circuit mode). Empty for a jump back, or to the next phase.
@@ -2129,6 +2186,12 @@ class AppState {
         return ChecklistPhase.allCases[(from + 1)..<to].filter {
             !$0.isSkippedInCircuitMode(isCircuitMode) && !checkIsDone($0)
         }
+    }
+
+    /// The checks of this flight still to do, wherever it stands: what a follower's phase list counts a jump from.
+    /// (6.12.0)
+    var phasesToCheck: [ChecklistPhase] {
+        ChecklistPhase.allCases.filter { !$0.isSkippedInCircuitMode(isCircuitMode) && !checkIsDone($0) }
     }
 
     /// Whether the jump to `target` asks first.
@@ -3702,6 +3765,23 @@ class AppState {
         return imported
     }
     
+    /// A guest keeps the flight they followed, in their own logbook. Once: asked again, it is there already. False when it
+    /// couldn't be written, and then it isn't listed either. (6.12.0)
+    func keepFollowedFlight(_ summary: CompanionFlightSummary, as role: LogbookFunction, pilotInCommand: String) -> Bool {
+        guard !hasKept(summary) else { return true }
+        var flight = summary.keptFlight(as: role, pilotInCommand: pilotInCommand)
+        // Kept, deleted and kept again: newer than its deletion, as an import is.
+        if let mark = persistence.deletionMark(.flight, id: flight.id) {
+            flight.modifiedAt = DeletionRecords.stamp(after: mark.deletedAt)
+        }
+        guard saveFlight(flight) else { return false }
+        flights.append(flight)
+        flights.sort { ($0.startTime ?? .distantPast) > ($1.startTime ?? .distantPast) }
+        return true
+    }
+
+    func hasKept(_ summary: CompanionFlightSummary) -> Bool { flights.contains { $0.id == summary.keptFlightID } }
+
     /// Flights made rather than recorded, into the logbook as it keeps any: a dry run's world's made-up flights
     /// for its Logbook part (`DryRunLogbook`). Its AppState has no sync: they stay in its folder. (6.4.0)
     func addMadeUpFlights(_ made: [Flight]) {
@@ -3739,6 +3819,15 @@ class AppState {
             flights[index].touch()
             saveFlight(flights[index])
         }
+    }
+
+    /// Where the pilot says the flight landed, when the app didn't measure it: the logbook's arrival. (6.12.0)
+    func recordArrival(_ ident: String, flightId: UUID, plan: FlightPlan?) {
+        guard let index = flights.firstIndex(where: { $0.id == flightId }), flights[index].landingTime == nil else { return }
+        flights[index].arrivalAirportIdent = ident
+        if let plan, flights[index].flightPlan?.id == plan.id { flights[index].flightPlan = plan }
+        flights[index].touch()
+        saveFlight(flights[index])
     }
 
     func updateFlightName(_ flight: Flight, name: String) {
@@ -3842,6 +3931,29 @@ class AppState {
         acceptedDisclaimerVersion = AppState.currentDisclaimerVersion
         defaults.set(acceptedDisclaimerVersion, forKey: acceptedDisclaimerVersionKey)
         AppLog.general.info("Safety notice v\(AppState.currentDisclaimerVersion) acknowledged")
+    }
+
+    private let deviceUseKey = "deviceUse"
+    private let passengerNoticeKey = "hasSeenPassengerNotice"
+
+    /// The answer to the first screen; nil asks again. A pilot's leads to the safety notice and the onboarding, whatever
+    /// was answered before: nothing of theirs is skipped by having come as a passenger. (6.12.0, p2 to p4)
+    func setDeviceUse(_ use: DeviceUse?) {
+        deviceUse = use
+        defaults.set(use?.rawValue, forKey: deviceUseKey)
+    }
+
+    func acceptPassengerNotice() {
+        hasSeenPassengerNotice = true
+        defaults.set(true, forKey: passengerNoticeKey)
+    }
+
+    /// What the app opens on.
+    func firstScreen(showsCompanion: Bool, isJoining: Bool = false) -> FirstScreen {
+        FirstScreen.make(use: deviceUse, needsSafetyNotice: needsDisclaimerAcceptance,
+                         isNew: acceptedDisclaimerVersion == 0 && !hasSeenOnboarding, hasSeenOnboarding: hasSeenOnboarding,
+                         hasSeenPassengerNotice: hasSeenPassengerNotice, showsCompanion: showsCompanion, isFlightActive: isFlightActive,
+                         isJoining: isJoining)
     }
 
     /// Mark onboarding finished on THIS device (the gate) and record completion in the synced settings.

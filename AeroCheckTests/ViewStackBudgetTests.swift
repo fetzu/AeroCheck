@@ -308,10 +308,38 @@ final class ViewStackBudgetTests: XCTestCase {
             supportsFlightCues: true)
 
         let used = StackProbe.bytesUsed {
-            render(CompanionFlightView(initialMode: .nav), services: services, size: CGSize(width: 402, height: 874),
+            render(CompanionFlightView(initialPage: .route), services: services, size: CGSize(width: 402, height: 874),
                    companion: companion)
         }
         XCTAssertLessThan(used, Self.budget, "the Companion's NAV used \(used / 1_024) KB of stack")
+        // An iPad that follows: the Cockpit's read band and the wide page. (6.12.0)
+        for page in [CockpitPage.route, .checklist, .map] {
+            let wide = StackProbe.bytesUsed {
+                render(CompanionFlightView(initialPage: page), services: services, size: CGSize(width: 820, height: 1_180),
+                       companion: companion)
+            }
+            XCTAssertLessThan(wide, Self.budget, "the follower's \(page) on an iPad used \(wide / 1_024) KB of stack")
+        }
+
+        // A guest who looks: the passenger's screen on a phone and an iPad, and the flight once over. (6.12.0)
+        companion.lastReceivedData?.link = CompanionLinkStatus(access: .look, keep: true)
+        var record = PassengerRecord()
+        if var data = companion.lastReceivedData {
+            for i in 0..<50 {
+                data.latitude = 47.4 - Double(i) * 0.01
+                record.add(data, plan: companion.lastFlightPlanSnapshot, at: Date().addingTimeInterval(Double(i) * 10 - 600))
+            }
+        }
+        for size in [CGSize(width: 402, height: 874), CGSize(width: 820, height: 1_180)] {
+            let passenger = StackProbe.bytesUsed {
+                render(CompanionFlightView(), services: services, size: size, companion: companion)
+            }
+            XCTAssertLessThan(passenger, Self.budget, "the passenger's screen used \(passenger / 1_024) KB of stack")
+            let closing = StackProbe.bytesUsed {
+                render(PassengerClosing(record: record, onClose: {}), services: services, size: size, companion: companion)
+            }
+            XCTAssertLessThan(closing, Self.budget, "the passenger's closing screen used \(closing / 1_024) KB of stack")
+        }
     }
 
     /// A flight's page in the Flight Log with its checks (6.1, the debrief): an owed climb, a landing

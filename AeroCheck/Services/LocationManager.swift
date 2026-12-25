@@ -393,6 +393,7 @@ class LocationManager: NSObject, ObservableObject {
     
     /// Apply GPS priority setting — adjusts accuracy and distance filter
     func applyGPSPriority(_ priority: GPSPriority) {
+        guard !isResting else { return }   // `wake` applies it
         switch priority {
         case .precision:
             locationManager.desiredAccuracy = kCLLocationAccuracyBest
@@ -431,6 +432,8 @@ class LocationManager: NSObject, ObservableObject {
         self.lastPassageLanding = nil
         // FlightLauncher starts a flight with no track yet; one that has a track was restored.
         self.detectorCatchesUp = !(appState.currentFlight?.gpsTrack.isEmpty ?? true)
+        self.motion = FlightMotion()
+        self.isResting = false
         self.lastGoodSignalTime = FlightClock.now
         self.lastLocationUpdateTime = FlightClock.now
         self.lastSatelliteFixTime = FlightClock.now   // a session starts counting the 20 s too
@@ -492,6 +495,7 @@ class LocationManager: NSObject, ObservableObject {
     }
 
     func stopTracking() {
+        wake()
         isTracking = false
         // A flight that never got its permission stops waiting for it with the flight. (6.3.2)
         pendingTrackingStart = false
@@ -555,8 +559,45 @@ class LocationManager: NSObject, ObservableObject {
         AppLog.location.debugLine("GPS: \(onGround ? "ground mode (\(Int(groundModeDistanceFilter)) m for the pipeline)" : "flight mode")")
     }
 
+    // MARK: - At rest with a flight left open (6.12.0)
+
+    /// How the aircraft moves, by every usable fix of the flight: what `FlightRestRule` reads.
+    private(set) var motion = FlightMotion()
+    private(set) var isResting = false
+    /// The aircraft moved while the device was at rest: whoever put it there calls `wake()`.
+    var onMovementAtRest: (() -> Void)?
+    static let restDistance: CLLocationDistance = 50
+
+    /// A coarse watch, which Wi-Fi and the network's masts can keep: enough to see the aircraft leave. The flight goes on.
+    func rest() {
+        guard isTracking, !isDryRun, !isResting else { return }
+        isResting = true
+        locationManager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        locationManager.distanceFilter = Self.restDistance
+    }
+
+    func wake() {
+        guard isResting else { return }
+        isResting = false
+        locationManager.distanceFilter = kCLDistanceFilterNone
+        applyGPSPriority(appState?.settings.gpsPriority ?? .precision)
+        // The seconds at rest are no lost signal.
+        lastLocationUpdateTime = FlightClock.now
+        lastSatelliteFixTime = FlightClock.now
+    }
+
     /// Start location updates without recording (for navigation view)
     /// This enables GPS for real-time position display without storing track points
+    /// A start waits for the pilot's answer to the permission.
+    var isWaitingForPermission: Bool { pendingLocationUpdatesStart }
+
+    /// As `startLocationUpdates`, only where the pilot allowed it already: a follower whose link is lost never asks
+    /// in flight. (t8, 6.12.0)
+    func startLocationUpdatesIfAllowed() {
+        guard authorizationStatus == .authorizedWhenInUse || authorizationStatus == .authorizedAlways else { return }
+        startLocationUpdates()
+    }
+
     func startLocationUpdates() {
         guard !isDryRun else { return }
         guard authorizationStatus == .authorizedWhenInUse ||
@@ -806,7 +847,7 @@ class LocationManager: NSObject, ObservableObject {
     }
 
     private func checkSignalStatus() {
-        guard isTracking || isLocationUpdatesActive || isSharedGPSProviderActive else { return }
+        guard isTracking || isLocationUpdatesActive || isSharedGPSProviderActive, !isResting else { return }
         defer { logFixDigest() }
 
         // If GPS status is overridden (marketing mode), don't check real signal
@@ -1159,6 +1200,7 @@ class LocationManager: NSObject, ObservableObject {
     func injectCompanionLocation(_ location: CLLocation) {
         guard !marketingModeActive, !isDryRun else { return }
         guard !ownFixIsLive else { return }
+        motion.note(location, now: FlightClock.now)
         processLocation(location, isOwnFix: false)
     }
 
@@ -1169,6 +1211,12 @@ class LocationManager: NSObject, ObservableObject {
     /// `now` for the tests; the delegate passes the clock.
     func receiveDeviceFix(_ location: CLLocation, now: Date = FlightClock.now) {
         guard !marketingModeActive else { return }
+        let moved = isTracking && motion.note(location, now: now)
+        // At rest nothing is recorded until the aircraft moves; the fix that says so is the track's next point.
+        if isResting {
+            guard moved else { return }
+            onMovementAtRest?()
+        }
         if Self.passesGroundFilter(location, lastPassed: lastFilteredFix, groundMode: isGroundMode,
                                    filter: groundModeDistanceFilter) {
             lastFilteredFix = location

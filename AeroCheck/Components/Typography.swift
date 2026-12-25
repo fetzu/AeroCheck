@@ -90,14 +90,16 @@ enum CockpitType {
     /// Secondary labels: units, captions, counters, hints.
     static var label: CGFloat { label(for: .current) }
     /// Checklist rows and list rows.
-    static var row: CGFloat { size(kneeboard: 24, phone: 20) }
+    static var row: CGFloat { row(for: .current) }
     /// The current checklist item's response.
-    static var response: CGFloat { size(kneeboard: 28, phone: 24) }
+    static var response: CGFloat { response(for: .current) }
     /// Labels of the buttons in the thumb bar.
     static var button: CGFloat { button(for: .current) }
 
     /// The same at a given scale: for a view laid out at the other device's scale (its tests).
     static func label(for scale: CockpitScale) -> CGFloat { size(kneeboard: 20, phone: 17, scale: scale) }
+    static func row(for scale: CockpitScale) -> CGFloat { size(kneeboard: 24, phone: 20, scale: scale) }
+    static func response(for scale: CockpitScale) -> CGFloat { size(kneeboard: 28, phone: 24, scale: scale) }
     static func button(for scale: CockpitScale) -> CGFloat { size(kneeboard: 30, phone: 25, scale: scale) }
     /// The current checklist item's challenge.
     static var item: CGFloat { size(kneeboard: 42, phone: 36) }
@@ -116,6 +118,10 @@ enum CockpitType {
 enum CockpitTarget {
     /// The thumb bar: CHECK, MARK and their neighbours.
     static var thumb: CGFloat { CockpitType.size(kneeboard: 104, phone: 92) }
+    /// A row or a button of a sheet opened in flight (Divert): the 15 mm EFB control on the kneeboard; on the
+    /// phone, held in the hand, what lets the fields nearest stay in view together. (review UX11-11)
+    static var row: CGFloat { row(.current) }
+    static func row(_ scale: CockpitScale) -> CGFloat { CockpitType.size(kneeboard: 78, phone: 64, scale: scale) }
     /// Controls over the map: Map, orientation, centre, zoom. Short enough to leave the map visible.
     static var control: CGFloat { control(.current) }
     static func control(_ scale: CockpitScale) -> CGFloat { CockpitType.size(kneeboard: 64, phone: 50, scale: scale) }

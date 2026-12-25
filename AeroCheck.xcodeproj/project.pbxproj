@@ -20,6 +20,7 @@
 		94904401D761307525AB84F0 /* MassBalanceSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = D38529BC69EF02AD782B56AD /* MassBalanceSetup.swift */; };
 		9C245CEDFEEB6DCEAFCFF535 /* MassBalanceOwnFigures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9D3BFD8F44F411B6F90435 /* MassBalanceOwnFigures.swift */; };
 		A23229F88F4AF903D8BDF256 /* MassBalanceFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 995D03047A89A55D5A2449C4 /* MassBalanceFlight.swift */; };
+		C612A007000000000000000B /* FirstScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A007000000000000000C /* FirstScreen.swift */; };
 		CDC0EB952B1CE312E53D0184 /* FeeAnswerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5ACAC6DCC2BC34E5EA8E00 /* FeeAnswerView.swift */; };
 		B349C391EA0D699491994205 /* FeesPaidTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D776C532AA5F0DC685532946 /* FeesPaidTests.swift */; };
 		BC0257D9774529388B3578C1 /* MassBalanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06F709874D569CECB0049E97 /* MassBalanceTests.swift */; };
@@ -175,6 +176,18 @@
 		A50000CD111111110000002 /* CompanionDivertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50000CD111111110000001 /* CompanionDivertTests.swift */; };
 		C0F7A6000000000000000012 /* CompanionNavScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F7A6000000000000000002 /* CompanionNavScreenTests.swift */; };
 		A5C0117E111111110000002 /* CompanionLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C0117E111111110000001 /* CompanionLinkTests.swift */; };
+		C612C0010000000000000004 /* CockpitMorePanelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612C0010000000000000003 /* CockpitMorePanelTests.swift */; };
+		C612A0080000000000000004 /* CompanionCodeLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0080000000000000003 /* CompanionCodeLinkTests.swift */; };
+		C612A0010000000000000004 /* CompanionSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0010000000000000003 /* CompanionSessionTests.swift */; };
+		C612A0020000000000000004 /* CompanionSeveralFollowersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */; };
+		C612A0030000000000000002 /* CompanionRolesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0030000000000000001 /* CompanionRolesTests.swift */; };
+		C612A0060000000000000005 /* FollowedFlightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0060000000000000006 /* FollowedFlightTests.swift */; };
+		C612A0070000000000000007 /* PassengerScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0070000000000000008 /* PassengerScreenTests.swift */; };
+		C612A007000000000000000D /* PassengerDoorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A007000000000000000E /* PassengerDoorTests.swift */; };
+		C612A0050000000000000007 /* CompanionFollowerScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0050000000000000008 /* CompanionFollowerScreensTests.swift */; };
+		C612A0050000000000000005 /* CompanionLostLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0050000000000000006 /* CompanionLostLinkTests.swift */; };
+		C612A0040000000000000005 /* CompanionFollowersListTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0040000000000000006 /* CompanionFollowersListTests.swift */; };
+		C612A0040000000000000003 /* CompanionFlightAnswersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0040000000000000004 /* CompanionFlightAnswersTests.swift */; };
 		A5L10N01111111110000002 /* LocalizationCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5L10N01111111110000001 /* LocalizationCatalogTests.swift */; };
 		A50000B1111111110000002 /* PrivacyUsageDescriptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50000B1111111110000001 /* PrivacyUsageDescriptionTests.swift */; };
 		A5000031111111110000002 /* OpenAIPTileAuthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5000031111111110000001 /* OpenAIPTileAuthTests.swift */; };
@@ -214,6 +227,7 @@
 		A1000001211111110000927 /* Cockpit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000927 /* Cockpit.swift */; };
 		C5107A010000000000000B1 /* CheckSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5107A010000000000000F1 /* CheckSlot.swift */; };
 		C5107A020000000000000B1 /* CockpitActBand.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5107A020000000000000F1 /* CockpitActBand.swift */; };
+		C612C0010000000000000002 /* CockpitMorePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612C0010000000000000001 /* CockpitMorePanel.swift */; };
 		A0C7E2000000000000000011 /* CockpitRoutePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C7E2000000000000000001 /* CockpitRoutePage.swift */; };
 		A7EADBA00000000000000011 /* CockpitReadBand.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7EADBA00000000000000001 /* CockpitReadBand.swift */; };
 		A0C7E2000000000000000012 /* PhaseFrequencyPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C7E2000000000000000002 /* PhaseFrequencyPlanner.swift */; };
@@ -232,6 +246,8 @@
 		A1000001211111110000005 /* FlightLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000005 /* FlightLogView.swift */; };
 		A1000001211111110000006 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000006 /* SettingsView.swift */; };
 		A1000001211111110000007 /* Flight.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000007 /* Flight.swift */; };
+		C612C0010000000000000009 /* LandedWhere.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612C0020000000000000009 /* LandedWhere.swift */; };
+		C612C0010000000000000005 /* FlightRest.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612C0020000000000000005 /* FlightRest.swift */; };
 		A1000001211111110000008 /* Checklist.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000008 /* Checklist.swift */; };
 		A1000001211111110000097 /* ActiveChecklist.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000097 /* ActiveChecklist.swift */; };
 		A1000001211111110000009 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000009 /* AppState.swift */; };
@@ -252,6 +268,7 @@
 		A9000001211111110000001 /* FlightActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9000001111111110000001 /* FlightActivityAttributes.swift */; };
 		A9000001311111110000001 /* FlightActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9000001111111110000001 /* FlightActivityAttributes.swift */; };
 		A9000001211111110000002 /* FlightActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9000001111111110000002 /* FlightActivityController.swift */; };
+		C612C0010000000000000006 /* FlightRestKeeper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612C0020000000000000006 /* FlightRestKeeper.swift */; };
 		A9000001311111110000003 /* FlightLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9000001111111110000003 /* FlightLiveActivity.swift */; };
 		A1000001211111110000066 /* OpenAIPObstacleDataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000066 /* OpenAIPObstacleDataService.swift */; };
 		A1000001211111110000067 /* OpenAIPReportingPointDataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000067 /* OpenAIPReportingPointDataService.swift */; };
@@ -266,6 +283,7 @@
 		A1000001211111110000920 /* AddStopSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000920 /* AddStopSheet.swift */; };
 		C1C01A950000000000000AC5 /* AircraftRequestSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1C01A950000000000000AC6 /* AircraftRequestSheet.swift */; };
 		A1000001211111110000961 /* AirfieldSearchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000961 /* AirfieldSearchSheet.swift */; };
+		C612C001000000000000000A /* LandedWhereLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612C002000000000000000A /* LandedWhereLine.swift */; };
 		5C0A0001211111110000001 /* ShareCardFigures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A0001111111110000001 /* ShareCardFigures.swift */; };
 		5C0A0061211111110000001 /* FlightShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A0061111111110000001 /* FlightShareCard.swift */; };
 		5C0A0061211111110000002 /* ShareCardMapRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A0061111111110000002 /* ShareCardMapRenderer.swift */; };
@@ -275,6 +293,12 @@
 		A1000001211111110000922 /* DivertSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000922 /* DivertSheet.swift */; };
 		A1000001211111110000CD1 /* CompanionDivertPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000CD1 /* CompanionDivertPicker.swift */; };
 		C0F7A6000000000000000011 /* CompanionNavScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F7A6000000000000000001 /* CompanionNavScreen.swift */; };
+		C612A0060000000000000001 /* CompanionMapPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0060000000000000002 /* CompanionMapPage.swift */; };
+		C612A0070000000000000005 /* PassengerScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0070000000000000006 /* PassengerScreen.swift */; };
+		C612A0070000000000000009 /* PassengerDoorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A007000000000000000A /* PassengerDoorView.swift */; };
+		C612A0080000000000000006 /* PassengerCodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0080000000000000005 /* PassengerCodeView.swift */; };
+		C612A0050000000000000003 /* CompanionLinkViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0050000000000000004 /* CompanionLinkViews.swift */; };
+		C612A0050000000000000001 /* CompanionBand.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0050000000000000002 /* CompanionBand.swift */; };
 		A1000001211111110000CD2 /* CompanionDivert.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000CD2 /* CompanionDivert.swift */; };
 		A1000001211111110000924 /* DeferredItemsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000924 /* DeferredItemsViews.swift */; };
 		A1000001211111110000916 /* AltitudePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000916 /* AltitudePlanner.swift */; };
@@ -286,6 +310,8 @@
 		7BEEB9111DA7D9F4E5513BF7 /* LegsPanelMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5703B1612E4889BB5285366 /* LegsPanelMap.swift */; };
 		DE57E570211111110000B02 /* CockpitStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE57E570111111110000B02 /* CockpitStatusTests.swift */; };
 		DE57E570211111110000B03 /* NotificationPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE57E570111111110000B03 /* NotificationPresentationTests.swift */; };
+		C612C0010000000000000008 /* FlightRestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612C0020000000000000008 /* FlightRestTests.swift */; };
+		C612C001000000000000000B /* LandedWhereTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612C002000000000000000B /* LandedWhereTests.swift */; };
 		DE57E570211111110000D05 /* UndoOfferTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE57E570111111110000D05 /* UndoOfferTests.swift */; };
 		DE57E570211111110000B01 /* DestinationEstimateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE57E570111111110000B01 /* DestinationEstimateTests.swift */; };
 		DE57E570211111110000A02 /* CockpitStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE57E570111111110000A02 /* CockpitStatus.swift */; };
@@ -310,6 +336,7 @@
 		FP6900301111111000002 /* FirstFlightPermissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = FP6900301111111000001 /* FirstFlightPermissions.swift */; };
 		A1000001211111110000C80 /* OfficialChartService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000C80 /* OfficialChartService.swift */; };
 		A1000001211111110000B01 /* BriefingRegistryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000B01 /* BriefingRegistryService.swift */; };
+		C612B0010000000000000002 /* BorderDataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612B0010000000000000001 /* BorderDataService.swift */; };
 		A1000001211111110000B02 /* PrepareWeatherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000B02 /* PrepareWeatherService.swift */; };
 		A1000001211111110000B04 /* NASRPatternService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000B04 /* NASRPatternService.swift */; };
 		A1000001211111110000B03 /* PrepareWeatherCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000B03 /* PrepareWeatherCard.swift */; };
@@ -328,6 +355,7 @@
 		A1000001211111110000995 /* MetricReports.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000995 /* MetricReports.swift */; };
 		A1000001211111110000011 /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000011 /* DesignSystem.swift */; };
 		A1000001211111110000925 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000925 /* Typography.swift */; };
+		C612C0010000000000000007 /* TouchWatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612C0020000000000000007 /* TouchWatch.swift */; };
 		A1000001211111110000012 /* ChecklistView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000012 /* ChecklistView.swift */; };
 		A1000001211111110000013 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000013 /* Assets.xcassets */; };
 		A1000001211111110000F01 /* flights in Resources */ = {isa = PBXBuildFile; fileRef = A1000001111111110000F01 /* flights */; };
@@ -394,6 +422,7 @@
 		D1000001211111110000001 /* BundledChecklistService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1000001111111110000001 /* BundledChecklistService.swift */; };
 		D1000001211111110000002 /* wt9-dynamic-bundled.json in Resources */ = {isa = PBXBuildFile; fileRef = D1000001111111110000002 /* wt9-dynamic-bundled.json */; };
 		D1000001211111110000015 /* briefing-registry.json in Resources */ = {isa = PBXBuildFile; fileRef = D1000001111111110000015 /* briefing-registry.json */; };
+		C612B0010000000000000012 /* border-rules.json in Resources */ = {isa = PBXBuildFile; fileRef = C612B0010000000000000011 /* border-rules.json */; };
 		D1000001211111110000014 /* OFL-B612.txt in Resources */ = {isa = PBXBuildFile; fileRef = D1000001111111110000014 /* OFL-B612.txt */; };
 		D1000001211111110000013 /* B612Mono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D1000001111111110000013 /* B612Mono-Bold.ttf */; };
 		D1000001211111110000012 /* B612Mono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D1000001111111110000012 /* B612Mono-Regular.ttf */; };
@@ -419,6 +448,7 @@
 		E1000001211111110000024 /* FlightThread.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000001111111110000024 /* FlightThread.swift */; };
 		E1000001211111110000028 /* WeightBalance.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000001111111110000028 /* WeightBalance.swift */; };
 		E1000001211111110000029 /* BorderCrossing.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000001111111110000029 /* BorderCrossing.swift */; };
+		C612B0010000000000000004 /* BorderRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612B0010000000000000003 /* BorderRegistry.swift */; };
 		E1000001211111110000030 /* NewFlightIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000001111111110000030 /* NewFlightIntent.swift */; };
 		HB0A0001211111110000001 /* HomeAerodrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB0A0001111111110000001 /* HomeAerodrome.swift */; };
 		E1000001211111110000031 /* Trip.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000001111111110000031 /* Trip.swift */; };
@@ -439,6 +469,7 @@
 		REC00001211111110000003 /* FlightReconciliationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = REC00001111111110000003 /* FlightReconciliationTests.swift */; };
 		F1000001211111110000002 /* EventConfirmationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000001111111110000002 /* EventConfirmationView.swift */; };
 		F1000001211111110000003 /* FlightThreadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000001111111110000003 /* FlightThreadView.swift */; };
+		C612B0010000000000000006 /* BorderBlockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612B0010000000000000005 /* BorderBlockView.swift */; };
 		FP6600021111111000006 /* WeatherWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = FP6600011111111000006 /* WeatherWords.swift */; };
 		FP6600021111111000004 /* FlightPageViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FP6600011111111000004 /* FlightPageViews.swift */; };
 		FP6600021111111000003 /* FlightPageWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = FP6600011111111000003 /* FlightPageWords.swift */; };
@@ -492,10 +523,17 @@
 		NM0000012111111100000002 /* NotamSorting.swift in Sources */ = {isa = PBXBuildFile; fileRef = NM0000011111111100000002 /* NotamSorting.swift */; };
 		NM0000012111111100000001 /* Notam.swift in Sources */ = {isa = PBXBuildFile; fileRef = NM0000011111111100000001 /* Notam.swift */; };
 		EC22E3A0DBAD43EA911E2321 /* CompanionConnectivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A08F72FE734613BD614D58 /* CompanionConnectivityManager.swift */; };
+		C612A0010000000000000002 /* CompanionSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0010000000000000001 /* CompanionSession.swift */; };
+		C612A0060000000000000003 /* FollowedFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0060000000000000004 /* FollowedFlight.swift */; };
+		C612A0070000000000000003 /* MapSurroundings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0070000000000000004 /* MapSurroundings.swift */; };
+		C612A0070000000000000001 /* PassengerFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0070000000000000002 /* PassengerFlight.swift */; };
+		C612A0020000000000000002 /* CompanionOutbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0020000000000000001 /* CompanionOutbox.swift */; };
+		C612A0080000000000000002 /* CompanionCodeLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0080000000000000001 /* CompanionCodeLink.swift */; };
 		62889D5E704D465089384ECD /* CompanionConnectivityData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58FBA25D932544A8A504A2CD /* CompanionConnectivityData.swift */; };
 		0F1AFE06661D409A94896CE5 /* CompanionConnectivityData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58FBA25D932544A8A504A2CD /* CompanionConnectivityData.swift */; };
 		3C226443148C497A84702219 /* CompanionFlightView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3A1E39F906E4080982C26BB /* CompanionFlightView.swift */; };
 		8E583809D3E14BD5A518010F /* CompanionPairingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4FA2F1A98E04367ABB300EF /* CompanionPairingView.swift */; };
+		C612A0040000000000000001 /* CompanionFollowersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C612A0040000000000000002 /* CompanionFollowersView.swift */; };
 		E47A0B7E1F564DBD8E48AF14 /* CompanionSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E25D9E77A5545DFBFE6D89D /* CompanionSettingsView.swift */; };
 /* End PBXBuildFile section */
 
@@ -569,6 +607,7 @@
 		D38529BC69EF02AD782B56AD /* MassBalanceSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MassBalanceSetup.swift; sourceTree = "<group>"; };
 		6F9D3BFD8F44F411B6F90435 /* MassBalanceOwnFigures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MassBalanceOwnFigures.swift; sourceTree = "<group>"; };
 		995D03047A89A55D5A2449C4 /* MassBalanceFlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MassBalanceFlight.swift; sourceTree = "<group>"; };
+		C612A007000000000000000C /* FirstScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstScreen.swift; sourceTree = "<group>"; };
 		FA5ACAC6DCC2BC34E5EA8E00 /* FeeAnswerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeeAnswerView.swift; sourceTree = "<group>"; };
 		D776C532AA5F0DC685532946 /* FeesPaidTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeesPaidTests.swift; sourceTree = "<group>"; };
 		06F709874D569CECB0049E97 /* MassBalanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MassBalanceTests.swift; sourceTree = "<group>"; };
@@ -720,6 +759,18 @@
 		A50000CD111111110000001 /* CompanionDivertTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionDivertTests.swift; sourceTree = "<group>"; };
 		C0F7A6000000000000000002 /* CompanionNavScreenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionNavScreenTests.swift; sourceTree = "<group>"; };
 		A5C0117E111111110000001 /* CompanionLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionLinkTests.swift; sourceTree = "<group>"; };
+		C612C0010000000000000003 /* CockpitMorePanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitMorePanelTests.swift; sourceTree = "<group>"; };
+		C612A0080000000000000003 /* CompanionCodeLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionCodeLinkTests.swift; sourceTree = "<group>"; };
+		C612A0010000000000000003 /* CompanionSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionSessionTests.swift; sourceTree = "<group>"; };
+		C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionSeveralFollowersTests.swift; sourceTree = "<group>"; };
+		C612A0030000000000000001 /* CompanionRolesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionRolesTests.swift; sourceTree = "<group>"; };
+		C612A0060000000000000006 /* FollowedFlightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowedFlightTests.swift; sourceTree = "<group>"; };
+		C612A0070000000000000008 /* PassengerScreenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassengerScreenTests.swift; sourceTree = "<group>"; };
+		C612A007000000000000000E /* PassengerDoorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassengerDoorTests.swift; sourceTree = "<group>"; };
+		C612A0050000000000000008 /* CompanionFollowerScreensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionFollowerScreensTests.swift; sourceTree = "<group>"; };
+		C612A0050000000000000006 /* CompanionLostLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionLostLinkTests.swift; sourceTree = "<group>"; };
+		C612A0040000000000000006 /* CompanionFollowersListTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionFollowersListTests.swift; sourceTree = "<group>"; };
+		C612A0040000000000000004 /* CompanionFlightAnswersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionFlightAnswersTests.swift; sourceTree = "<group>"; };
 		A5L10N01111111110000001 /* LocalizationCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationCatalogTests.swift; sourceTree = "<group>"; };
 		A50000B1111111110000001 /* PrivacyUsageDescriptionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyUsageDescriptionTests.swift; sourceTree = "<group>"; };
 		A5000031111111110000001 /* OpenAIPTileAuthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIPTileAuthTests.swift; sourceTree = "<group>"; };
@@ -761,6 +812,7 @@
 		A1000001111111110000927 /* Cockpit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cockpit.swift; sourceTree = "<group>"; };
 		C5107A010000000000000F1 /* CheckSlot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckSlot.swift; sourceTree = "<group>"; };
 		C5107A020000000000000F1 /* CockpitActBand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitActBand.swift; sourceTree = "<group>"; };
+		C612C0010000000000000001 /* CockpitMorePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitMorePanel.swift; sourceTree = "<group>"; };
 		A0C7E2000000000000000001 /* CockpitRoutePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitRoutePage.swift; sourceTree = "<group>"; };
 		A7EADBA00000000000000001 /* CockpitReadBand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitReadBand.swift; sourceTree = "<group>"; };
 		A0C7E2000000000000000002 /* PhaseFrequencyPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseFrequencyPlanner.swift; sourceTree = "<group>"; };
@@ -776,6 +828,8 @@
 		A1000001111111110000005 /* FlightLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightLogView.swift; sourceTree = "<group>"; };
 		A1000001111111110000006 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A1000001111111110000007 /* Flight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flight.swift; sourceTree = "<group>"; };
+		C612C0020000000000000009 /* LandedWhere.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LandedWhere.swift; sourceTree = "<group>"; };
+		C612C0020000000000000005 /* FlightRest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightRest.swift; sourceTree = "<group>"; };
 		FEDA0A010000000000000F1 /* Freda.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Freda.swift; sourceTree = "<group>"; };
 		C1C01A950000000000000AF1 /* CircuitLaps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircuitLaps.swift; sourceTree = "<group>"; };
 		DEB71EF00000000000000F1 /* CheckDebrief.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckDebrief.swift; sourceTree = "<group>"; };
@@ -801,6 +855,7 @@
 		A1000001111111110000071 /* OpenAIPLayerCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIPLayerCache.swift; sourceTree = "<group>"; };
 		A9000001111111110000001 /* FlightActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightActivityAttributes.swift; sourceTree = "<group>"; };
 		A9000001111111110000002 /* FlightActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightActivityController.swift; sourceTree = "<group>"; };
+		C612C0020000000000000006 /* FlightRestKeeper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightRestKeeper.swift; sourceTree = "<group>"; };
 		A9000001111111110000003 /* FlightLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightLiveActivity.swift; sourceTree = "<group>"; };
 		A1000001111111110000066 /* OpenAIPObstacleDataService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIPObstacleDataService.swift; sourceTree = "<group>"; };
 		A1000001111111110000067 /* OpenAIPReportingPointDataService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIPReportingPointDataService.swift; sourceTree = "<group>"; };
@@ -815,6 +870,7 @@
 		A1000001111111110000920 /* AddStopSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddStopSheet.swift; sourceTree = "<group>"; };
 		C1C01A950000000000000AC6 /* AircraftRequestSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AircraftRequestSheet.swift; sourceTree = "<group>"; };
 		A1000001111111110000961 /* AirfieldSearchSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirfieldSearchSheet.swift; sourceTree = "<group>"; };
+		C612C002000000000000000A /* LandedWhereLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LandedWhereLine.swift; sourceTree = "<group>"; };
 		5C0A0001111111110000001 /* ShareCardFigures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareCardFigures.swift; sourceTree = "<group>"; };
 		5C0A0061111111110000001 /* FlightShareCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightShareCard.swift; sourceTree = "<group>"; };
 		5C0A0061111111110000002 /* ShareCardMapRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareCardMapRenderer.swift; sourceTree = "<group>"; };
@@ -824,6 +880,12 @@
 		A1000001111111110000922 /* DivertSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DivertSheet.swift; sourceTree = "<group>"; };
 		A1000001111111110000CD1 /* CompanionDivertPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionDivertPicker.swift; sourceTree = "<group>"; };
 		C0F7A6000000000000000001 /* CompanionNavScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionNavScreen.swift; sourceTree = "<group>"; };
+		C612A0060000000000000002 /* CompanionMapPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionMapPage.swift; sourceTree = "<group>"; };
+		C612A0070000000000000006 /* PassengerScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassengerScreen.swift; sourceTree = "<group>"; };
+		C612A007000000000000000A /* PassengerDoorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassengerDoorView.swift; sourceTree = "<group>"; };
+		C612A0080000000000000005 /* PassengerCodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassengerCodeView.swift; sourceTree = "<group>"; };
+		C612A0050000000000000004 /* CompanionLinkViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionLinkViews.swift; sourceTree = "<group>"; };
+		C612A0050000000000000002 /* CompanionBand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionBand.swift; sourceTree = "<group>"; };
 		A1000001111111110000CD2 /* CompanionDivert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionDivert.swift; sourceTree = "<group>"; };
 		A1000001111111110000924 /* DeferredItemsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeferredItemsViews.swift; sourceTree = "<group>"; };
 		A1000001111111110000916 /* AltitudePlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AltitudePlanner.swift; sourceTree = "<group>"; };
@@ -835,6 +897,8 @@
 		A5703B1612E4889BB5285366 /* LegsPanelMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegsPanelMap.swift; sourceTree = "<group>"; };
 		DE57E570111111110000B02 /* CockpitStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitStatusTests.swift; sourceTree = "<group>"; };
 		DE57E570111111110000B03 /* NotificationPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPresentationTests.swift; sourceTree = "<group>"; };
+		C612C0020000000000000008 /* FlightRestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightRestTests.swift; sourceTree = "<group>"; };
+		C612C002000000000000000B /* LandedWhereTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LandedWhereTests.swift; sourceTree = "<group>"; };
 		DE57E570111111110000D05 /* UndoOfferTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UndoOfferTests.swift; sourceTree = "<group>"; };
 		DE57E570111111110000B01 /* DestinationEstimateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DestinationEstimateTests.swift; sourceTree = "<group>"; };
 		DE57E570111111110000A02 /* CockpitStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CockpitStatus.swift; sourceTree = "<group>"; };
@@ -859,6 +923,7 @@
 		FP6900301111111000001 /* FirstFlightPermissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstFlightPermissions.swift; sourceTree = "<group>"; };
 		A1000001111111110000C80 /* OfficialChartService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficialChartService.swift; sourceTree = "<group>"; };
 		A1000001111111110000B01 /* BriefingRegistryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BriefingRegistryService.swift; sourceTree = "<group>"; };
+		C612B0010000000000000001 /* BorderDataService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BorderDataService.swift; sourceTree = "<group>"; };
 		A1000001111111110000B02 /* PrepareWeatherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrepareWeatherService.swift; sourceTree = "<group>"; };
 		A1000001111111110000B04 /* NASRPatternService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NASRPatternService.swift; sourceTree = "<group>"; };
 		A1000001111111110000B03 /* PrepareWeatherCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrepareWeatherCard.swift; sourceTree = "<group>"; };
@@ -877,6 +942,7 @@
 		A1000001111111110000995 /* MetricReports.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricReports.swift; sourceTree = "<group>"; };
 		A1000001111111110000011 /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem.swift; sourceTree = "<group>"; };
 		A1000001111111110000925 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
+		C612C0020000000000000007 /* TouchWatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchWatch.swift; sourceTree = "<group>"; };
 		A1000001111111110000012 /* ChecklistView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChecklistView.swift; sourceTree = "<group>"; };
 		A1000001111111110000013 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A1000001111111110000014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -934,6 +1000,7 @@
 		D1000001111111110000001 /* BundledChecklistService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledChecklistService.swift; sourceTree = "<group>"; };
 		D1000001111111110000002 /* wt9-dynamic-bundled.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "wt9-dynamic-bundled.json"; sourceTree = "<group>"; };
 		D1000001111111110000015 /* briefing-registry.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "briefing-registry.json"; sourceTree = "<group>"; };
+		C612B0010000000000000011 /* border-rules.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "border-rules.json"; sourceTree = "<group>"; };
 		D1000001111111110000014 /* OFL-B612.txt */ = {isa = PBXFileReference; lastKnownFileType = file; path = "OFL-B612.txt"; sourceTree = "<group>"; };
 		D1000001111111110000013 /* B612Mono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "B612Mono-Bold.ttf"; sourceTree = "<group>"; };
 		D1000001111111110000012 /* B612Mono-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "B612Mono-Regular.ttf"; sourceTree = "<group>"; };
@@ -963,6 +1030,7 @@
 		E1000001111111110000024 /* FlightThread.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightThread.swift; sourceTree = "<group>"; };
 		E1000001111111110000028 /* WeightBalance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightBalance.swift; sourceTree = "<group>"; };
 		E1000001111111110000029 /* BorderCrossing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BorderCrossing.swift; sourceTree = "<group>"; };
+		C612B0010000000000000003 /* BorderRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BorderRegistry.swift; sourceTree = "<group>"; };
 		E1000001111111110000030 /* NewFlightIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewFlightIntent.swift; sourceTree = "<group>"; };
 		HB0A0001111111110000001 /* HomeAerodrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeAerodrome.swift; sourceTree = "<group>"; };
 		E1000001111111110000031 /* Trip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Trip.swift; sourceTree = "<group>"; };
@@ -983,6 +1051,7 @@
 		REC00001111111110000003 /* FlightReconciliationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightReconciliationTests.swift; sourceTree = "<group>"; };
 		F1000001111111110000002 /* EventConfirmationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventConfirmationView.swift; sourceTree = "<group>"; };
 		F1000001111111110000003 /* FlightThreadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightThreadView.swift; sourceTree = "<group>"; };
+		C612B0010000000000000005 /* BorderBlockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BorderBlockView.swift; sourceTree = "<group>"; };
 		FP6600011111111000006 /* WeatherWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherWords.swift; sourceTree = "<group>"; };
 		FP6600011111111000004 /* FlightPageViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightPageViews.swift; sourceTree = "<group>"; };
 		FP6600011111111000003 /* FlightPageWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightPageWords.swift; sourceTree = "<group>"; };
@@ -1036,9 +1105,16 @@
 		NM0000011111111100000002 /* NotamSorting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotamSorting.swift; sourceTree = "<group>"; };
 		NM0000011111111100000001 /* Notam.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notam.swift; sourceTree = "<group>"; };
 		92A08F72FE734613BD614D58 /* CompanionConnectivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionConnectivityManager.swift; sourceTree = "<group>"; };
+		C612A0010000000000000001 /* CompanionSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionSession.swift; sourceTree = "<group>"; };
+		C612A0060000000000000004 /* FollowedFlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowedFlight.swift; sourceTree = "<group>"; };
+		C612A0070000000000000004 /* MapSurroundings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSurroundings.swift; sourceTree = "<group>"; };
+		C612A0070000000000000002 /* PassengerFlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassengerFlight.swift; sourceTree = "<group>"; };
+		C612A0020000000000000001 /* CompanionOutbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionOutbox.swift; sourceTree = "<group>"; };
+		C612A0080000000000000001 /* CompanionCodeLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionCodeLink.swift; sourceTree = "<group>"; };
 		58FBA25D932544A8A504A2CD /* CompanionConnectivityData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionConnectivityData.swift; sourceTree = "<group>"; };
 		D3A1E39F906E4080982C26BB /* CompanionFlightView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionFlightView.swift; sourceTree = "<group>"; };
 		E4FA2F1A98E04367ABB300EF /* CompanionPairingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionPairingView.swift; sourceTree = "<group>"; };
+		C612A0040000000000000002 /* CompanionFollowersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionFollowersView.swift; sourceTree = "<group>"; };
 		2E25D9E77A5545DFBFE6D89D /* CompanionSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionSettingsView.swift; sourceTree = "<group>"; };
 		AB000001111111110000001 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		AB000001111111110000002 /* Secrets.example.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.example.xcconfig; sourceTree = "<group>"; };
@@ -1239,6 +1315,18 @@
 				A50000A2111111110000001 /* CompanionPeerAuthorizationTests.swift */,
 				A50000CD111111110000001 /* CompanionDivertTests.swift */,
 				A5C0117E111111110000001 /* CompanionLinkTests.swift */,
+				C612C0010000000000000003 /* CockpitMorePanelTests.swift */,
+				C612A0080000000000000003 /* CompanionCodeLinkTests.swift */,
+				C612A0010000000000000003 /* CompanionSessionTests.swift */,
+				C612A0020000000000000003 /* CompanionSeveralFollowersTests.swift */,
+				C612A0030000000000000001 /* CompanionRolesTests.swift */,
+				C612A0060000000000000006 /* FollowedFlightTests.swift */,
+				C612A0070000000000000008 /* PassengerScreenTests.swift */,
+				C612A007000000000000000E /* PassengerDoorTests.swift */,
+				C612A0050000000000000008 /* CompanionFollowerScreensTests.swift */,
+				C612A0050000000000000006 /* CompanionLostLinkTests.swift */,
+				C612A0040000000000000006 /* CompanionFollowersListTests.swift */,
+				C612A0040000000000000004 /* CompanionFlightAnswersTests.swift */,
 				C0F7A6000000000000000002 /* CompanionNavScreenTests.swift */,
 				A5L10N01111111110000001 /* LocalizationCatalogTests.swift */,
 				A50000B1111111110000001 /* PrivacyUsageDescriptionTests.swift */,
@@ -1255,6 +1343,8 @@
 				775A8D7759183D64D8BE5FA5 /* LegsPanelMapTests.swift */,
 				DE57E570111111110000B02 /* CockpitStatusTests.swift */,
 				DE57E570111111110000B03 /* NotificationPresentationTests.swift */,
+				C612C0020000000000000008 /* FlightRestTests.swift */,
+				C612C002000000000000000B /* LandedWhereTests.swift */,
 				DE57E570111111110000D05 /* UndoOfferTests.swift */,
 				DE57E570111111110000B01 /* DestinationEstimateTests.swift */,
 				DE57E570111111110000C02 /* DestinationLineTests.swift */,
@@ -1322,6 +1412,7 @@
 			children = (
 				D1000001111111110000002 /* wt9-dynamic-bundled.json */,
 				D1000001111111110000015 /* briefing-registry.json */,
+				C612B0010000000000000011 /* border-rules.json */,
 				D1000001111111110000014 /* OFL-B612.txt */,
 				D1000001111111110000013 /* B612Mono-Bold.ttf */,
 				D1000001111111110000012 /* B612Mono-Regular.ttf */,
@@ -1361,6 +1452,7 @@
 				A1000001111111110000927 /* Cockpit.swift */,
 				C5107A010000000000000F1 /* CheckSlot.swift */,
 				C5107A020000000000000F1 /* CockpitActBand.swift */,
+				C612C0010000000000000001 /* CockpitMorePanel.swift */,
 				A0C7E2000000000000000001 /* CockpitRoutePage.swift */,
 				A7EADBA00000000000000001 /* CockpitReadBand.swift */,
 				DEB71EF00000000000000F2 /* FlightChecksViews.swift */,
@@ -1375,6 +1467,7 @@
 				30A393CA04A1F426AC7E88ED /* DryRunCoachViews.swift */,
 				D3A1E39F906E4080982C26BB /* CompanionFlightView.swift */,
 				E4FA2F1A98E04367ABB300EF /* CompanionPairingView.swift */,
+				C612A0040000000000000002 /* CompanionFollowersView.swift */,
 				A1000001111111110000005 /* FlightLogView.swift */,
 				A1000001111111110000018 /* NavigationView.swift */,
 				DE57E570111111110000C01 /* DestinationLine.swift */,
@@ -1392,6 +1485,7 @@
 				A1000001111111110000920 /* AddStopSheet.swift */,
 				C1C01A950000000000000AC6 /* AircraftRequestSheet.swift */,
 				A1000001111111110000961 /* AirfieldSearchSheet.swift */,
+				C612C002000000000000000A /* LandedWhereLine.swift */,
 				5C0A0001111111110000001 /* ShareCardFigures.swift */,
 				5C0A0061111111110000001 /* FlightShareCard.swift */,
 				5C0A0061111111110000002 /* ShareCardMapRenderer.swift */,
@@ -1401,10 +1495,17 @@
 				A1000001111111110000922 /* DivertSheet.swift */,
 				A1000001111111110000CD1 /* CompanionDivertPicker.swift */,
 				C0F7A6000000000000000001 /* CompanionNavScreen.swift */,
+				C612A0060000000000000002 /* CompanionMapPage.swift */,
+				C612A0070000000000000006 /* PassengerScreen.swift */,
+				C612A007000000000000000A /* PassengerDoorView.swift */,
+				C612A0080000000000000005 /* PassengerCodeView.swift */,
+				C612A0050000000000000004 /* CompanionLinkViews.swift */,
+				C612A0050000000000000002 /* CompanionBand.swift */,
 				A1000001111111110000924 /* DeferredItemsViews.swift */,
 				B3000001111111110000004 /* SubscriptionView.swift */,
 				F1000001111111110000002 /* EventConfirmationView.swift */,
 				F1000001111111110000003 /* FlightThreadView.swift */,
+				C612B0010000000000000005 /* BorderBlockView.swift */,
 				FP6600011111111000006 /* WeatherWords.swift */,
 				FP6600011111111000004 /* FlightPageViews.swift */,
 				FP6600011111111000003 /* FlightPageWords.swift */,
@@ -1485,9 +1586,11 @@
 				D38529BC69EF02AD782B56AD /* MassBalanceSetup.swift */,
 				6F9D3BFD8F44F411B6F90435 /* MassBalanceOwnFigures.swift */,
 				995D03047A89A55D5A2449C4 /* MassBalanceFlight.swift */,
+				C612A007000000000000000C /* FirstScreen.swift */,
 				F99A46E5E4863F738350D75E /* MassBalanceSheet.swift */,
 				326465318043093E1EA3D77F /* MassBalanceData.swift */,
 				E1000001111111110000029 /* BorderCrossing.swift */,
+				C612B0010000000000000003 /* BorderRegistry.swift */,
 				E1000001111111110000030 /* NewFlightIntent.swift */,
 				HB0A0001111111110000001 /* HomeAerodrome.swift */,
 				E1000001111111110000031 /* Trip.swift */,
@@ -1504,6 +1607,8 @@
 				A1000001111111110000906 /* BriefingWind.swift */,
 				A1000001111111110000910 /* SigmetRelevance.swift */,
 				A1000001111111110000007 /* Flight.swift */,
+				C612C0020000000000000009 /* LandedWhere.swift */,
+				C612C0020000000000000005 /* FlightRest.swift */,
 				FEDA0A010000000000000F1 /* Freda.swift */,
 				C1C01A950000000000000AF1 /* CircuitLaps.swift */,
 				DEB71EF00000000000000F1 /* CheckDebrief.swift */,
@@ -1539,6 +1644,7 @@
 				A1000001111111110000A06 /* ExportStaging.swift */,
 				A1000001111111110000071 /* OpenAIPLayerCache.swift */,
 				A9000001111111110000002 /* FlightActivityController.swift */,
+				C612C0020000000000000006 /* FlightRestKeeper.swift */,
 				A1000001111111110000065 /* OpenAIPNavaidDataService.swift */,
 				A1000001111111110000903 /* WindsAloftService.swift */,
 				A1000001111111110000908 /* AviationWeatherService.swift */,
@@ -1577,6 +1683,7 @@
 				FP6900301111111000001 /* FirstFlightPermissions.swift */,
 				A1000001111111110000C80 /* OfficialChartService.swift */,
 				A1000001111111110000B01 /* BriefingRegistryService.swift */,
+				C612B0010000000000000001 /* BorderDataService.swift */,
 				A1000001111111110000B02 /* PrepareWeatherService.swift */,
 				A1000001111111110000B04 /* NASRPatternService.swift */,
 				A1000001111111110000E91 /* ReportingPointCatalog.swift */,
@@ -1614,6 +1721,12 @@
 				04F1C7052F0A111100192A14 /* SyncManager.swift */,
 				A3000001111111110000001 /* WatchConnectivityManager.swift */,
 				92A08F72FE734613BD614D58 /* CompanionConnectivityManager.swift */,
+				C612A0010000000000000001 /* CompanionSession.swift */,
+				C612A0060000000000000004 /* FollowedFlight.swift */,
+				C612A0070000000000000004 /* MapSurroundings.swift */,
+				C612A0070000000000000002 /* PassengerFlight.swift */,
+				C612A0020000000000000001 /* CompanionOutbox.swift */,
+				C612A0080000000000000001 /* CompanionCodeLink.swift */,
 				B3000001111111110000001 /* SubscriptionManager.swift */,
 				B3000001111111110000002 /* AircraftDataService.swift */,
 				E1000001111111110000002 /* AirportDataService.swift */,
@@ -1637,6 +1750,7 @@
 			children = (
 				A1000001111111110000011 /* DesignSystem.swift */,
 				A1000001111111110000925 /* Typography.swift */,
+				C612C0020000000000000007 /* TouchWatch.swift */,
 				A1000001111111110000012 /* ChecklistView.swift */,
 			);
 			path = Components;
@@ -1849,7 +1963,7 @@
 			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
 			requirement = {
 				kind = exactVersion;
-				version = "7.0.0";
+				version = "7.1.0";
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -1891,6 +2005,7 @@
 				C1000001211111110000A34 /* InfoPlist.xcstrings in Resources */,
 				D1000001211111110000002 /* wt9-dynamic-bundled.json in Resources */,
 				D1000001211111110000015 /* briefing-registry.json in Resources */,
+				C612B0010000000000000012 /* border-rules.json in Resources */,
 				D1000001211111110000014 /* OFL-B612.txt in Resources */,
 				D1000001211111110000013 /* B612Mono-Bold.ttf in Resources */,
 				D1000001211111110000012 /* B612Mono-Regular.ttf in Resources */,
@@ -2088,6 +2203,18 @@
 				A50000A2111111110000002 /* CompanionPeerAuthorizationTests.swift in Sources */,
 				A50000CD111111110000002 /* CompanionDivertTests.swift in Sources */,
 				A5C0117E111111110000002 /* CompanionLinkTests.swift in Sources */,
+				C612C0010000000000000004 /* CockpitMorePanelTests.swift in Sources */,
+				C612A0080000000000000004 /* CompanionCodeLinkTests.swift in Sources */,
+				C612A0010000000000000004 /* CompanionSessionTests.swift in Sources */,
+				C612A0020000000000000004 /* CompanionSeveralFollowersTests.swift in Sources */,
+				C612A0030000000000000002 /* CompanionRolesTests.swift in Sources */,
+				C612A0060000000000000005 /* FollowedFlightTests.swift in Sources */,
+				C612A0070000000000000007 /* PassengerScreenTests.swift in Sources */,
+				C612A007000000000000000D /* PassengerDoorTests.swift in Sources */,
+				C612A0050000000000000007 /* CompanionFollowerScreensTests.swift in Sources */,
+				C612A0050000000000000005 /* CompanionLostLinkTests.swift in Sources */,
+				C612A0040000000000000005 /* CompanionFollowersListTests.swift in Sources */,
+				C612A0040000000000000003 /* CompanionFlightAnswersTests.swift in Sources */,
 				C0F7A6000000000000000012 /* CompanionNavScreenTests.swift in Sources */,
 				A5L10N01111111110000002 /* LocalizationCatalogTests.swift in Sources */,
 				A50000B1111111110000002 /* PrivacyUsageDescriptionTests.swift in Sources */,
@@ -2104,6 +2231,8 @@
 				F011CFD411BA54F7EA510922 /* LegsPanelMapTests.swift in Sources */,
 				DE57E570211111110000B02 /* CockpitStatusTests.swift in Sources */,
 				DE57E570211111110000B03 /* NotificationPresentationTests.swift in Sources */,
+				C612C0010000000000000008 /* FlightRestTests.swift in Sources */,
+				C612C001000000000000000B /* LandedWhereTests.swift in Sources */,
 				DE57E570211111110000D05 /* UndoOfferTests.swift in Sources */,
 				DE57E570211111110000B01 /* DestinationEstimateTests.swift in Sources */,
 				DE57E570211111110000C02 /* DestinationLineTests.swift in Sources */,
@@ -2139,6 +2268,7 @@
 				A1000001211111110000927 /* Cockpit.swift in Sources */,
 				C5107A010000000000000B1 /* CheckSlot.swift in Sources */,
 				C5107A020000000000000B1 /* CockpitActBand.swift in Sources */,
+				C612C0010000000000000002 /* CockpitMorePanel.swift in Sources */,
 				A0C7E2000000000000000011 /* CockpitRoutePage.swift in Sources */,
 				A7EADBA00000000000000011 /* CockpitReadBand.swift in Sources */,
 				A0C7E2000000000000000012 /* PhaseFrequencyPlanner.swift in Sources */,
@@ -2152,6 +2282,8 @@
 				A1000001211111110000005 /* FlightLogView.swift in Sources */,
 				A1000001211111110000006 /* SettingsView.swift in Sources */,
 				A1000001211111110000007 /* Flight.swift in Sources */,
+				C612C0010000000000000009 /* LandedWhere.swift in Sources */,
+				C612C0010000000000000005 /* FlightRest.swift in Sources */,
 				FEDA0A010000000000000B1 /* Freda.swift in Sources */,
 				C1C01A950000000000000AB1 /* CircuitLaps.swift in Sources */,
 				DEB71EF00000000000000B1 /* CheckDebrief.swift in Sources */,
@@ -2172,6 +2304,7 @@
 				A1000001211111110000071 /* OpenAIPLayerCache.swift in Sources */,
 				A9000001211111110000001 /* FlightActivityAttributes.swift in Sources */,
 				A9000001211111110000002 /* FlightActivityController.swift in Sources */,
+				C612C0010000000000000006 /* FlightRestKeeper.swift in Sources */,
 				A1000001211111110000065 /* OpenAIPNavaidDataService.swift in Sources */,
 				A1000001211111110000903 /* WindsAloftService.swift in Sources */,
 				A1000001211111110000908 /* AviationWeatherService.swift in Sources */,
@@ -2189,6 +2322,7 @@
 				A1000001211111110000920 /* AddStopSheet.swift in Sources */,
 				C1C01A950000000000000AC5 /* AircraftRequestSheet.swift in Sources */,
 				A1000001211111110000961 /* AirfieldSearchSheet.swift in Sources */,
+				C612C001000000000000000A /* LandedWhereLine.swift in Sources */,
 				5C0A0001211111110000001 /* ShareCardFigures.swift in Sources */,
 				5C0A0061211111110000001 /* FlightShareCard.swift in Sources */,
 				5C0A0061211111110000002 /* ShareCardMapRenderer.swift in Sources */,
@@ -2198,6 +2332,12 @@
 				A1000001211111110000922 /* DivertSheet.swift in Sources */,
 				A1000001211111110000CD1 /* CompanionDivertPicker.swift in Sources */,
 				C0F7A6000000000000000011 /* CompanionNavScreen.swift in Sources */,
+				C612A0060000000000000001 /* CompanionMapPage.swift in Sources */,
+				C612A0070000000000000005 /* PassengerScreen.swift in Sources */,
+				C612A0070000000000000009 /* PassengerDoorView.swift in Sources */,
+				C612A0080000000000000006 /* PassengerCodeView.swift in Sources */,
+				C612A0050000000000000003 /* CompanionLinkViews.swift in Sources */,
+				C612A0050000000000000001 /* CompanionBand.swift in Sources */,
 				A1000001211111110000924 /* DeferredItemsViews.swift in Sources */,
 				A1000001211111110000916 /* AltitudePlanner.swift in Sources */,
 				A1000001211111110000915 /* RouteRadioPlanner.swift in Sources */,
@@ -2225,6 +2365,7 @@
 				FP6900301111111000002 /* FirstFlightPermissions.swift in Sources */,
 				A1000001211111110000C80 /* OfficialChartService.swift in Sources */,
 				A1000001211111110000B01 /* BriefingRegistryService.swift in Sources */,
+				C612B0010000000000000002 /* BorderDataService.swift in Sources */,
 				A1000001211111110000B02 /* PrepareWeatherService.swift in Sources */,
 				A1000001211111110000B04 /* NASRPatternService.swift in Sources */,
 				A1000001211111110000B03 /* PrepareWeatherCard.swift in Sources */,
@@ -2259,6 +2400,7 @@
 				A1000001211111110000020 /* WindDataService.swift in Sources */,
 				A1000001211111110000011 /* DesignSystem.swift in Sources */,
 				A1000001211111110000925 /* Typography.swift in Sources */,
+				C612C0010000000000000007 /* TouchWatch.swift in Sources */,
 				A1000001211111110000012 /* ChecklistView.swift in Sources */,
 				A1000001211111110000015 /* Aircraft.swift in Sources */,
 				A1000001211111110000016 /* WT9ChecklistData.swift in Sources */,
@@ -2277,9 +2419,16 @@
 				A1000001211111110000072 /* DisclaimerView.swift in Sources */,
 				A1000001211111110000909 /* SigmetViews.swift in Sources */,
 				EC22E3A0DBAD43EA911E2321 /* CompanionConnectivityManager.swift in Sources */,
+				C612A0010000000000000002 /* CompanionSession.swift in Sources */,
+				C612A0060000000000000003 /* FollowedFlight.swift in Sources */,
+				C612A0070000000000000003 /* MapSurroundings.swift in Sources */,
+				C612A0070000000000000001 /* PassengerFlight.swift in Sources */,
+				C612A0020000000000000002 /* CompanionOutbox.swift in Sources */,
+				C612A0080000000000000002 /* CompanionCodeLink.swift in Sources */,
 				62889D5E704D465089384ECD /* CompanionConnectivityData.swift in Sources */,
 				3C226443148C497A84702219 /* CompanionFlightView.swift in Sources */,
 				8E583809D3E14BD5A518010F /* CompanionPairingView.swift in Sources */,
+				C612A0040000000000000001 /* CompanionFollowersView.swift in Sources */,
 				E47A0B7E1F564DBD8E48AF14 /* CompanionSettingsView.swift in Sources */,
 				B3000001211111110000001 /* SubscriptionManager.swift in Sources */,
 				B3000001211111110000002 /* AircraftDataService.swift in Sources */,
@@ -2305,9 +2454,11 @@
 				94904401D761307525AB84F0 /* MassBalanceSetup.swift in Sources */,
 				9C245CEDFEEB6DCEAFCFF535 /* MassBalanceOwnFigures.swift in Sources */,
 				A23229F88F4AF903D8BDF256 /* MassBalanceFlight.swift in Sources */,
+				C612A007000000000000000B /* FirstScreen.swift in Sources */,
 				72C37802F0FF7E923C431C7D /* MassBalanceSheet.swift in Sources */,
 				22E16C90D611A7D399B4D007 /* MassBalanceData.swift in Sources */,
 				E1000001211111110000029 /* BorderCrossing.swift in Sources */,
+				C612B0010000000000000004 /* BorderRegistry.swift in Sources */,
 				E1000001211111110000030 /* NewFlightIntent.swift in Sources */,
 				HB0A0001211111110000001 /* HomeAerodrome.swift in Sources */,
 				E1000001211111110000031 /* Trip.swift in Sources */,
@@ -2330,6 +2481,7 @@
 				A1000001211111110000910 /* SigmetRelevance.swift in Sources */,
 				F1000001211111110000002 /* EventConfirmationView.swift in Sources */,
 				F1000001211111110000003 /* FlightThreadView.swift in Sources */,
+				C612B0010000000000000006 /* BorderBlockView.swift in Sources */,
 				FP6600021111111000006 /* WeatherWords.swift in Sources */,
 				FP6600021111111000004 /* FlightPageViews.swift in Sources */,
 				FP6600021111111000003 /* FlightPageWords.swift in Sources */,
@@ -2488,7 +2640,7 @@
 				DEVELOPMENT_TEAM = H2N329D9U8;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 6.11.2;
+				MARKETING_VERSION = 6.12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.fetzu.aerocheck.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -2508,7 +2660,7 @@
 				DEVELOPMENT_TEAM = H2N329D9U8;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 6.11.2;
+				MARKETING_VERSION = 6.12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.fetzu.aerocheck.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -2670,7 +2822,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 6.11.2;
+				MARKETING_VERSION = 6.12.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-weak_framework",
@@ -2724,7 +2876,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 6.11.2;
+				MARKETING_VERSION = 6.12.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-weak_framework",
@@ -2766,7 +2918,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 6.11.2;
+				MARKETING_VERSION = 6.12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.fetzu.aerocheck.widget;
 				PRODUCT_NAME = AeroCheckWidgetExtension;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -2799,7 +2951,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 6.11.2;
+				MARKETING_VERSION = 6.12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.fetzu.aerocheck.widget;
 				PRODUCT_NAME = AeroCheckWidgetExtension;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -2832,7 +2984,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 6.11.2;
+				MARKETING_VERSION = 6.12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.fetzu.aerocheck.watchkitapp;
 				PRODUCT_NAME = AeroCheckWatch;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -2864,7 +3016,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 6.11.2;
+				MARKETING_VERSION = 6.12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.fetzu.aerocheck.watchkitapp;
 				PRODUCT_NAME = AeroCheckWatch;
 				PROVISIONING_PROFILE_SPECIFIER = "";

@@ -23,6 +23,10 @@ struct FlightActivityAttributes: ActivityAttributes {
         var touchAndGoCount: Int
         var fullStopCount: Int
         var isCircuitMode: Bool
+        /// A flight left open that the device rests with: "Flight open · engine stopped 14:52", in place of the phase,
+        /// and when its clock stopped. Nil while it is flown. (6.12.0)
+        var restText: String?
+        var clockStoppedAt: Date?
     }
 
     /// Aircraft display name (e.g. "WT9 Dynamic").

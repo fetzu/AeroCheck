@@ -50,6 +50,8 @@ struct CockpitReadRows: View {
     var onNextTap: (() -> Void)? = nil
     /// V-SPEEDS, from a tap on GS.
     var onSpeedTap: (() -> Void)? = nil
+    /// The frequencies dimmed: a follower's, old, under figures that go on from its own GPS. (6.12.0)
+    var frequenciesOpacity: Double = 1
     /// The language the band reads in, "fr"; nil, the app's. For the French previews and tests.
     var language: String? = nil
     /// For the tests: each part of the band as laid out, in its space.
@@ -68,7 +70,7 @@ struct CockpitReadRows: View {
                 CockpitInstrumentStrip(
                     speedKnots: strip.speedKnots, targetSpeed: strip.targetSpeed,
                     gpsSignalStatus: strip.gpsSignalStatus, altitudeFeet: strip.altitudeFeet,
-                    altitudeKnown: strip.altitudeKnown,
+                    altitudeKnown: strip.altitudeKnown, speedKnown: strip.speedKnown,
                     headingDegrees: strip.headingDegrees, verticalSpeedFPM: strip.verticalSpeedFPM,
                     kneeboard: true, next: wide ? next : nil, onNextTap: onShowRoute,
                     onSpeedTap: onSpeedTap, language: language, compact: layout == .columns,
@@ -81,6 +83,7 @@ struct CockpitReadRows: View {
                 case .wide:
                     ReadBandFrequencies(now: now, next: nextFrequency, scale: scale, onTap: onShowRoute,
                                         onNowTap: onShowRadio, onNextTap: onNextTap, language: language)
+                        .opacity(frequenciesOpacity)
                         .coachTarget(.radioLine)
                 case .narrow:
                     phoneCard
@@ -168,6 +171,8 @@ struct StripReading: Equatable {
     var verticalSpeedFPM: Double?
     /// False while the fix has no height (`LocationManager.heightIsKnown`): ALT reads "---". (review ST11-32)
     var altitudeKnown = true
+    /// False where there is no speed to show: GS reads "---". A follower's, with nothing heard and no GPS. (6.12.0)
+    var speedKnown = true
 
     /// The strip's GPS state: a flight that isn't recording is lost whatever the signal, as MAP's status
     /// slot and the iPad's header say it (`CockpitStatusRule.gpsAlarm`), so the strip shows the failure flag

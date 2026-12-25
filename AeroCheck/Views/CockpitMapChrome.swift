@@ -1321,6 +1321,7 @@ struct CockpitChartChrome: View {
     @EnvironmentObject private var threadManager: FlightThreadManager
     /// BRIEFING is in the iPad's page bar: the slot leaves it out. (6.2.0)
     @Environment(\.cockpitBriefingInBar) private var briefingInBar
+    @Environment(\.followedPosition) private var followedPosition
 
     var body: some View {
         let undo = NavUndoOffer.shown(in: appState, flightPlanManager: flightPlanManager,
@@ -1351,6 +1352,9 @@ struct CockpitChartChrome: View {
         // holds the slot on that state, under UNDO.
         if !undoOffered, let held = Self.capturedStatus { return [held] }
         #endif
+        // A follower's slot has the chart's own state alone: the flight's are the other device's to say, and to
+        // act on. (6.12.0)
+        if followedPosition != nil { return ChartAvailability.isChartOffline(chartInput) ? [.chartOffline] : [] }
         return CockpitStatusRule.pending(statusInputs(undoOffered: undoOffered))
     }
 
@@ -1427,29 +1431,6 @@ struct CockpitChartChrome: View {
         }
     }()
     #endif
-}
-
-/// More's items for the chart, on MAP: the SIGMETs, whose chip left the chart ("Hazards (2)"; the one on
-/// the aircraft's path is in the status slot too), and the whole route, which the off-screen route's pill
-/// showed. OFF ROUTE and the edge arrow say the rest of what the pill said.
-struct CockpitMapMoreItems: View {
-    @Environment(CockpitMapState.self) private var cockpitMap: CockpitMapState?
-    @EnvironmentObject private var flightPlanManager: FlightPlanManager
-
-    var body: some View {
-        if let cockpitMap {
-            if cockpitMap.hazardCount > 0 {
-                Button { cockpitMap.showHazards() } label: {
-                    Label(L10n.MapChrome.hazards(cockpitMap.hazardCount), systemImage: "exclamationmark.triangle")
-                }
-            }
-            if (flightPlanManager.activeFlightPlan?.waypoints.count ?? 0) >= 2 {
-                Button { cockpitMap.showWholeRoute() } label: {
-                    Label(L10n.MapChrome.wholeRoute(), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                }
-            }
-        }
-    }
 }
 
 // MARK: - Previews

@@ -25,8 +25,7 @@ extension View {
 }
 
 extension UITextField {
-    /// Selects the figure, not the minus in front of it: a number pad has no minus, so typing over a western longitude
-    /// keeps its side of Greenwich.
+    /// Selects the figure, not the minus in front of it: typing over a western longitude keeps its side of Greenwich.
     @objc func selectFigureAfterSign() {
         let signed = (text ?? "").hasPrefix("-")
         guard let start = position(from: beginningOfDocument, offset: signed ? 1 : 0) else { return }

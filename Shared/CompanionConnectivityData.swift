@@ -17,14 +17,12 @@ enum CompanionConnectionState: Equatable {
 /// Role in companion mode
 enum CompanionRole: String, Codable {
     case none            // Not in companion mode
-    case master          // iPad: broadcasting data
-    case viewer          // iPhone: receiving data
+    case master          // Runs the flight: broadcasting data
+    case viewer          // Follows another device's flight: receiving data
 
-    /// The companion role for this device, derived purely from device type. There is NO user setting:
-    /// Wi-Fi Aware pairing is inherently asymmetric (one device must advertise, the other must browse),
-    /// so the role is assigned automatically — the iPad drives (master/advertises), the iPhone views
-    /// (viewer/browses). This matches the cockpit workflow and removes the footgun where two devices
-    /// could pick the same role and never discover each other. (v4.1 — pairing UX simplification)
+    /// The side a device is on until its pilot says otherwise ("Follow Another Device" in Settings): the iPad
+    /// runs the flight, the iPhone follows. Any device can do either; Wi-Fi Aware only needs one that
+    /// advertises and one that browses. (v4.1; the default of a switch since 6.12.0)
     static func automatic(for idiom: UIUserInterfaceIdiom) -> CompanionRole {
         idiom == .pad ? .master : .viewer
     }
@@ -32,8 +30,7 @@ enum CompanionRole: String, Codable {
 
 /// User-facing role setting.
 ///
-/// DEPRECATED (v4.1): the role is now resolved automatically by device type via
-/// `CompanionRole.automatic(for:)` and is no longer user-selectable. This enum is retained only so the
+/// DEPRECATED (v4.1): `AppSettings.followsAnotherDevice` decides the role since 6.12.0. This enum is retained only so the
 /// persisted `AppSettings.companionRole` field keeps decoding old saves; it is otherwise unused.
 enum CompanionRoleSetting: String, Codable, CaseIterable, Identifiable {
     case auto = "Auto"
@@ -60,6 +57,9 @@ struct CompanionMessage: Codable {
         case disconnect       // Either direction (graceful)
         case peerGPS          // Viewer -> Master (the peer's GPS fix, when the master has none) — shared-GPS
         case viewerHello      // Viewer -> Master (viewer capabilities/entitlement, on connect) — SA-26
+        /// A type this build doesn't know: read, logged and dropped. The envelope threw on one, inside the
+        /// connection's own decoder, so no release could ever add a type. Never sent. (6.12.0)
+        case unknown
     }
 
     /// Current wire-format version produced by this build.
@@ -80,11 +80,79 @@ struct CompanionMessage: Codable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         // Tolerant on version (0 = pre-versioning sender); type/payload stay required — a message
-        // with no routable type is genuinely unusable and should surface as an error.
+        // with no routable type is genuinely unusable and should surface as an error. A type from a
+        // later release is `.unknown`, whatever its payload. (6.12.0)
         schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 0
-        type = try c.decode(MessageType.self, forKey: .type)
-        payload = try c.decode(Data.self, forKey: .payload)
+        type = MessageType(rawValue: try c.decode(String.self, forKey: .type)) ?? .unknown
+        payload = type == .unknown ? Data() : try c.decode(Data.self, forKey: .payload)
         timestamp = try c.decodeIfPresent(Date.self, forKey: .timestamp) ?? Date.distantPast
+    }
+}
+
+// MARK: - Who may do what on the link (6.12.0)
+
+/// What each side says about its version. No new message type carries it: an older build's envelope
+/// decoder throws on a type it doesn't know, so it rides as optional fields of the hello and of the
+/// flight data, and a peer that sends none is older. (6.12.0)
+enum CompanionProtocol {
+    /// Flying together: guests, several followers, `link`, `jumpToPhase` and `nextPhase`.
+    static let current = 2
+    /// The longest version or device kind taken from the wire.
+    static let maxTextLength = 32
+
+    static func text(_ value: String?) -> String? {
+        value.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxTextLength)) }
+            .flatMap { $0.isEmpty ? nil : $0 }
+    }
+}
+
+/// What the device that runs the flight tells a follower it may do, in every flight data. (6.12.0)
+struct CompanionLinkStatus: Codable, Equatable {
+    enum Access: String, Codable {
+        /// The pilot has not answered yet: nothing of the flight is sent.
+        case waiting
+        /// A guest who looks.
+        case look
+        /// A guest who works with the pilot: CHECK, DEFER, MARK.
+        case work
+        /// The pilot's own second screen.
+        case own
+        /// Not this flight.
+        case refused
+        /// Three devices follow already.
+        case full
+        /// This device's AéroCheck is too old to be a guest.
+        case update
+
+        /// Whether the flight is streamed to it.
+        var follows: Bool { self == .look || self == .work || self == .own }
+        var isGuest: Bool { self == .look || self == .work }
+    }
+
+    var access: Access
+    /// The pilot lets this device keep the flight's logbook line.
+    var keep: Bool?
+    /// How many devices follow.
+    var followers: Int?
+    /// The flight this guest followed was ended by its pilot, not abandoned, and not taken from this guest: said for
+    /// some minutes after, with `waiting`, since the guests are let go with the flight.
+    var over: Bool?
+
+    init(access: Access, keep: Bool? = nil, followers: Int? = nil, over: Bool? = nil) {
+        self.access = access
+        self.keep = keep
+        self.followers = followers
+        self.over = over
+    }
+
+    /// An access a later release adds reads as "looks": the least of those that see the flight, and what
+    /// is streamed is the other device's decision anyway.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        access = Access(rawValue: try c.decode(String.self, forKey: .access)) ?? .look
+        keep = (try? c.decodeIfPresent(Bool.self, forKey: .keep)) ?? nil
+        followers = CompanionWireLimits.bounded((try? c.decodeIfPresent(Int.self, forKey: .followers)) ?? nil, in: 0...100)
+        over = (try? c.decodeIfPresent(Bool.self, forKey: .over)) ?? nil
     }
 }
 
@@ -106,13 +174,14 @@ struct CompanionFlightData: Codable {
     // Settings
     let alwaysUseUTC: Bool
 
-    // GPS data (the master's EFFECTIVE location — its own fix, or a companion's when borrowing)
-    let latitude: Double?
-    let longitude: Double?
-    let speedMPS: Double?
-    let altitudeFeet: Double?
-    let courseDegrees: Double?
-    let gpsSignalStatus: String
+    // GPS data (the master's EFFECTIVE location — its own fix, or a companion's when borrowing). `var`: a
+    // follower shows its own over a lost link (`positioned`). (6.12.0)
+    var latitude: Double?
+    var longitude: Double?
+    var speedMPS: Double?
+    var altitudeFeet: Double?
+    var courseDegrees: Double?
+    var gpsSignalStatus: String
 
     /// Whether the master has its OWN valid GPS fix. When false, a viewer that has a fix streams a
     /// `peerGPS` message up so the master can run the flight off the companion's location. (v4.1 shared-GPS)
@@ -150,6 +219,30 @@ struct CompanionFlightData: Codable {
     /// NEXT switches. Nil from an older iPad, which would drop the command: the tap shows NAV, as before.
     /// (6.4.3)
     var radioSwitch: Bool? = nil
+    /// The version of the device that runs the flight, and what this follower may do there. Nil from an
+    /// older build, which streams everything and asks before a command. (6.12.0)
+    var proto: Int? = nil
+    var app: String? = nil
+    var link: CompanionLinkStatus? = nil
+    /// The flight just ended, for a guest who may keep it (`link.over`). (6.12.0)
+    var summary: CompanionFlightSummary? = nil
+    /// The flight just ended in figures, for every guest of it, whenever they joined; its line for one who may keep it.
+    var review: CompanionFlightReview? = nil
+
+    /// What a device gets before the pilot's yes, or instead of it: every field at its default, so no
+    /// position, no route, no registration and no phase, and the reason. An older build shows it as no
+    /// flight started. (6.12.0)
+    static func withheld(_ access: CompanionLinkStatus.Access, app: String?, at now: Date) -> CompanionFlightData {
+        CompanionFlightData(
+            isFlightActive: false, currentPhase: "PREFLIGHT", currentPhaseRawValue: 0, isCircuitMode: false,
+            engineStartTime: nil, lineUpTime: nil, landingTime: nil, alwaysUseUTC: false,
+            latitude: nil, longitude: nil, speedMPS: nil, altitudeFeet: nil, courseDegrees: nil,
+            // "own": a follower streams its own GPS up when the flight has none, and nobody asked for it.
+            gpsSignalStatus: "unknown", ownGPSAvailable: true, gpsSource: "own", cockpitThemeMode: "day",
+            currentWaypointIndex: 0, chronometerStartTime: nil, chronometerElapsed: 0,
+            aircraftRegistration: "", aircraftType: "", timestamp: now,
+            proto: CompanionProtocol.current, app: app, link: CompanionLinkStatus(access: access))
+    }
 }
 
 /// A station and its frequency as the iPad's radio lists them: "LSGC TWR", "120.155". Plain values: the
@@ -256,6 +349,165 @@ extension CompanionFlightData {
         nowFrequency = (try? c.decodeIfPresent(CompanionFrequency.self, forKey: .nowFrequency)) ?? nil
         nextFrequency = (try? c.decodeIfPresent(CompanionFrequency.self, forKey: .nextFrequency)) ?? nil
         radioSwitch = (try? c.decodeIfPresent(Bool.self, forKey: .radioSwitch)) ?? nil
+        // Absent from a build before 6.12.0. (6.12.0)
+        proto = (try? c.decodeIfPresent(Int.self, forKey: .proto)) ?? nil
+        app = CompanionProtocol.text((try? c.decodeIfPresent(String.self, forKey: .app)) ?? nil)
+        link = (try? c.decodeIfPresent(CompanionLinkStatus.self, forKey: .link)) ?? nil
+        summary = (try? c.decodeIfPresent(CompanionFlightSummary.self, forKey: .summary)) ?? nil
+        review = (try? c.decodeIfPresent(CompanionFlightReview.self, forKey: .review)) ?? nil
+    }
+}
+
+/// The flight in figures, as the device that ran it measured it: a guest who joined on the way, or whose phone was
+/// locked, heard only a part. (p6 A, 6.12.0)
+struct CompanionFlightReview: Codable, Equatable {
+    var takeOff: Date?
+    var landing: Date?
+    var distanceMetres: Double?
+    var highestMetres: Double?
+    var fastestMPS: Double?
+    /// Only where the pilot lets the device keep the flight: it shows where they flew.
+    var line: CompanionFlightLine?
+
+    init(takeOff: Date?, landing: Date?, distanceMetres: Double?, highestMetres: Double?, fastestMPS: Double?, line: CompanionFlightLine?) {
+        (self.takeOff, self.landing, self.line) = (takeOff, landing, line)
+        (self.distanceMetres, self.highestMetres, self.fastestMPS) = (distanceMetres, highestMetres, fastestMPS)
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func number(_ key: CodingKeys, _ range: ClosedRange<Double>) -> Double? {
+            CompanionWireLimits.bounded((try? c.decodeIfPresent(Double.self, forKey: key)) ?? nil, in: range)
+        }
+        takeOff = (try? c.decodeIfPresent(Date.self, forKey: .takeOff)) ?? nil
+        landing = (try? c.decodeIfPresent(Date.self, forKey: .landing)) ?? nil
+        distanceMetres = number(.distanceMetres, 0...20_000_000)
+        highestMetres = number(.highestMetres, PlausibleRange.altitudeMeters)
+        fastestMPS = number(.fastestMPS, PlausibleRange.speedMPS)
+        line = (try? c.decodeIfPresent(CompanionFlightLine.self, forKey: .line)) ?? nil
+    }
+}
+
+/// A flight's line for a picture: at most `mostPoints` places, evenly spread in time, so that the times need no room.
+/// Written as one string, each value as its step from the last (the encoding of map services' polylines): some three
+/// kilobytes, where the track is hundreds. Not a track to replay.
+struct CompanionFlightLine: Codable, Equatable {
+    struct Point: Equatable {
+        var latitude: Double
+        var longitude: Double
+        var metres: Double
+        var metresPerSecond: Double
+    }
+
+    var start: Date
+    /// Seconds from one point to the next.
+    var step: Double
+    var path: String
+
+    static let mostPoints = 200
+    /// Latitude and longitude to a metre or so, the height to a metre, the speed to a tenth.
+    private static let scales = [1e5, 1e5, 1, 10]
+
+    init(start: Date, step: Double, points: [Point]) {
+        self.start = start
+        self.step = step
+        var last = [0, 0, 0, 0]
+        var bytes: [UInt8] = []
+        for point in points.prefix(Self.mostPoints) {
+            let values = zip([point.latitude, point.longitude, point.metres, point.metresPerSecond], Self.scales).map { Int(($0 * $1).rounded()) }
+            for i in 0..<4 {
+                var left = (values[i] - last[i]) << 1
+                if values[i] < last[i] { left = ~left }
+                while left >= 0x20 {
+                    bytes.append(UInt8((0x20 | (left & 0x1F)) + 63))
+                    left >>= 5
+                }
+                bytes.append(UInt8(left + 63))
+            }
+            last = values
+        }
+        path = String(decoding: bytes, as: UTF8.self)
+    }
+
+    /// The points, as far as they are ones: what isn't plausible ends the line.
+    var points: [Point] {
+        var out: [Point] = []
+        var last = [0, 0, 0, 0], values: [Int] = []
+        var value = 0, shift = 0
+        for byte in path.utf8 {
+            let bits = Int(byte) - 63
+            guard (0..<64).contains(bits), shift < 40, out.count < Self.mostPoints else { break }
+            value |= (bits & 0x1F) << shift
+            shift += 5
+            guard bits < 0x20 else { continue }
+            values.append(value & 1 == 1 ? ~(value >> 1) : value >> 1)
+            (value, shift) = (0, 0)
+            guard values.count == 4 else { continue }
+            for i in 0..<4 { last[i] += values[i] }
+            values = []
+            let p = zip(last, Self.scales).map { Double($0) / $1 }
+            guard CompanionWireLimits.isValidCoordinate(latitude: p[0], longitude: p[1]), PlausibleRange.altitudeMeters.contains(p[2]),
+                  PlausibleRange.speedMPS.contains(p[3]) else { break }
+            out.append(Point(latitude: p[0], longitude: p[1], metres: p[2], metresPerSecond: p[3]))
+        }
+        return out
+    }
+}
+
+/// What a guest may keep of the flight: what a logbook line needs, and no track. (t6 B, 6.12.0)
+struct CompanionFlightSummary: Codable, Equatable {
+    var flightId: UUID
+    /// When it started: the line's date where no block time is known.
+    var date: Date
+    var registration: String
+    var type: String
+    /// The aerodromes' idents, once found.
+    var from: String?
+    var to: String?
+    var blockOff: Date?
+    var takeOff: Date?
+    var landing: Date?
+    var blockOn: Date?
+    var landings: Int
+    /// Of those, the touch-and-goes.
+    var touchAndGoes: Int?
+
+    /// No flight takes off and lands more often in a day.
+    static let mostLandings = 200
+    /// No flight of a light aircraft is longer.
+    static let longest: TimeInterval = 86_400
+
+    init(flightId: UUID, date: Date, registration: String, type: String, from: String?, to: String?, blockOff: Date?,
+         takeOff: Date?, landing: Date?, blockOn: Date?, landings: Int, touchAndGoes: Int?) {
+        (self.flightId, self.date, self.registration, self.type) = (flightId, date, registration, type)
+        (self.from, self.to) = (from, to)
+        (self.blockOff, self.takeOff, self.landing, self.blockOn) = (blockOff, takeOff, landing, blockOn)
+        (self.landings, self.touchAndGoes) = (landings, touchAndGoes)
+    }
+
+    /// The peer is a trust boundary, and this one is written into a logbook: the texts are cut to length, a time a day
+    /// away from the flight's is left out, the landings are bounded.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        flightId = try c.decode(UUID.self, forKey: .flightId)
+        let date = try c.decode(Date.self, forKey: .date)
+        self.date = date
+        func text(_ key: CodingKeys) -> String? { CompanionProtocol.text((try? c.decodeIfPresent(String.self, forKey: key)) ?? nil) }
+        func time(_ key: CodingKeys) -> Date? {
+            ((try? c.decodeIfPresent(Date.self, forKey: key)) ?? nil)
+                .flatMap { abs($0.timeIntervalSince(date)) <= Self.longest ? $0 : nil }
+        }
+        registration = text(.registration) ?? ""
+        type = text(.type) ?? ""
+        from = text(.from)
+        to = text(.to)
+        blockOff = time(.blockOff)
+        takeOff = time(.takeOff)
+        landing = time(.landing)
+        blockOn = time(.blockOn)
+        let count = { (key: CodingKeys) in CompanionWireLimits.bounded((try? c.decodeIfPresent(Int.self, forKey: key)) ?? nil, in: 0...Self.mostLandings) }
+        landings = count(.landings) ?? 0
+        touchAndGoes = count(.touchAndGoes).map { [landings] in min($0, landings) }
     }
 }
 
@@ -408,17 +660,23 @@ struct CompanionPeerGPS: Codable, Equatable {
 /// device. A legitimate single user's iPhone shares the subscriber's Apple ID and reports
 /// `isSubscribed: true`, so the normal second-screen workflow is unaffected.
 ///
-/// Since the 2026-09 review (S9-30) the claim alone no longer decides: a bare boolean the peer
-/// states about itself proves nothing, so the master also requires its OWN entitlement, and takes
-/// either this claim or the pilot's Allow for the connection (see
-/// `CompanionConnectivityManager.mayStreamItemText`). A master on 6.0 or older gates on the claim
-/// alone, so the viewer keeps sending it, truthfully.
+/// The claim decides nothing since 6.12.0: a boolean the peer states about itself proves nothing, so the
+/// words follow the pilot's answer and the leading device's own entitlement (`CompanionTextRule`). An iPad
+/// before that still reads it, so the viewer keeps sending it, truthfully.
 struct CompanionViewerHello: Codable, Equatable {
     /// Whether the viewer device itself holds a premium entitlement.
     let isSubscribed: Bool
+    /// The follower's version and kind ("phone", "pad"). A hello without `proto` comes from a build before
+    /// 6.12.0, which can be the pilot's own second screen and never a guest. (6.12.0)
+    var proto: Int? = nil
+    var app: String? = nil
+    var device: String? = nil
 
-    init(isSubscribed: Bool) {
+    init(isSubscribed: Bool, proto: Int? = nil, app: String? = nil, device: String? = nil) {
         self.isSubscribed = isSubscribed
+        self.proto = proto
+        self.app = app
+        self.device = device
     }
 
     /// Tolerant decode, but note the DEFAULT IS FALSE: an older viewer that does not send this
@@ -427,6 +685,9 @@ struct CompanionViewerHello: Codable, Equatable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         isSubscribed = try c.decodeIfPresent(Bool.self, forKey: .isSubscribed) ?? false
+        proto = (try? c.decodeIfPresent(Int.self, forKey: .proto)) ?? nil
+        app = CompanionProtocol.text((try? c.decodeIfPresent(String.self, forKey: .app)) ?? nil)
+        device = CompanionProtocol.text((try? c.decodeIfPresent(String.self, forKey: .device)) ?? nil)
     }
 }
 
@@ -474,6 +735,13 @@ enum CompanionTiming {
     /// ground screen for the length of the browse, which flashed on every short drop. Past this the
     /// phone goes back to its own screens and keeps looking. (6.1.0)
     static let reconnectGrace: TimeInterval = 30
+
+    /// Leader: a device whose hello has not said its version within this runs an older AéroCheck. The
+    /// hello goes at connect and every 2 s, so a lost one has had a second chance. (6.12.0)
+    static let helloLimit: TimeInterval = 3
+
+    /// Leader: how often a device still waiting for the pilot's answer hears so, which keeps its link up.
+    static let waitingInterval: TimeInterval = 2
 }
 
 // MARK: - GPS source election — shared-GPS
@@ -683,6 +951,25 @@ enum CompanionCommand: Codable {
     // `supportsItemBoundCheck`; an older one drops them, and gets the bare commands above. (review ST11-02)
     case checkChecklistItem(phaseRawValue: Int, index: Int)
     case deferChecklistItemAt(phaseRawValue: Int, index: Int)
+    // A pick in the phase list (6.12.0), with the answer to the Cockpit's question about the checks it leaves
+    // (`openItems`: "defer", "done", or "none" when nothing was asked); and NEXT, bound to the phase it was
+    // tapped in, so two devices tapping it don't go two phases on. Sent only to a device whose snapshot has a
+    // `phaseList`: an older one drops them, and gets `nextChecklistPhase`.
+    case jumpToPhase(phaseRawValue: Int, openItems: String)
+    case nextPhase(phaseRawValue: Int)
+}
+
+/// What the phase list of a follower needs: each phase's state, and what the Cockpit's question about a jump is
+/// asked from. No checklist text. Sent to the pilot's own device only. (6.12.0)
+struct CompanionPhaseList: Codable, Equatable {
+    /// The app's `PhaseCompletionStatus`, one per phase in flight order (opaque here: the Watch compiles this file).
+    let statuses: [String]
+    /// The phases whose check is still to do, as a jump over them counts them.
+    let undone: [Int]
+    /// Nothing is ticked in the current phase: a jump leaves its whole check, not some items.
+    let leavingUntouched: Bool
+    /// The Cockpit asks about a jump over two checks or more (step by step on).
+    let asks: Bool
 }
 
 /// The field the phone picked to divert to, as its own airport data has it: enough for the iPad to
@@ -858,6 +1145,12 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
     let offersNewCircuit: Bool
     /// This iPad takes `checkChecklistItem` and `deferChecklistItemAt`. False from an older iPad. (review ST11-02)
     let supportsItemBoundCheck: Bool
+    /// The phase list, on the pilot's own device; and this device takes `jumpToPhase` and `nextPhase`. Nil for a
+    /// guest, and from a device before 6.12.0.
+    let phaseList: CompanionPhaseList?
+    /// A Pro aircraft's checklist, whose words a guest reads thanks to the pilot's AéroCheck Pro: the guest's screen says
+    /// so. (t5 A, 6.12.0)
+    let shownByPro: Bool
 
     init(phaseTitle: String, phaseRawValue: Int, highlightedIndex: Int, visibleCount: Int,
          completedCount: Int, items: [CompanionChecklistItem], hiddenItemCount: Int,
@@ -866,7 +1159,8 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
          deferredChecks: [CompanionDeferredCheck] = [], memoryCheck: Bool = false, memoryCheckDone: Bool = false,
          supportsMemoryConfirm: Bool = false, memoryCheckNextRawValue: Int? = nil,
          checkSlotData: Data? = nil, landedCard: CompanionLandedCard? = nil, supportsFlightCues: Bool = false,
-         offersNewCircuit: Bool = false, supportsItemBoundCheck: Bool = false) {
+         offersNewCircuit: Bool = false, supportsItemBoundCheck: Bool = false,
+         phaseList: CompanionPhaseList? = nil, shownByPro: Bool = false) {
         self.phaseTitle = phaseTitle
         self.phaseRawValue = phaseRawValue
         self.highlightedIndex = highlightedIndex
@@ -889,6 +1183,8 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
         self.supportsFlightCues = supportsFlightCues
         self.offersNewCircuit = offersNewCircuit
         self.supportsItemBoundCheck = supportsItemBoundCheck
+        self.phaseList = phaseList
+        self.shownByPro = shownByPro
     }
 
     /// Tolerant decoder: every field defaults so a field skew between independently-updated builds never
@@ -926,5 +1222,7 @@ struct CompanionChecklistSnapshot: Codable, Equatable {
         offersNewCircuit = (try? c.decodeIfPresent(Bool.self, forKey: .offersNewCircuit)) ?? false
         // Absent from an iPad before 6.11.1: the bare CHECK and DEFER. (review ST11-02)
         supportsItemBoundCheck = (try? c.decodeIfPresent(Bool.self, forKey: .supportsItemBoundCheck)) ?? false
+        phaseList = (try? c.decodeIfPresent(CompanionPhaseList.self, forKey: .phaseList)) ?? nil
+        shownByPro = (try? c.decodeIfPresent(Bool.self, forKey: .shownByPro)) ?? false
     }
 }

@@ -59,7 +59,10 @@ struct AeroCheckApp: App {
     /// The single data-freshness "brain": aggregates per-source DataSets → ambient Home-dot health. (v4.1.0 Data Freshness)
     @StateObject private var dataStatusManager: DataStatusManager
     @State private var showUpdateReminder = false
+    /// A code was scanned while a flight ran here: said, not swallowed.
+    @State private var ownFlightKeepsScreen = false
     @State private var isInitialized = false
+    @State private var restKeeper: FlightRestKeeper?
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -197,6 +200,9 @@ struct AeroCheckApp: App {
                 .onOpenURL { url in
                     handleDeepLink(url)
                 }
+                .alert(L10n.PassengerCode.ownFlight, isPresented: $ownFlightKeepsScreen) {
+                    Button(L10n.Button.close, role: .cancel) {}
+                }
                 .modifier(PlanningCalibrationFollower(flightPlanManager: flightPlanManager,
                                                       store: EETCalibrationStore.shared))
                 .task {
@@ -213,6 +219,16 @@ struct AeroCheckApp: App {
                         flightPlanManager: flightPlanManager,
                         airportDataService: airportDataService
                     )
+                    let reminders = NotificationService.shared
+                    let keeper = FlightRestKeeper(appState: appState, location: locationManager,
+                                                  companion: companionConnectivityManager,
+                                                  reminders: .init(schedule: reminders.scheduleOpenFlightReminder,
+                                                                   cancel: reminders.cancelOpenFlightReminder),
+                                                  defaults: UserDefaults.standard)
+                    restKeeper = keeper
+                    keeper.flightChanged()   // a flight restored at this launch
+                    // A passenger who is back: their pilot's device is looked for at once. (6.12.0, p4 A)
+                    if appState.deviceUse == .passenger, appState.hasSeenPassengerNotice { companionConnectivityManager.followAsPassenger() }
                     // This device's OWN entitlement: the master needs it before streaming premium
                     // checklist text (S9-30), the viewer reports it in its hello, which the master
                     // takes as one way to let the text through. (SA-26)
@@ -281,7 +297,7 @@ struct AeroCheckApp: App {
                         // A dry run is flown as a flight: its phases hold the banners as a real one's. (6.4.0)
                         let flying = DryRunCenter.shared.session?.world.appState ?? appState
                         return NotificationPresentationRule.mayInterrupt(isFlightActive: flying.isFlightActive,
-                                                                         phase: flying.currentPhase)
+                                                                         phase: flying.currentPhase, isResting: flying.isResting)
                     }
                     // An aircraft request live: the notice opens the Aircraft tab, where the aircraft now
                     // is; the list is fetched again so it is there. (6.3.0)
@@ -396,6 +412,7 @@ struct AeroCheckApp: App {
                     // disk when fresh). Not awaited: nothing at launch waits for a link.
                     Task { await OfficialChartService.shared.refreshIfNeeded() }
                     Task { await BriefingRegistryService.shared.refreshIfNeeded() }
+                    Task { await BorderDataService.shared.refreshIfNeeded() }
                     // 6.4.2: where another FIS works low-level traffic (Bâle Information over AZ4), weekly.
                     Task { await FISAreaService.shared.refreshIfNeeded() }
                     Task { await ActivationService.shared.refreshIfNeeded() }
@@ -415,10 +432,16 @@ struct AeroCheckApp: App {
                         .environmentObject(offlineMapManager)
                 }
                 .onChange(of: appState.isFlightActive) { _, isActive in
+                    restKeeper?.flightChanged()
                     handleFlightStateChange(isActive: isActive)
                     NotificationService.shared.releaseHeld()
                 }
-                .onChange(of: appState.currentPhase) { _, _ in NotificationService.shared.releaseHeld() }
+                .onChange(of: appState.currentPhase) { _, _ in
+                    restKeeper?.noteUse()   // from the Watch too
+                    NotificationService.shared.releaseHeld()
+                }
+                .onChange(of: appState.isResting) { _, _ in NotificationService.shared.releaseHeld() }
+                .background(TouchWatch { restKeeper?.noteUse() })
                 // A purchase, a restore or a lapse moves the pilot's map's allowance too. (6.8.0)
                 .onReceive(subscriptionManager.$subscriptionStatus) { _ in
                     PilotMapDownloads.shared.setPro(subscriptionManager.shouldAllowPremiumAccess())
@@ -430,6 +453,8 @@ struct AeroCheckApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { companionConnectivityManager.appWentToBackground() }
                     guard phase == .active else { return }
+                    // VoiceOver's taps are no touches: the app in front is its use.
+                    if UIAccessibility.isVoiceOverRunning { restKeeper?.noteUse() }
                     dataStatusManager.recompute()
                     // Settings › Offline data's switch: on Wi-Fi, never in flight, every kind of data (the author's
                     // answer 6 A, 30 Oct 2026). (6.8.0)
@@ -440,6 +465,7 @@ struct AeroCheckApp: App {
                     // The chart registry when a week old, or a new AIRAC cycle's French folder. (6.2.0)
                     Task { await OfficialChartService.shared.refreshIfNeeded() }
                     Task { await BriefingRegistryService.shared.refreshIfNeeded() }
+                    Task { await BorderDataService.shared.refreshIfNeeded() }
                     // The FIS areas when a week old. (6.4.2)
                     Task { await FISAreaService.shared.refreshIfNeeded() }
                     Task { await ActivationService.shared.refreshIfNeeded() }
@@ -491,7 +517,19 @@ struct AeroCheckApp: App {
         #endif
     }
 
+    /// A pilot's code, from the Camera (a universal link) or the website's page. On a new install it says who flies: a
+    /// passenger, whose notice then comes first. (6.12.0)
+    private func follow(_ code: CompanionCode) {
+        guard !appState.isFlightActive, !DryRunCenter.shared.isRunning else {
+            ownFlightKeepsScreen = true
+            return
+        }
+        if appState.firstScreen(showsCompanion: false) == .whoFlies { appState.setDeviceUse(.passenger) }
+        companionConnectivityManager.join(code)
+    }
+
     private func handleDeepLink(_ url: URL) {
+        if let code = CompanionCode(url: url) { return follow(code) }
         guard url.scheme == "aerocheck" else { return }
 
         switch url.host {
@@ -503,7 +541,8 @@ struct AeroCheckApp: App {
             }
             // UX-06: never overwrite a running flight from a widget tap / deep link. Nor start one under a
             // dry run's Cockpit. (6.4.0)
-            guard !appState.isFlightActive, !DryRunCenter.shared.isRunning else { return }
+            // Nor before the pilot's safety notice is accepted: a passenger's device never has. (6.12.0)
+            guard !appState.isFlightActive, !DryRunCenter.shared.isRunning, !appState.needsDisclaimerAcceptance else { return }
             // UX-11: resolve and select the requested aircraft (by id or registration); refuse an
             // unknown token rather than launching the wrong or an empty aircraft.
             guard appState.selectAircraft(id: aircraft, available: aircraftDataService.availableAircraft) else {

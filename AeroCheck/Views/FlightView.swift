@@ -891,12 +891,13 @@ struct FlightView: View {
         companionConnectivityManager.effectiveGPSSource == .peer
     }
 
-    /// The cockpit GPS label: "GPS", or "GPS · iPhone" when position is sourced from the paired
-    /// companion. (Both verbatim — aviation abbreviation + brand — so no localization.) (shared-GPS)
+    /// The cockpit GPS label: "GPS", or "GPS · iPhone" ("GPS · iPad") when position is sourced from another
+    /// device of the pilot's. (All verbatim — aviation abbreviation + brand — so no localization.) (shared-GPS)
     /// "GPS · SIM" while the developer option holds a simulated position. (S9-25)
     private var gpsSourceLabel: String {
         if locationManager.isSimulatingPosition { return "GPS · SIM" }
-        return isBorrowingCompanionGPS ? "GPS · iPhone" : "GPS"
+        guard isBorrowingCompanionGPS else { return "GPS" }
+        return companionConnectivityManager.borrowedFromAnIPad ? "GPS · iPad" : "GPS · iPhone"
     }
 
 }
@@ -959,6 +960,8 @@ extension FlightView {
         .modifier(CockpitRadioFollower(radio: radio))
         // OFF ROUTE on every fix, whatever page shows. (6.2, MAP's chrome)
         .modifier(CockpitMapFollower(mapState: chartState))
+        // More's panel, over the page and beside the band. (6.12.0)
+        .modifier(CockpitMoreHost())
         .environment(navState)
         .environment(radio)
         .environment(chartState)
@@ -1365,15 +1368,8 @@ extension FlightView {
         }
     }
 
-    @ViewBuilder
     private var cockpitCompanionIndicator: some View {
-        if companionConnectivityManager.connectionState == .connected {
-            HStack(spacing: 4) {
-                Image(systemName: "iphone").font(.aero(size: 16))
-                StatusIndicator(.active, size: 8)
-            }
-            .foregroundColor(theme.onTarget)
-        }
+        CompanionFollowingMark(followers: companionConnectivityManager.followers)
     }
 
     private var cockpitFlightTime: some View {
@@ -1446,6 +1442,10 @@ extension FlightView {
             .frame(minHeight: minHeight ?? CockpitType.size(kneeboard: 52, phone: 46))
             .background(RoundedRectangle(cornerRadius: 12).fill(theme.action.opacity(0.12)))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.action.opacity(0.45), lineWidth: 1))
+            // A device asks to follow: over the corner, so nothing moves for it. (6.12.0)
+            .overlay(alignment: .topTrailing) {
+                CompanionAskingMark(count: companionConnectivityManager.askingCount).offset(x: 8, y: -8)
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1453,6 +1453,8 @@ extension FlightView {
         .coachTarget(.menu)
         .accessibilityIdentifier("cockpit.menu")
         .accessibilityLabel(L10n.Cockpit.menu)
+        .accessibilityValue(companionConnectivityManager.askingCount == 0
+                            ? "" : L10n.Companion.askingSpoken(companionConnectivityManager.askingCount))
     }
 
     // MARK: Page bar
@@ -1507,7 +1509,7 @@ extension FlightView {
         // Just NEXT: phase titles run to "CHECK BEFORE ENGINE START". The name is on the big
         // NEXT button once the list is done, and in the VoiceOver label here. Not offered, it keeps its
         // room, hidden, so the chips after it stay where they are. (review UX11-38)
-        return CockpitChip(title: L10n.Button.next, icon: "forward.end") { if offered { requestNextPhase() } }
+        CockpitChip(title: L10n.Button.next, icon: "forward.end") { if offered { requestNextPhase() } }
             .opacity(offered ? 1 : 0)
             .disabled(!offered)
             .accessibilityHidden(!offered)
@@ -1998,16 +2000,37 @@ private struct FlightDurationText: View {
 struct PhaseSelectorView: View {
     /// The Cockpit's jump, so a long one asks as it does from the phase bar. (v6.0 review, J2)
     let onSelect: (ChecklistPhase) -> Void
-    @Environment(\.cockpitTheme) private var theme
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) var dismiss
-    
+
+    var body: some View {
+        PhaseList(
+            current: appState.currentPhase, circuits: appState.isCircuitMode, status: appState.getPhaseStatus,
+            fredaDue: appState.fredaDue, currentOwed: appState.cueTiming(for: appState.currentPhase) == .owed,
+            // Cruise or descent in circuits asks whether to leave them. (6.3.0, the author's Q5)
+            isEnabled: { _ in true }, onSelect: onSelect, onClose: { dismiss() })
+    }
+}
+
+/// The sixteen phases with their states, a tap picking one: the Cockpit's, and a follower's, whose states come from
+/// the other device (6.12.0).
+struct PhaseList: View {
+    let current: ChecklistPhase
+    let circuits: Bool
+    let status: (ChecklistPhase) -> PhaseCompletionStatus
+    var fredaDue = false
+    var currentOwed = false
+    let isEnabled: (ChecklistPhase) -> Bool
+    let onSelect: (ChecklistPhase) -> Void
+    let onClose: () -> Void
+    @Environment(\.cockpitTheme) private var theme
+
     var body: some View {
         NavigationStack {
             List(ChecklistPhase.allCases) { phase in
                 // Circuits skip cruise and descent: dimmed and said so, never hidden, the flight's whole
-                // sequence still in order; a tap asks whether to leave circuits. (6.3.0, the author's Q5)
-                let skipped = phase.isSkippedInCircuitMode(appState.isCircuitMode)
+                // sequence still in order. (6.3.0, the author's Q5)
+                let skipped = phase.isSkippedInCircuitMode(circuits)
                 Button(action: { onSelect(phase) }) {
                     HStack {
                         // Status indicator
@@ -2016,9 +2039,9 @@ struct PhaseSelectorView: View {
                             .frame(width: 10, height: 10)
                         
                         Text(phase.title)
-                            .foregroundColor(phase == appState.currentPhase ? theme.action : theme.textPrimary)
+                            .foregroundColor(phase == current ? theme.action : theme.textPrimary)
                         Spacer()
-                        if phase == appState.currentPhase {
+                        if phase == current {
                             Image(systemName: "checkmark")
                                 .foregroundColor(theme.action)
                         }
@@ -2028,21 +2051,20 @@ struct PhaseSelectorView: View {
                     }
                     .opacity(skipped ? 0.55 : 1)
                 }
+                .disabled(!isEnabled(phase))
                 // What the bar's segment says, which the phone's bar, drawn in its phase button, no longer
                 // says on its own since 6.2 (PR 4): the status in words (the dot is colour alone), the
                 // current phase selected. The UI tests read and pick a phase here on the phone.
                 .accessibilityIdentifier("phaseList.\(phase)")
                 .accessibilityValue(skipped ? L10n.Circuits.skippedInCircuits : PhaseProgressBar.spokenStatus(
-                    of: phase, current: appState.currentPhase, status: appState.getPhaseStatus(phase),
-                    fredaDue: appState.fredaDue,
-                    currentOwed: appState.cueTiming(for: appState.currentPhase) == .owed))
-                .accessibilityAddTraits(phase == appState.currentPhase ? .isSelected : [])
+                    of: phase, current: current, status: status(phase), fredaDue: fredaDue, currentOwed: currentOwed))
+                .accessibilityAddTraits(phase == current ? .isSelected : [])
             }
             .navigationTitle(L10n.Sheet.selectPhase)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.Button.close) { dismiss() }
+                    Button(L10n.Button.close, action: onClose)
                 }
             }
         }
@@ -2050,10 +2072,10 @@ struct PhaseSelectorView: View {
     }
     
     private func statusColor(for phase: ChecklistPhase) -> Color {
-        if phase == appState.currentPhase {
+        if phase == current {
             return theme.action
         }
-        switch appState.getPhaseStatus(phase) {
+        switch status(phase) {
         case .completed, .doneFromMemory, .confirmedAfterLanding:
             return theme.onTarget
         case .notSure:
@@ -2316,6 +2338,8 @@ struct FlightInfoSheet: View {
                         toggleRow(L10n.Settings.sunlightBoost, optionBinding(\.sunlightBoost))
                     }
 
+                    companionCard
+
                     // The most useful settings without leaving the flight.
                     settingsCard(title: L10n.Cockpit.options) {
                         allLimitsRow
@@ -2328,27 +2352,6 @@ struct FlightInfoSheet: View {
                         .coachTarget(.memoryItemsToggle)
                         rowDivider
                         toggleRow(L10n.Settings.alwaysUseUTC, optionBinding(\.alwaysUseUTC))
-                        // Companion mode only makes sense once a device is paired (pairing happens in
-                        // the main Settings, not mid-flight). Show the toggle when paired; otherwise a
-                        // hint pointing to Settings. (companion — HUD gating) Never in a dry run: its
-                        // Companion is off (D8), and the toggle is the real app's. (6.4.0)
-                        if isDryRun {
-                            EmptyView()
-                        } else if companion.hasPairedDevices {
-                            rowDivider
-                            // Toggle the second screen on/off without leaving the flight (e.g. the iPad
-                            // pilot brings up the iPhone wingman mid-flight). Mirrors the main settings
-                            // toggle: enabling auto-connects to a paired device, disabling tears down.
-                            toggleRow(L10n.Companion.enableCompanionMode, Binding(
-                                get: { appState.settings.enableCompanionMode },
-                                set: { on in
-                                    appState.settings.enableCompanionMode = on
-                                    appState.saveSettings()
-                                    if on { CompanionConnectivityManager.shared.autoConnectIfReady() }
-                                    else { CompanionConnectivityManager.shared.disconnect() }
-                                }
-                            ))
-                        }
                     }
 
                     settingsCard(title: L10n.GPS.status) {
@@ -2513,6 +2516,63 @@ struct FlightInfoSheet: View {
                 .accessibilityIdentifier("menu.allLimits")
             rowDivider
         }
+    }
+
+    /// Companion Mode, on or off, and who follows. Once a device is paired; before that on the ground only, where
+    /// one can be paired from the list. Never in a dry run, whose Companion is off (D8), nor on a device that
+    /// follows another: it doesn't during its own flight. (6.4.0; its own card, 6.12.0)
+    @ViewBuilder private var companionCard: some View {
+        let leads = companion.deviceRole == .master
+        let invites = companion.canInvitePassenger
+        if !isDryRun, invites || (leads && companion.hasPairedDevices) {
+            settingsCard(title: L10n.Companion.companionMode) {
+                if leads {
+                    // Mirrors the main settings toggle: enabling auto-connects to a paired device, disabling
+                    // tears down.
+                    toggleRow(L10n.Companion.enableCompanionMode, Binding(
+                        get: { appState.settings.enableCompanionMode },
+                        set: { on in
+                            appState.settings.enableCompanionMode = on
+                            appState.saveSettings()
+                            if on { companion.autoConnectIfReady() } else { companion.disconnect() }
+                        }
+                    ))
+                    rowDivider
+                }
+                // Its own place whichever side this device is on: the tap makes an iPhone lead, with the pairing
+                // screen on its way up.
+                if invites { CompanionLetPassengerFollow(manager: companion) }
+                if leads {
+                    if invites { rowDivider }
+                    NavigationLink {
+                        CompanionFollowersPage(manager: companion)
+                    } label: {
+                        followersRow
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("menu.followers")
+                }
+            }
+        }
+    }
+
+    /// Who follows: "2 of 3", and the mark when a device asks.
+    private var followersRow: some View {
+        HStack(spacing: 10) {
+            Text(L10n.Companion.whoFollows).font(.aero(size: CockpitType.label)).foregroundColor(theme.textPrimary)
+            Spacer()
+            Text(L10n.Companion.followingCount(companion.followingCount, of: companion.mostFollowers))
+                .font(.aero(size: CockpitType.label))
+                .foregroundColor(theme.textSecondary)
+            CompanionAskingMark(count: companion.askingCount)
+            Image(systemName: "chevron.right")
+                .font(.aero(size: CockpitType.label, weight: .semibold))
+                .foregroundColor(theme.action)
+        }
+        .frame(minHeight: CockpitTarget.row)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(companion.askingCount == 0 ? "" : L10n.Companion.askingSpoken(companion.askingCount))
     }
 
     private var circuitsRow: some View {

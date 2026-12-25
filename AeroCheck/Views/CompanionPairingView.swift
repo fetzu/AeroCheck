@@ -5,6 +5,37 @@ import DeviceDiscoveryUI
 #endif
 import WiFiAware
 
+/// Puts the pairing screen up, from Settings and from Menu › Companion Mode on the ground.
+///
+/// A full-screen modal per Apple's DevicePicker hosting rule, and so the pairing UI lives in its own
+/// presentation that a re-render of the page can't tear down / restart mid-discovery. (v4.1 pairing fix)
+/// It closes once pairing succeeds, returning to the page instead of leaving the user stranded on the system
+/// "paired" sheet. (v4.1) Succeeds = a system pairing record that was not there when it opened, so pairing
+/// again a device already listed closes it too. (6.1.0)
+struct CompanionPairingCover: ViewModifier {
+    @Binding var isPresented: Bool
+    @ObservedObject var manager: CompanionConnectivityManager
+    /// "Let a passenger follow": Apple's screen comes up by itself. (6.12.0)
+    var isForAPassenger = false
+    /// The system pairing records when the pairing screen opened (`CompanionPairingCompletion`).
+    @State private var baseline: Set<UInt64> = []
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isPresented) { _, shown in
+                if shown { baseline = manager.pairedDeviceIDs }
+            }
+            .onChange(of: manager.pairedDeviceIDs) { _, ids in
+                guard isPresented, CompanionPairingCompletion.isComplete(baseline: baseline, current: ids) else { return }
+                manager.logPairing("Pairing: a new pairing record, closing the pairing screen")
+                isPresented = false
+            }
+            .fullScreenCover(isPresented: $isPresented) {
+                CompanionPairingView(role: manager.deviceRole, isForAPassenger: isForAPassenger)
+            }
+    }
+}
+
 /// Device pairing sheet for companion mode using Wi-Fi Aware.
 ///
 /// Both roles present a TAPPABLE button (the system pairing screen on the iPad, DevicePicker on the iPhone):
@@ -21,6 +52,7 @@ struct CompanionPairingView: View {
     @Environment(\.dismiss) var dismiss
 
     let role: CompanionRole
+    var isForAPassenger = false
 
     /// Access the shared manager DIRECTLY (not `@EnvironmentObject`), so this view does NOT re-render on
     /// the manager's `@Published` churn. The `.wifiAware(.connecting(...))` provider passed to
@@ -76,7 +108,7 @@ struct CompanionPairingView: View {
     /// over, done or cancelled, and closing ends pairing mode, which brings the link back.
     ///
     /// Pairing again two devices already paired adds no new pairing record on iOS 27, so the record rule
-    /// (`CompanionPairingCompletion`, in CompanionSettingsView) never fired. Both covers stayed up and the
+    /// (`CompanionPairingCompletion`) never fired. Both covers stayed up and the
     /// iPad kept the link paused until Companion mode was toggled there (6.1.0 device check, 2 Oct 2026).
     /// The iPhone closes only after a device was picked: a picker dismissed without a pick leaves the
     /// cover up for another try. The system screen is whatever is presented over this cover; if the
@@ -89,6 +121,7 @@ struct CompanionPairingView: View {
             guard let top = Self.frontViewController(), !top.isBeingPresented else { continue }
             guard let cover else {
                 cover = top   // the first settled look: the cover itself, nothing over it yet
+                if isForAPassenger, role == .master { showTheSystemScreen() }
                 continue
             }
             let systemScreenUp = top !== cover
@@ -106,6 +139,12 @@ struct CompanionPairingView: View {
                 return
             }
         }
+    }
+
+    private func showTheSystemScreen() {
+        #if canImport(DeviceDiscoveryUI)
+        if #available(iOS 26.0, *), CompanionAdvertiserPresenter.isSupported { CompanionAdvertiserPresenter.present() }
+        #endif
     }
 
     /// The front-most view controller of the key window: this cover's, or whatever is presented over it.
@@ -169,20 +208,30 @@ struct CompanionPairingView: View {
     /// advertising. The user must tap it (and the matching button on the iPhone).
     @available(iOS 26.0, *)
     private var masterPairingContent: some View {
+        GeometryReader { proxy in
+            // With the code under it, taller than a small phone.
+            ScrollView { leadingSteps.frame(minHeight: proxy.size.height) }
+                .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private var leadingSteps: some View {
         VStack(spacing: 18) {
             Spacer()
 
             companionIcon("antenna.radiowaves.left.and.right")
 
-            Text(L10n.Companion.pairWithiPhone)
+            Text(isForAPassenger ? L10n.Companion.letPassengerFollow : L10n.Companion.pairAFollower)
                 .font(.aero(.title3).weight(.semibold))
                 .foregroundColor(.primaryText)
 
             // The iPad goes first: Make discoverable, sheet kept up while the iPhone scans.
-            Text(L10n.Companion.pairingMasterDescription)
+            Text(isForAPassenger ? L10n.Companion.pairingPassengerDescription : L10n.Companion.pairingMasterDescription)
                 .font(.aero(.subheadline))
                 .foregroundColor(.secondaryText)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 40)
 
             // The system pairing screen as one UIKit controller, made on the tap and presented from
@@ -205,8 +254,8 @@ struct CompanionPairingView: View {
 
             Spacer()
         }
-        .onAppear { companionConnectivityManager.logPairing("Pairing: iPad screen open — tap '\(L10n.Companion.makeDiscoverable)'") }
-        .onDisappear { companionConnectivityManager.logPairing("Pairing: iPad pairing screen closed") }
+        .onAppear { companionConnectivityManager.logPairing("Pairing: leading side's screen open — tap '\(L10n.Companion.makeDiscoverable)'") }
+        .onDisappear { companionConnectivityManager.logPairing("Pairing: leading side's screen closed") }
     }
 
     // MARK: - Viewer (iPhone) Pairing
@@ -219,7 +268,7 @@ struct CompanionPairingView: View {
 
             companionIcon("ipad.and.iphone")
 
-            Text(L10n.Companion.pairWithiPad)
+            Text(L10n.Companion.pairWithTheLeader)
                 .font(.aero(.title3).weight(.semibold))
                 .foregroundColor(.primaryText)
 
@@ -231,7 +280,7 @@ struct CompanionPairingView: View {
                 .padding(.horizontal, 40)
 
             // In its own sub-view that SwiftUI skips when this screen redraws: see `CompanionPickerButton`.
-            CompanionPickerButton()
+            CompanionPickerButton(look: .pairing)
                 .equatable()
                 .padding(.top, 6)
 
@@ -241,8 +290,8 @@ struct CompanionPairingView: View {
 
             Spacer()
         }
-        .onAppear { companionConnectivityManager.logPairing("Pairing: iPhone screen open — tap '\(L10n.Companion.scanForDevices)'") }
-        .onDisappear { companionConnectivityManager.logPairing("Pairing: iPhone pairing screen closed") }
+        .onAppear { companionConnectivityManager.logPairing("Pairing: following side's screen open — tap '\(L10n.Companion.scanForDevices)'") }
+        .onDisappear { companionConnectivityManager.logPairing("Pairing: following side's screen closed") }
     }
     #endif
 
@@ -296,7 +345,11 @@ enum CompanionPairingSession {
 /// pairing in progress doesn't survive. There is no UIKit picker for Wi-Fi Aware to use instead
 /// (`DDDevicePickerViewController` takes an `NWBrowser.Descriptor`, which has no Wi-Fi Aware case). (6.1.0)
 @available(iOS 26.0, *)
-private struct CompanionPickerButton: View, Equatable {
+struct CompanionPickerButton: View, Equatable {
+    enum Look { case pairing, door }
+    /// Where it stands. Fixed for as long as it is there.
+    let look: Look
+
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool { true }
 
     var body: some View {
@@ -313,7 +366,10 @@ private struct CompanionPickerButton: View, Equatable {
             CompanionPairingSession.devicePicked = true
             CompanionConnectivityManager.shared.logPairing("Pairing: iPhone picked a device, waiting for the pairing to finish")
         } label: {
-            CompanionPairingView.pairButtonLabel(icon: "magnifyingglass", title: L10n.Companion.scanForDevices)
+            switch look {
+            case .pairing: CompanionPairingView.pairButtonLabel(icon: "magnifyingglass", title: L10n.Companion.scanForDevices)
+            case .door: DoorButtonLabel(title: L10n.Door.pairInstead, isQuiet: true)
+            }
         } fallback: {
             CompanionPairingView.unavailableContent
         }

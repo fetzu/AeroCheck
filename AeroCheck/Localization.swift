@@ -469,25 +469,18 @@ enum L10n {
     }
 
     // MARK: - Border crossing (v5.0.0)
+    /// More's panel in the Cockpit. (6.12.0)
+    enum CockpitMore {
+        static let sigmets = String(localized: "cockpitMore.sigmets")
+        static let none = String(localized: "cockpitMore.none")
+        static let confirmReset = String(localized: "cockpitMore.confirmReset")
+    }
+
+    /// What isn't one of `BorderWords`' sentences, whose keys come from the registry's codes.
     enum Border {
-        static let required = String(localized: "Required")
-        static let conditional = String(localized: "Under conditions")
-        static let notRequired = String(localized: "Not required")
-        static let unknown = String(localized: "Not established")
-        static let disputed = String(localized: "Official sources disagree")
-        static let customsAerodrome = String(localized: "Customs aerodrome")
-        static let priorNotification = String(localized: "Prior notification")
-        static let noticeLeadTime = String(localized: "Lead time")
-        static let swissSide = String(localized: "Swiss side")
         static let openOfficial = String(localized: "Official rules")
-        static func reviewed(_ date: String) -> String {
-            String(localized: "Checked \(date)")
-        }
         static let notCurated = String(localized: "Not checked for this country yet: see the AIP and the national customs authority")
-        /// A curated country's facts on a crossing where neither end is Switzerland. (6.6.0)
-        static let swissCrossingsOnly = String(localized: "Checked for flights to or from Switzerland only: see the AIP and the national customs authority")
         static let advisory = String(localized: "A reminder, not a clearance: the authority's page is the reference")
-        static let unknownWarning = String(localized: "If a requirement is not established, assume it applies until you have checked")
     }
 
     enum ThreadBadge {
@@ -902,6 +895,28 @@ enum L10n {
         static let envelope = String(localized: "Envelope")
         static let addEnvelopePoint = String(localized: "Add envelope point")
         static let envelopeHint = String(localized: "Corners of the AFM envelope, in order around it")
+    }
+
+    /// The landing the app didn't measure. (6.12.0)
+    enum LandedWhere {
+        static func ask(_ planned: String) -> String { String(format: String(localized: "landedWhere.ask"), planned) }
+        static let title = String(localized: "landedWhere.title")
+        static let nearest = String(localized: "landedWhere.nearest")
+        static let route = String(localized: "landedWhere.route")
+    }
+
+    /// A flight left open, which the device rests with. (6.12.0)
+    enum OpenFlight {
+        static func reminderTitle(_ aircraft: String) -> String {
+            String(format: String(localized: "openFlight.reminder.title"), aircraft)
+        }
+        static let reminderBody = String(localized: "openFlight.reminder.body")
+        static func card(_ reason: FlightRest.Reason, time: String) -> String {
+            switch reason {
+            case .engineStopped: return String(format: String(localized: "openFlight.card.engineStopped"), time)
+            case .landed: return String(format: String(localized: "openFlight.card.landed"), time)
+            }
+        }
     }
 
     // MARK: - Flight Thread (v5.0.0)
@@ -3682,10 +3697,6 @@ enum L10n {
         }
 
         // More's items for the chart, on MAP.
-        /// The SIGMETs in range, whose chip left the chart: "Hazards (2)".
-        static func hazards(_ count: Int, language: String? = nil) -> String {
-            String(format: text("mapChrome.more.hazards", "Hazards (%lld)", language), count)
-        }
         /// The whole route framed, as the off-screen route's pill did.
         static func wholeRoute(language: String? = nil) -> String {
             text("mapChrome.more.wholeRoute", "Show the whole route", language)
@@ -4418,26 +4429,206 @@ enum L10n {
         static let icaoFlightPlanCopied = String(localized: "nav.icaoFlightPlanCopied")
     }
 
+    // MARK: - A passenger's way in (6.12.0)
+
+    enum Door {
+        static let welcome = String(localized: "door.welcome")
+        static let howDoYouFly = String(localized: "door.howDoYouFly")
+        static let pilot = String(localized: "door.pilot")
+        static let pilotDetail = String(localized: "door.pilotDetail")
+        static let passenger = String(localized: "door.passenger")
+        static let passengerDetail = String(localized: "door.passengerDetail")
+        static let noticeTitle = String(localized: "door.noticeTitle")
+        static let noticeWhat = String(localized: "door.noticeWhat")
+        static let noticeSafety = String(localized: "door.noticeSafety")
+        static let goOn = String(localized: "door.goOn")
+        static let join = String(localized: "door.join")
+        static let askThePilot = String(localized: "door.askThePilot")
+        static let scan = String(localized: "door.scan")
+        static let scanAgain = String(localized: "door.scanAgain")
+        static let pairInstead = String(localized: "door.pairInstead")
+        static let stopLooking = String(localized: "door.stopLooking")
+        static let looking = String(localized: "door.looking")
+        static let lookingHint = String(localized: "door.lookingHint")
+    }
+
+    /// The pilot's code and the passenger's scanner. (6.12.0)
+    enum PassengerCode {
+        static let scanThis = String(localized: "passengerCode.scanThis")
+        static let whatItGives = String(localized: "passengerCode.whatItGives")
+        static let noAppYet = String(localized: "passengerCode.noAppYet")
+        static let pairInstead = String(localized: "passengerCode.pairInstead")
+        static let localNetwork = String(localized: "passengerCode.localNetwork")
+        static let openSettings = String(localized: "passengerCode.openSettings")
+        static let pointAtTheCode = String(localized: "passengerCode.pointAtTheCode")
+        static let anotherCode = String(localized: "passengerCode.anotherCode")
+        static let noCamera = String(localized: "passengerCode.noCamera")
+        static let ownFlight = String(localized: "passengerCode.ownFlight")
+        static let scanFooter = String(localized: "passengerCode.scanFooter")
+    }
+
+    // MARK: - A passenger's screen (6.12.0)
+
+    enum Passenger {
+        static let workAlong = String(localized: "passenger.workAlong")
+        static func getTheMapOf(_ place: String, _ size: String) -> String {
+            String(format: String(localized: "passenger.getTheMapOf"), place, size)
+        }
+        static let addToLogbook = String(localized: "passenger.addToLogbook")
+        static let inTheLogbook = String(localized: "passenger.inTheLogbook")
+        static let keepHint = String(localized: "passenger.keepHint")
+        static let yourRole = String(localized: "passenger.yourRole")
+        static let keepFailed = String(localized: "passenger.keepFailed")
+        static let date = String(localized: "passenger.date")
+        static let aircraft = String(localized: "passenger.aircraft")
+        static let fromTo = String(localized: "passenger.fromTo")
+        static let landings = String(localized: "passenger.landings")
+        static let timesAreUTC = String(localized: "passenger.timesAreUTC")
+        static let pilotView = String(localized: "passenger.pilotView")
+        static let passengerView = String(localized: "passenger.passengerView")
+        static let takeOffSoon = String(localized: "passenger.takeOffSoon")
+        static let plannedFlight = String(localized: "passenger.plannedFlight")
+        static let onTheGround = String(localized: "passenger.onTheGround")
+        static let toGo = String(localized: "passenger.toGo")
+        static let sinceTakeOff = String(localized: "passenger.sinceTakeOff")
+        static let altitude = String(localized: "passenger.altitude")
+        static let aboveGround = String(localized: "passenger.aboveGround")
+        static let speed = String(localized: "passenger.speed")
+        static let swapUnits = String(localized: "passenger.swapUnits")
+        static let backToAircraft = String(localized: "passenger.backToAircraft")
+        static let mapReady = String(localized: "passenger.mapReady")
+        static let mapFailed = String(localized: "passenger.mapFailed")
+        static let landedTitle = String(localized: "passenger.landedTitle")
+        static let inTheAir = String(localized: "passenger.inTheAir")
+        static let distance = String(localized: "passenger.distance")
+        static let highest = String(localized: "passenger.highest")
+        static let fastest = String(localized: "passenger.fastest")
+        static let makePicture = String(localized: "passenger.makePicture")
+        static func moment(_ moment: PassengerMoment) -> String {
+            switch moment {
+            case .gettingReady: return String(localized: "passenger.gettingReady")
+            case .taxiing: return String(localized: "passenger.taxiing")
+            case .takingOff: return String(localized: "passenger.takingOff")
+            case .climbing: return String(localized: "passenger.climbing")
+            case .cruising: return String(localized: "passenger.cruising")
+            case .descending: return String(localized: "passenger.descending")
+            case .landingSoon: return String(localized: "passenger.landingSoon")
+            case .landed: return String(localized: "passenger.landed")
+            case .flying: return String(localized: "passenger.flying")
+            }
+        }
+        static func newDestination(_ place: String) -> String { String(format: String(localized: "passenger.newDestination"), place) }
+        static func landing(_ place: String) -> String { String(format: String(localized: "passenger.landing"), place) }
+        static func about(_ time: String) -> String { String(format: String(localized: "passenger.about"), time) }
+        static func landedIn(_ place: String) -> String { String(format: String(localized: "passenger.landedIn"), place) }
+        static func getTheMap(_ size: String) -> String { String(format: String(localized: "passenger.getTheMap"), size) }
+        static func mapComing(_ percent: Int) -> String { String(format: String(localized: "passenger.mapComing"), percent) }
+        /// "4 km, on the left"; "just below"; without a track the distance alone.
+        static func place(_ place: NearbyName) -> String {
+            let km = Int(place.kilometres.rounded())
+            switch place.side {
+            case .ahead: return String(format: String(localized: "passenger.side.ahead"), km)
+            case .aheadLeft: return String(format: String(localized: "passenger.side.aheadLeft"), km)
+            case .left: return String(format: String(localized: "passenger.side.left"), km)
+            case .aheadRight: return String(format: String(localized: "passenger.side.aheadRight"), km)
+            case .right: return String(format: String(localized: "passenger.side.right"), km)
+            case .below: return String(localized: "passenger.side.below")
+            case nil: return "\(km) km"
+            }
+        }
+    }
+
     // MARK: - Companion Mode
     enum Companion {
-        // Companion command authorisation (SEC-C40)
-        static let allowControlTitle = String(localized: "companion.allowControlTitle")
-        /// For a peer Wi-Fi Aware did not identify: this connection only.
-        static let allowControl = String(localized: "companion.allowControl")
-        static let allowControlForFlight = String(localized: "companion.allowControlForFlight")
-        static let alwaysAllowControl = String(localized: "companion.alwaysAllowControl")
-        static let denyControl = String(localized: "companion.denyControl")
-        /// `device` nil when Wi-Fi Aware did not name the peer: the prompt then says "a paired device"
-        /// rather than guess one from the paired list (S9-28). `canRemember` false for a peer it did not
-        /// identify, which is asked about this connection only. (6.1.0)
-        static func allowControlMessage(_ device: String?, canRemember: Bool) -> String {
-            guard canRemember else { return String(localized: "companion.allowControlMessageUnnamed") }
-            guard let device else { return String(localized: "companion.allowControlMessageUnnamedDevice") }
-            return String(format: String(localized: "companion.allowControlMessage"), device)
+        // A device asks to follow (SEC-C40; 6.12.0)
+        /// `device` nil when Wi-Fi Aware did not name it: the sheet then says "a paired device" rather than guess
+        /// one from the paired list. (S9-28)
+        static func asksToFollow(_ device: String?) -> String {
+            guard let device else { return String(localized: "companion.asksToFollowUnnamed") }
+            return String(format: String(localized: "companion.asksToFollow"), device)
+        }
+        static let askNote = String(localized: "companion.askNote")
+        /// For a device Wi-Fi Aware did not identify: this connection only.
+        static let askNoteUnrecognised = String(localized: "companion.askNoteUnrecognised")
+        static let olderCannotBeGuest = String(localized: "companion.olderCannotBeGuest")
+        static let letItLook = String(localized: "companion.letItLook")
+        static let lookAndWork = String(localized: "companion.lookAndWork")
+        static let myOwnDevice = String(localized: "companion.myOwnDevice")
+        static let ownDeviceHint = String(localized: "companion.ownDeviceHint")
+        static let notThisFlight = String(localized: "companion.notThisFlight")
+        static let mayKeep = String(localized: "companion.mayKeep")
+        static let mayKeepHint = String(localized: "companion.mayKeepHint")
+        static func shownByPro(_ registration: String) -> String {
+            String(format: String(localized: "companion.shownByPro"), registration)
         }
 
-        // Always Allow (6.1.0)
-        static let deviceAlwaysAllowed = String(localized: "companion.deviceAlwaysAllowed")
+        // Who follows: Menu › Companion Mode (6.12.0)
+        static let whoFollows = String(localized: "companion.whoFollows")
+        static let aPairedDevice = String(localized: "companion.aPairedDevice")
+        static let ownStatus = String(localized: "companion.ownStatus")
+        static let guestLooks = String(localized: "companion.guestLooks")
+        static let guestWorks = String(localized: "companion.guestWorks")
+        static let mayKeepShort = String(localized: "companion.mayKeepShort")
+        static let notConnectedNow = String(localized: "companion.notConnectedNow")
+        static let notFollowing = String(localized: "companion.notFollowing")
+        static let asks = String(localized: "companion.asks")
+        static let asksOlder = String(localized: "companion.asksOlder")
+        static let asksUnrecognised = String(localized: "companion.asksUnrecognised")
+        static let looks = String(localized: "companion.looks")
+        static let worksWithYou = String(localized: "companion.worksWithYou")
+        static let end = String(localized: "companion.end")
+        static func endAccessibility(_ device: String) -> String {
+            String(format: String(localized: "companion.endAccessibility"), device)
+        }
+        /// "2 of 3": those that follow, of the most that can.
+        static func followingCount(_ count: Int, of most: Int) -> String {
+            String(format: String(localized: "companion.followingCount"), count, most)
+        }
+        static let nobodyFollows = String(localized: "companion.nobodyFollows")
+        static let whatAFollowerSees = String(localized: "companion.whatAFollowerSees")
+        static let pairingDropsFollowers = String(localized: "companion.pairingDropsFollowers")
+        /// The mark on Menu and the one in the header, spoken.
+        static func askingSpoken(_ count: Int) -> String { String(localized: "companion.askingSpoken \(count)") }
+        static func followingSpoken(_ count: Int) -> String { String(localized: "companion.followingSpoken \(count)") }
+        /// Settings: the question the pilot closed.
+        static let answer = String(localized: "companion.answer")
+        static func answerAccessibility(_ device: String) -> String {
+            String(format: String(localized: "companion.answerAccessibility"), device)
+        }
+
+        // On the device that follows (6.12.0)
+        static let guestTag = String(localized: "companion.guestTag")
+        static let thisDevice = String(localized: "companion.thisDevice")
+        static let pilotGoesOn = String(localized: "companion.pilotGoesOn")
+        static let notSent = String(localized: "companion.notSent")
+        static func noData(seconds: Int) -> String { String(format: String(localized: "companion.noData"), seconds) }
+        static func lookingFor(_ device: String) -> String {
+            String(format: String(localized: "companion.lookingFor"), device)
+        }
+        static func waitingTitle(_ device: String) -> String {
+            String(format: String(localized: "companion.waitingTitle"), device)
+        }
+        static let waitingText = String(localized: "companion.waitingText")
+        static let refusedText = String(localized: "companion.refusedText")
+        static func fullTitle(_ device: String) -> String { String(format: String(localized: "companion.fullTitle"), device) }
+        static let fullText = String(localized: "companion.fullText")
+        static let updateTitle = String(localized: "companion.updateTitle")
+        static func updateText(_ device: String) -> String {
+            String(format: String(localized: "companion.updateText"), device)
+        }
+        static func olderLeader(_ device: String) -> String {
+            String(format: String(localized: "companion.olderLeader"), device)
+        }
+        static let askAgain = String(localized: "companion.askAgain")
+        static let figuresFromThisGPS = String(localized: "companion.figuresFromThisGPS")
+        static let ownChart = String(localized: "companion.ownChart")
+        static let aircraftFromThisGPS = String(localized: "companion.aircraftFromThisGPS")
+        static func aircraftLastKnown(seconds: Int) -> String {
+            String(format: String(localized: "companion.aircraftLastKnown"), seconds)
+        }
+        static let askingAgain = String(localized: "companion.askingAgain")
+
+        // The pilot's own devices (6.1.0)
         static let askEachFlight = String(localized: "companion.askEachFlight")
         static func askEachFlightAccessibility(_ device: String) -> String {
             String(format: String(localized: "companion.askEachFlightAccessibility"), device)
@@ -4454,19 +4645,18 @@ enum L10n {
             String(format: String(localized: "companion.allowDeviceAgainAccessibility"), device)
         }
 
-        // Connectivity
-        static let dataStale = String(localized: "companion.dataStale")
         // Settings
         static let companionMode = String(localized: "companion.companionMode")
         static let enableCompanionMode = String(localized: "companion.enableCompanionMode")
         static let enableDescription = String(localized: "companion.enableDescription")
         static let requiresIOS26 = String(localized: "companion.requiresIOS26")
+        /// Which side this device is on, and what the switch does. (6.12.0)
+        static let followAnotherDevice = String(localized: "companion.followAnotherDevice")
+        static let followAnotherDeviceFooter = String(localized: "companion.followAnotherDeviceFooter")
         static let deviceRole = String(localized: "companion.deviceRole")
         static let roleAuto = String(localized: "companion.roleAuto")
         static let rolePrimary = String(localized: "companion.rolePrimary")
         static let roleCompanion = String(localized: "companion.roleCompanion")
-        static let roleDescriptionMaster = String(localized: "companion.roleDescriptionMaster")
-        static let roleDescriptionViewer = String(localized: "companion.roleDescriptionViewer")
 
         // Connection states
         static let connection = String(localized: "companion.connection")
@@ -4477,7 +4667,7 @@ enum L10n {
         static let pairing = String(localized: "companion.pairing")
         static let connectedTo = String(localized: "companion.connectedTo")
         static let disconnect = String(localized: "companion.disconnect")
-        static let connectToiPad = String(localized: "companion.connectToiPad")
+        static let connectToOtherDevice = String(localized: "companion.connectToOtherDevice")
         static let startListening = String(localized: "companion.startListening")
 
         // Pairing
@@ -4487,21 +4677,24 @@ enum L10n {
         static let noPairedDevices = String(localized: "companion.noPairedDevices")
         static let unknownDevice = String(localized: "companion.unknownDevice")
         static let companionDevice = String(localized: "companion.companionDevice")
-        static let masterDevice = String(localized: "companion.masterDevice")
+        static let theOtherDevice = String(localized: "companion.theOtherDevice")
         static let pairDeviceFirst = String(localized: "companion.pairDeviceFirst")
         static let waitingForPairing = String(localized: "companion.waitingForPairing")
-        static let pairWithiPad = String(localized: "companion.pairWithiPad")
-        static let pairWithiPhone = String(localized: "companion.pairWithiPhone")
+        static let pairWithTheLeader = String(localized: "companion.pairWithTheLeader")
+        static let pairAFollower = String(localized: "companion.pairAFollower")
+        static let letPassengerFollow = String(localized: "companion.letPassengerFollow")
+        static let letPassengerFollowHint = String(localized: "companion.letPassengerFollowHint")
+        static let pairingPassengerDescription = String(localized: "companion.pairingPassengerDescription")
         static let scanForDevices = String(localized: "companion.scanForDevices")
         static let makeDiscoverable = String(localized: "companion.makeDiscoverable")
-        // The pairing screen's steps, per role: the iPad taps Make discoverable FIRST and keeps that
-        // sheet up while the iPhone scans. Both buttons have to be tapped, in that order. (6.1.0)
+        // The pairing screen's steps, per side: the one that runs the flight taps Make discoverable FIRST and
+        // keeps that sheet up while the other scans. Both buttons have to be tapped, in that order. (6.1.0)
         static let pairingMasterDescription = String(localized: "companion.pairingMasterDescription")
         static let pairingViewerDescription = String(localized: "companion.pairingViewerDescription")
         /// The link is paused while the pairing screen is up, which closes by itself once paired. (6.1.0)
         static let pairingPausesLink = String(localized: "companion.pairingPausesLink")
 
-        // Pairing guidance (role is automatic by device type)
+        // Pairing guidance, per side
         static let pairingGuidanceMaster = String(localized: "companion.pairingGuidanceMaster")
         static let pairingGuidanceViewer = String(localized: "companion.pairingGuidanceViewer")
 
@@ -4526,11 +4719,9 @@ enum L10n {
         static let diagCopy = String(localized: "companion.diagCopy")
 
         // Flight view
-        static let connectionLost = String(localized: "companion.connectionLost")
         static let switchToStandalone = String(localized: "companion.switchToStandalone")
         static let holdToExit = String(localized: "companion.holdToExit")
         // Companion v2 wingman
-        static let providingGPS = String(localized: "companion.providingGPS")
         static let checklistUnavailable = String(localized: "companion.checklistUnavailable")
         static let checkAndNext = String(localized: "companion.checkAndNext")
         static let nextPhase = String(localized: "companion.nextPhase")
@@ -4548,7 +4739,7 @@ enum L10n {
         static let divertHint = String(localized: "companion.divertHint")
         static let divertNearest = String(localized: "companion.divertNearest")
         static let divertWaiting = String(localized: "companion.divertWaiting")
-        static let divertAllowOnIPad = String(localized: "companion.divertAllowOnIPad")
+        static let divertAllowThere = String(localized: "companion.divertAllowThere")
         static let divertNotTaken = String(localized: "companion.divertNotTaken")
         static let divertNoPosition = String(localized: "companion.divertNoPosition")
         static let divertNoAirportData = String(localized: "companion.divertNoAirportData")

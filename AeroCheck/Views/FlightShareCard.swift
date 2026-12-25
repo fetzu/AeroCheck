@@ -191,7 +191,9 @@ struct FlightShareCard: View {
         let valueSize: CGFloat = layout.format == .story ? 32 : 28
         return VStack(alignment: .leading, spacing: layout.panelSpacing) {
             HStack(alignment: .top, spacing: 8) {
-                panelFigure(figures.blockTime ?? "--:--", L10n.ShareCard.blockTime, size: valueSize)
+                if figures.saysBlockTime {
+                    panelFigure(figures.blockTime ?? "--:--", L10n.ShareCard.blockTime, size: valueSize)
+                }
                 panelFigure(figures.distance, L10n.ShareCard.distance, size: valueSize)
                 panelFigure(figures.maxAltitude ?? "—", L10n.ShareCard.maxAltitude, size: valueSize)
                 panelFigure(figures.airborneSpan ?? "--:--", figures.timeZoneLabel, size: valueSize)
@@ -283,7 +285,9 @@ struct FlightShareCard: View {
 
     private func tilesRow(_ layout: ShareCardLayout, figures: ShareCardFigures) -> some View {
         HStack(spacing: 12) {
-            tile(icon: "timer", value: figures.blockTime ?? "--:--", label: L10n.ShareCard.blockTime, layout)
+            if figures.saysBlockTime {
+                tile(icon: "timer", value: figures.blockTime ?? "--:--", label: L10n.ShareCard.blockTime, layout)
+            }
             tile(icon: "point.topleft.down.to.point.bottomright.curvepath.fill", value: figures.distance,
                  label: L10n.ShareCard.distance, layout)
             tile(icon: "arrow.up.to.line", value: figures.maxAltitude ?? "—",

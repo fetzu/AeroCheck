@@ -414,6 +414,26 @@ enum FlightCreator {
         return threads.thread(withId: leg.id)
     }
 
+    /// The pilot's answer to "Not there?": recorded as END FLIGHT records a landing elsewhere, on the plan, the flight's
+    /// page, its fees and the logbook. The planned destination records nothing. (s4 A, 6.12.0)
+    static func landed(at field: TripPlanner.Aerodrome, threadId: UUID, plans: FlightPlanManager,
+                       threads: FlightThreadManager, appState: AppState, now: Date = Date()) {
+        guard let thread = threads.thread(withId: threadId), let flightId = thread.flightId,
+              let flight = appState.flights.first(where: { $0.id == flightId }),
+              let planned = LandedWhere.planned(for: thread, flight: flight),
+              field.ident.uppercased() != planned.uppercased() else { return }
+        let plan = thread.flightPlanId
+            .flatMap { id in plans.flightPlans.first { $0.id == id } }
+            .map { TripPlanner.settlingDiversion($0, landedAt: field, landing: nil) }
+        if let plan { plans.updateFlightPlan(plan) }
+        appState.recordArrival(field.ident, flightId: flightId, plan: plan)
+        threads.recordLanding(threadId: threadId, plannedIdent: planned, landedIdent: field.ident, landedName: field.name)
+        threads.recordLandedAerodromes(threadId: threadId, idents: [field.ident], plan: plan)
+        // A reminder still to come names the country landed in.
+        let left = (flight.stopTime ?? .distantPast).addingTimeInterval(NotificationService.postFlightDelay).timeIntervalSince(now)
+        if left > 0 { threads.scheduleCloseReminderIfNeeded(threadId: threadId, delay: left) }
+    }
+
     /// Whether a flight can take a stop: it has not flown, and has a route with somewhere to stop, or
     /// is a local flight (one aerodrome, out and back), which can fly out to stops and back. Circuits
     /// stay circuits. (a local flight since 6.1)

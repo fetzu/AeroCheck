@@ -1309,6 +1309,8 @@ struct CockpitInstrumentStrip: View {
     let altitudeFeet: Double
     /// False while the fix has no height: "---" in its place, never 0 ft. (review ST11-32)
     var altitudeKnown: Bool = true
+    /// False where there is no speed at all, a follower's with nothing heard: "---". (6.12.0)
+    var speedKnown: Bool = true
     var headingDegrees: Double? = nil
     var verticalSpeedFPM: Double? = nil
     /// The Cockpit, on both devices: values at `CockpitType.value`, labels at `CockpitType.label`.
@@ -1413,7 +1415,7 @@ struct CockpitInstrumentStrip: View {
             // speed, the value under the GPS failure flag. Lines that came and went resized the strip,
             // and moved everything under it, in flight. (6.1.0)
             VStack(spacing: 0) {
-                flagged(Text("\(Int(max(0, displaySpeed)))")
+                flagged(Text(speedKnown ? "\(Int(max(0, displaySpeed)))" : "---")
                     .font(.aero(size: kneeboard ? valueSize : 30, weight: .medium, design: .monospaced))
                     .foregroundColor(speedColor)
                     .minimumScaleFactor(0.6).lineLimit(1))
@@ -1432,7 +1434,7 @@ struct CockpitInstrumentStrip: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Ground speed")
         // The speed, as drawn: no target state (d6).
-        .accessibilityValue(gpsSignalStatus == .lost ? L10n.Accessibility.instrumentGPSLost
+        .accessibilityValue(gpsSignalStatus == .lost || !speedKnown ? L10n.Accessibility.instrumentGPSLost
             : L10n.Accessibility.groundSpeed(Int(max(0, displaySpeed))))
         .accessibilityAddTraits(.updatesFrequently)
         .modifier(SpeedCellTap(action: onSpeedTap))

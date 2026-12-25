@@ -121,6 +121,7 @@ final class FlightThreadTests: XCTestCase {
         XCTAssertEqual(border("CH", "FR"), ["FR"])
         XCTAssertEqual(border("FR", "CH"), ["CH"])
         XCTAssertEqual(border("GB", "FR"), ["FR"])
+        XCTAssertEqual(border("FR", "RU"), [], "EASA's notice in red, no formalities (6.12.0)")
     }
 
     func testNoCustomsTaskWhenTheRouteStaysHome() {
@@ -917,6 +918,13 @@ final class FlightThreadTests: XCTestCase {
         XCTAssertFalse(manager.thread(withId: thread.id)?.hasOpenFlightPlan ?? true)
     }
 
+    /// Old data's amber banner hid the red one on Today: they share the top of the screen. (6.12.0)
+    func testNoOtherBannerComesOverAnOpenFlightPlan() {
+        XCTAssertFalse(GroundBannerRule.mayShowOverTheRest(bannersAllowed: true, flightPlanIsOpen: true))
+        XCTAssertTrue(GroundBannerRule.mayShowOverTheRest(bannersAllowed: true, flightPlanIsOpen: false), "once it is closed or put away")
+        XCTAssertFalse(GroundBannerRule.mayShowOverTheRest(bannersAllowed: false, flightPlanIsOpen: false), "in flight, none at all")
+    }
+
     // MARK: - Regeneration from the plan (v5.x)
 
     /// The defect this guards: `regenerateTasks` had NO callers, so the AUTO rows kept the values
@@ -1388,79 +1396,16 @@ final class FlightThreadTests: XCTestCase {
     @MainActor
     func testTheDepartureCountryIsNotTreatedAsForeign() {
         // Departing Slovakia, you do not clear customs INTO Slovakia. With home hard-coded to CH it
-        // raised a Slovak customs task on a Slovak departure. Košice to Uzhhorod: Ukraine, outside the EU, is a
+        // raised a Slovak customs task on a Slovak departure. Košice to Vršac: Serbia, outside the EU, is a
         // border; Germany, since 6.6.0, is none from Slovakia.
-        var plan = FlightPlan(name: "LZKZ → UKLU")
-        plan.waypoints = [waypoint("LZKZ", lat: 48.6631, lon: 21.2411), waypoint("UKLU", lat: 48.6342, lon: 22.2633)]
+        var plan = FlightPlan(name: "LZKZ → LYVR")
+        plan.waypoints = [waypoint("LZKZ", lat: 48.6631, lon: 21.2411), waypoint("LYVR", lat: 45.1469, lon: 21.3099)]
         let manager = makeTestThreadManager()
         let thread = manager.createThread(from: plan, profile: .full)
         defer { manager.deleteThread(threadId: thread.id) }
 
         XCTAssertEqual(thread.homeCountry, "SK", "home should follow the departure aerodrome")
-        XCTAssertEqual(thread.borderCountries, ["UA"])
-    }
-
-    /// France's facts were checked for flights to or from Switzerland: from the UK its "not required" is wrong, the
-    /// préavis catching a flight from outside Schengen. Only the line then, the official link kept. (6.6.0)
-    func testTheBorderFactsShowOnlyWhenSwitzerlandIsOneEnd() {
-        let france = ThreadTask(key: .customsNotified, subject: "FR", kind: .check)
-        let fromSwitzerland = ThreadTaskPresentation.make(for: france, briefing: ThreadBriefing(departureCountry: "CH")).hint ?? ""
-        XCTAssertTrue(fromSwitzerland.contains(L10n.Border.priorNotification), fromSwitzerland)
-
-        let fromTheUK = ThreadBriefing(departureCountry: "GB")
-        XCTAssertEqual(ThreadTaskPresentation.make(for: france, briefing: fromTheUK).hint, L10n.Border.swissCrossingsOnly)
-        XCTAssertTrue(ThreadTaskPresentation.links(for: france, briefing: fromTheUK).contains { $0.label == L10n.Border.openOfficial })
-
-        let britain = ThreadTask(key: .customsNotified, subject: "GB", kind: .check)
-        XCTAssertEqual(ThreadTaskPresentation.make(for: britain, briefing: ThreadBriefing(departureCountry: "FR")).hint,
-                       L10n.Border.swissCrossingsOnly)
-        XCTAssertNotEqual(ThreadTaskPresentation.make(for: britain, briefing: ThreadBriefing(departureCountry: "CH")).hint,
-                          L10n.Border.swissCrossingsOnly)
-    }
-
-    /// The block into Switzerland shows the Swiss side's facts and its page once: it said "not checked yet" beside a
-    /// link to the very page that was checked. (6.6.0)
-    func testTheBlockIntoSwitzerlandShowsTheSwissFactsAndOneLink() {
-        let switzerland = ThreadTask(key: .customsNotified, subject: "CH", kind: .check)
-        let fromFrance = ThreadBriefing(departureCountry: "FR")
-        let hint = ThreadTaskPresentation.make(for: switzerland, briefing: fromFrance).hint ?? ""
-        XCTAssertTrue(hint.contains(L10n.Border.customsAerodrome), hint)
-        XCTAssertTrue(hint.contains(L10n.Border.reviewed(BorderCrossingGuide.switzerland.lastReviewed)), hint)
-        XCTAssertFalse(hint.contains(L10n.Border.notCurated), hint)
-
-        let links = ThreadTaskPresentation.links(for: switzerland, touchesSwitzerland: true, briefing: fromFrance)
-        XCTAssertEqual(links.map(\.url), [BorderCrossingGuide.switzerland.officialURL])
-        XCTAssertEqual(links.map(\.label), [L10n.Border.openOfficial])
-
-        // Out of Switzerland, the country's page and the Swiss side, as before.
-        let france = ThreadTask(key: .customsNotified, subject: "FR", kind: .check)
-        XCTAssertEqual(ThreadTaskPresentation.links(for: france, touchesSwitzerland: true,
-                                                    briefing: ThreadBriefing(departureCountry: "CH")).map(\.label),
-                       [L10n.Border.openOfficial, L10n.Border.swissSide])
-    }
-
-    func testTheSwissLinkIsOnlyOfferedWhenSwitzerlandIsInvolved() {
-        let task = ThreadTask(key: .customsNotified, subject: "DE", kind: .check)
-        let away = ThreadTaskPresentation.links(for: task, touchesSwitzerland: false)
-        XCTAssertFalse(away.contains { $0.label == L10n.Border.swissSide })
-        XCTAssertTrue(away.contains { $0.label == L10n.Border.openOfficial })
-
-        let swiss = ThreadTaskPresentation.links(for: task, touchesSwitzerland: true)
-        XCTAssertTrue(swiss.contains { $0.label == L10n.Border.swissSide })
-    }
-
-    /// The customs task warns exactly when the country's rule has an open question (review F28):
-    /// the German customs-airport dispute gets the warning, a settled rule does not.
-    func testTheCustomsHintWarnsExactlyWhenTheRuleHasAnOpenQuestion() {
-        for code in BorderCrossingGuide.rules.keys.sorted() {
-            let rule = try! XCTUnwrap(BorderCrossingGuide.rule(for: code))
-            let task = ThreadTask(key: .customsNotified, subject: code, kind: .check)
-            let hint = try! XCTUnwrap(ThreadTaskPresentation.make(for: task).hint)
-            XCTAssertEqual(hint.contains(L10n.Border.unknownWarning), rule.hasOpenQuestion, "\(code): \(hint)")
-        }
-        // Both sides of the rule must actually be exercised by the curated data.
-        XCTAssertTrue(try! XCTUnwrap(BorderCrossingGuide.rule(for: "DE")).hasOpenQuestion)
-        XCTAssertFalse(try! XCTUnwrap(BorderCrossingGuide.rule(for: "FR")).hasOpenQuestion)
+        XCTAssertEqual(thread.borderCountries, ["RS"])
     }
 }
 

@@ -1,5 +1,6 @@
 import XCTest
 import CoreLocation
+import SwiftUI
 @testable import AeroCheck
 
 /// `DivertPlanner`: the in-flight list of where to go instead. (v5.1)
@@ -82,5 +83,32 @@ final class DivertPlannerTests: XCTestCase {
     func testAngleBetweenBearingsWrapsAround() {
         XCTAssertEqual(DivertPlanner.angle(between: 350, and: 10), 20)
         XCTAssertEqual(DivertPlanner.angle(between: 10, and: 190), 180)
+    }
+
+    // MARK: - The sheet's rows
+
+    /// A row holds its room in flight: tall enough to hit on either device, and never wider than the sheet, with every
+    /// mark at once and the longest type of frequency. The sheet was drawn in ground sizes: 60 pt rows, the frequency
+    /// at 13 pt. (review UX11-11)
+    @MainActor
+    func testASheetsRowKeepsItsInFlightSizeAndItsWidth() {
+        let widths: [(CockpitScale, CGFloat, CGFloat)] = [(.kneeboard, 78, 620), (.phone, 64, 330)]
+        for (scale, target, width) in widths {
+            XCTAssertEqual(CockpitTarget.row(scale), target)
+            for frequency in ["TOWER 118.205", nil] {
+                for marked in [false, true] {
+                    let aerodrome = TripPlanner.Aerodrome(
+                        ident: "FR-0332", name: "Aérodrome de Montbéliard-Courcelles", latitude: 47.49, longitude: 6.79,
+                        elevationFeet: 1041, frequency: frequency, isPPR: marked, country: "FR")
+                    let option = DivertPlanner.Option(aerodrome: aerodrome, bearing: 268, distanceNM: 58.4, minutes: 95,
+                                                      isAhead: true, crossesBorder: marked)
+                    let size = UIHostingController(rootView: DivertRowLabel(option: option, hasNote: marked, scale: scale))
+                        .sizeThatFits(in: CGSize(width: width, height: 2_000))
+                    let what = "\(scale), \(frequency ?? "no frequency"), marks: \(marked)"
+                    XCTAssertLessThanOrEqual(size.width, width, what)
+                    XCTAssertGreaterThanOrEqual(size.height, target, what)
+                }
+            }
+        }
     }
 }

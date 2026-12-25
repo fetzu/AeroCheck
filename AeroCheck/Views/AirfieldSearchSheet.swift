@@ -135,8 +135,14 @@ struct AirfieldSearchSheet: View {
 
     /// Where the map is: the nearest aerodromes first, and how far each is.
     let reference: CLLocationCoordinate2D?
+    var title = L10n.Nav.searchAerodromes
+    /// Offered before anything is typed, under their headings: the keyboard then waits for a tap in the field. (6.12.0)
+    var offers: ((AirportDataService) -> [Offer])?
     let onPick: (Airport) -> Void
 
+    struct Offer { let heading: String, airports: [Airport] }
+
+    @State private var offered: [Offer] = []
     @State private var query = ""
     @State private var results: [Airport] = []
     @State private var isLoading = true
@@ -155,7 +161,7 @@ struct AirfieldSearchSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color.cockpitBackground)
-            .navigationTitle(L10n.Nav.searchAerodromes)
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -164,10 +170,11 @@ struct AirfieldSearchSheet: View {
             }
         }
         .preferredColorScheme(.dark)
-        .onAppear { fieldFocused = true }
+        .onAppear { fieldFocused = offers == nil }
         .task {
             await airportDataService.ensureLoaded()
             isLoading = false
+            offered = (offers?(airportDataService) ?? []).filter { !$0.airports.isEmpty }
             search()
         }
         .onChange(of: query) { _, _ in search() }
@@ -216,17 +223,30 @@ struct AirfieldSearchSheet: View {
         } else if AirfieldSearch.term(query) != nil && results.isEmpty {
             note(L10n.Nav.searchNoMatch(query.trimmingCharacters(in: .whitespacesAndNewlines)))
         } else if !results.isEmpty {
-            VStack(spacing: 0) {
-                ForEach(results) { airport in
-                    if airport.id != results.first?.id {
-                        Divider().overlay(Color.white.opacity(0.06)).padding(.leading, 82)
-                    }
-                    AirfieldSearchRow(airport: airport, reference: reference,
-                                      note: AerodromeNoteStore.shared.note(for: airport), query: query) { pick(airport) }
-                }
+            rows(results)
+        } else {
+            ForEach(offered, id: \.heading) { offer in
+                Text(offer.heading)
+                    .scaledFont(size: 13, weight: .semibold, relativeTo: .footnote)
+                    .foregroundColor(.secondaryText)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, 4)
+                rows(offer.airports)
             }
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color.cardBackground))
         }
+    }
+
+    private func rows(_ airports: [Airport]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(airports) { airport in
+                if airport.id != airports.first?.id {
+                    Divider().overlay(Color.white.opacity(0.06)).padding(.leading, 82)
+                }
+                AirfieldSearchRow(airport: airport, reference: reference,
+                                  note: AerodromeNoteStore.shared.note(for: airport), query: query) { pick(airport) }
+            }
+        }
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.cardBackground))
     }
 
     private func note(_ text: String) -> some View {

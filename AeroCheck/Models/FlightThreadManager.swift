@@ -523,6 +523,10 @@ class FlightThreadManager: ObservableObject {
         // also what keeps "LSZS → LSZE → LSZQ" right once the continuation is added.
         let origin = threads[index].routeLabel.components(separatedBy: " → ").first ?? ""
         threads[index].routeLabel = origin.isEmpty ? landedIdent : "\(origin) → \(landedIdent)"
+        // Said after END FLIGHT (`FlightCreator.landed`): the banner names the flight as flown.
+        if openFlightPlanNotice?.threadId == threadId {
+            openFlightPlanNotice = OpenFlightPlanNotice(threadId: threadId, routeLabel: threads[index].routeLabel)
+        }
         threads[index].touch()
         saveThreads()
     }

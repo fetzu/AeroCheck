@@ -897,6 +897,14 @@ enum L10n {
         static let envelopeHint = String(localized: "Corners of the AFM envelope, in order around it")
     }
 
+    /// The landing the app didn't measure. (6.12.0)
+    enum LandedWhere {
+        static func ask(_ planned: String) -> String { String(format: String(localized: "landedWhere.ask"), planned) }
+        static let title = String(localized: "landedWhere.title")
+        static let nearest = String(localized: "landedWhere.nearest")
+        static let route = String(localized: "landedWhere.route")
+    }
+
     /// A flight left open, which the device rests with. (6.12.0)
     enum OpenFlight {
         static func reminderTitle(_ aircraft: String) -> String {

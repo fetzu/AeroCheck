@@ -47,6 +47,14 @@ final class PrivacyUsageDescriptionTests: XCTestCase {
         XCTAssertFalse(try usageDescription("NSCameraUsageDescription").isEmpty)
     }
 
+    /// The local network: a passenger's link by code (6.12.0). Without the key and the service, iOS refuses both sides of it
+    /// without asking anybody.
+    func testLocalNetworkUsageAndServiceAreDeclared() throws {
+        XCTAssertFalse(try usageDescription("NSLocalNetworkUsageDescription").isEmpty)
+        let services = Bundle.main.object(forInfoDictionaryKey: "NSBonjourServices") as? [String]
+        XCTAssertEqual(services, [CompanionCode.service])
+    }
+
     /// The service's own guard must agree with the bundle, so the "degrade to GPS-only" fallback
     /// can never silently disable the barometer on a correctly-configured build.
     func testBarometerServiceAgreesTheBundlePermitsCoreMotion() {
@@ -65,6 +73,7 @@ final class PrivacyUsageDescriptionTests: XCTestCase {
 
     private static let purposeKeys = [
         "NSCameraUsageDescription",
+        "NSLocalNetworkUsageDescription",
         "NSLocationAlwaysAndWhenInUseUsageDescription",
         "NSLocationWhenInUseUsageDescription",
         "NSMotionUsageDescription",

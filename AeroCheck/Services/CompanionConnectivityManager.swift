@@ -65,6 +65,8 @@ struct CompanionPairedDevice: Identifiable, Equatable {
 struct CompanionPeerIdentity: Equatable, Sendable {
     let deviceID: UInt64
     let name: String?
+    /// It came in with the flight's QR code, not by a pairing (`CompanionCodeLink`).
+    var isByCode = false
 }
 
 @available(iOS 26.0, *)
@@ -104,6 +106,7 @@ struct CompanionAuthorizationRequest: Identifiable, Equatable {
     let canBeGuest: Bool
     /// It can be recognised when it comes back. One that can't may look, for this connection only.
     let canRemember: Bool
+    let isByCode: Bool
 
     var id: CompanionFollowerKey { key }
 
@@ -112,6 +115,7 @@ struct CompanionAuthorizationRequest: Identifiable, Equatable {
         deviceName = follower.name
         canBeGuest = follower.canBeGuest
         canRemember = follower.canBeTrusted
+        isByCode = follower.isByCode
     }
 }
 
@@ -311,6 +315,21 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     private(set) var passengerInvitation: CompanionPassengerInvitation?
     @Published var isWiFiAwareSupported: Bool = false
 
+    /// Leader: this flight's code, from the first time it is shown. (6.12.0)
+    @Published private(set) var flightCode: CompanionFlightCode?
+    private(set) var codeDoor = CompanionCodeDoor()
+    private var codeMayKeep = false
+    private var codeListener: CompanionCodeListener?
+    private var codeEnding: Task<Void, Never>?
+    /// Follower: the code this device scanned, until it leaves, is sent away, or finds nobody.
+    @Published private(set) var joinedCode: CompanionJoinedCode?
+    private var codeSeeker: CompanionCodeSeeker?
+    private var codeSeekingSince = Date()
+    /// iOS asks once on each device; without it neither side of the code gets anywhere.
+    @Published private(set) var localNetworkDenied = false
+    /// Where both sides keep their code over a relaunch.
+    private let codeStore: UserDefaults
+
     /// Rolling, newest-first log of companion lifecycle events (advertise/browse/connect/disconnect/
     /// errors), surfaced in the dev-only diagnostics panel so a failed pairing/connection can be
     /// inspected on-device without a debugger. Capped to the most recent entries. (v4.1 diagnostics)
@@ -463,11 +482,13 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         forgottenDevices = CompanionForgottenDevices(defaults: defaults)
         alwaysAllowedDevices = CompanionAlwaysAllowedDevices(defaults: defaults)
         self.usesWiFiAware = usesWiFiAware
+        codeStore = defaults
         var ceiling = CompanionLeaderSession.mostFollowers
         if usesWiFiAware, #available(iOS 26.0, *) { ceiling = WACapabilities.maximumConnectableDevices }
         session = CompanionLeaderSession(app: Self.appVersion, ceiling: ceiling)
         super.init()
         session.host = self
+        restoreJoinedCode()
         guard usesWiFiAware else { return }
         // Wi-Fi Aware is an iOS 26+ capability. On the iOS 17.0 deployment floor
         // the manager is still instantiated (it is injected as an environment
@@ -667,6 +688,9 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         connectionState = .connecting
         listenerStarts += 1
         diag("Master: start listening (advertising '\(serviceName)')")
+
+        // Up for the code alone: a paired device is another matter, and has its switch.
+        if flightCode != nil, !listensToPairedDevices { return }
 
         // A test manager: "listening" with nothing to hear, the state the iPad is in while it waits.
         guard usesWiFiAware else { return }
@@ -1077,7 +1101,13 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// A no-op while a pairing screen is up (`isPairing`), whoever calls; `endPairing()` calls it again.
     ///
     /// The side this device is on: its switch, or its kind's default. (6.12.0)
+    /// A code goes before both, and changes neither: a pilot who follows a friend's flight has their settings back after.
     var deviceRole: CompanionRole {
+        if joinedCode != nil { return .viewer }
+        return flightCode != nil ? .master : settledRole
+    }
+
+    private var settledRole: CompanionRole {
         guard let follows = appState?.settings.followsAnotherDevice else {
             return CompanionRole.automatic(for: UIDevice.current.userInterfaceIdiom)
         }
@@ -1116,6 +1146,11 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// Nothing else holds it back since 6.1.0: the idle saving no longer stops the iPad's listener, so
     /// there is no idle state for a "forced" call to clear.
     func autoConnectIfReady() {
+        if joinedCode != nil || flightCode != nil {
+            guard !isPairing, connectionState == .disconnected else { return }
+            if joinedCode != nil { connectToPairedDevice() } else { startListening() }
+            return
+        }
         guard #available(iOS 26.0, *) else { return }
         guard !isPairing else {
             AppLog.companion.publicLine("Auto-connect held, pairing in progress")
@@ -1129,6 +1164,209 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         case .none: break
         }
     }
+
+    // MARK: - A passenger by code (6.12.0)
+
+    private static let flightCodeKey = "companionFlightCode", joinedCodeKey = "companionJoinedCode"
+
+    private var listensToPairedDevices: Bool {
+        appState?.settings.enableCompanionMode == true && settledRole == .master && hasPairedDevices && isWiFiAwareSupported
+    }
+
+    /// The code is on screen: this flight's, or a new one. Whoever scans it is let in to look, `mayKeep` as ticked, with no
+    /// question: showing it is the pilot's yes. It drops nobody, so it can be shown in flight.
+    func showCode(mayKeep: Bool, now: Date = Date()) {
+        codeMayKeep = mayKeep
+        followFlightWithCode(now: now)
+        if flightCode == nil {
+            if currentRole == .viewer { endSession() }   // it was looking for another device
+            keep(flightCode: CompanionFlightCode(code: .fresh(), flightID: currentFlightID))
+        }
+        codeDoor.open()
+        startCodeListener()
+        if currentRole != .master { startListening() }
+    }
+
+    func setCodeMayKeep(_ mayKeep: Bool) { codeMayKeep = mayKeep }
+
+    /// The page is closed: nobody new after a moment, and with nobody in, nothing left to answer for.
+    func hideCode(now: Date = Date()) {
+        codeDoor.close(now: now)
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(CompanionCodeDoor.grace))
+            guard let self, !self.codeDoor.admits(at: Date()), self.flightCode?.admitted.isEmpty == true else { return }
+            self.endCode()
+        }
+    }
+
+    private func startCodeListener() {
+        guard usesWiFiAware, let code = flightCode?.code, codeListener?.code != code else { return }
+        codeListener?.stop()
+        let listener = CompanionCodeListener(code: code)
+        listener.onEvent = { [weak self] in self?.lifecycle("Master: \($0)") }
+        listener.onDenied = { [weak self] in self?.noteLocalNetwork(denied: $0) }
+        listener.onConnection = { [weak self] wire, greeting in
+            guard let self else { return wire.close() }
+            guard let number = self.takeByCode(greeting, send: { try await wire.send($0) }, onClosed: { wire.close() }) else { return }
+            Task { await self.read(wire, generation: number) }
+        }
+        codeListener = listener
+        listener.start()
+    }
+
+    private func noteLocalNetwork(denied: Bool) { if localNetworkDenied != denied { localNetworkDenied = denied } }
+
+    /// A device that has the code: in if it was already, or if the code is on screen. Its connection's number, or nil when it
+    /// is turned away. Internal for the tests, which have no radio.
+    func takeByCode(_ greeting: CompanionCodeGreeting, send: @escaping @Sendable (CompanionMessage) async throws -> Void,
+                    onClosed: (@Sendable () -> Void)? = nil, now: Date = Date()) -> Int? {
+        followFlightWithCode(now: now)
+        guard currentRole == .master, !isPairing, var flight = flightCode else {
+            onClosed?()
+            return nil
+        }
+        let id = flight.code.followerID(of: greeting.id), kind = greeting.device == "pad" ? "iPad" : "iPhone"
+        if flight.admitted[id] == nil {
+            guard codeDoor.admits(at: now) else {
+                lifecycle("Master: turned a device away, the code is no longer on screen")
+                session.decline(makeOutbox(generation: 0, send: send, onClosed: onClosed), now: now)
+                return nil
+            }
+            flight.admitted[id] = kind
+            keep(flightCode: flight)
+            session.invite([id], keep: codeMayKeep, now: now)
+        }
+        return adoptMasterConnection(identity: CompanionPeerIdentity(deviceID: id, name: kind, isByCode: true),
+                                     send: send, onClosed: onClosed)
+    }
+
+    /// One connection made with a code, either side, from its first message to its last.
+    private nonisolated func read(_ wire: CompanionCodeWire, generation: Int) async {
+        do {
+            let end = try await CompanionFrameReader.read {
+                try await wire.receive()
+            } handle: { message in
+                await self.handleReceivedMessage(message, generation: generation)
+            }
+            if end == .flooding { await followerFlooded(generation) }
+        } catch {
+            AppLog.companion.debugLine("Receive error by code: \(error)")
+        }
+        await handleDisconnection(generation: generation, reason: .receiveEnded)
+    }
+
+    /// The code is one flight's: over ten minutes after it, or when another one starts.
+    private func followFlightWithCode(now: Date = Date()) {
+        if flightCode == nil { restoreFlightCode() }
+        guard var flight = flightCode else { return }
+        guard flight.follow(flightID: currentFlightID, now: now) else { return endCode() }
+        if flight != flightCode { keep(flightCode: flight) }
+        codeEnding?.cancel()
+        guard let endsAt = flight.endsAt else { return }
+        codeEnding = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(max(0, endsAt.timeIntervalSinceNow) + 1))
+            if !Task.isCancelled { self?.followFlightWithCode() }
+        }
+    }
+
+    /// The code is over, and those who came in with it go. What it had switched on for itself goes off.
+    private func endCode() {
+        guard flightCode != nil else { return }
+        forgetFlightCode()
+        lifecycle("Master: the code is over")
+        session.endByCode()
+        if currentRole == .master, !listensToPairedDevices { endSession() }
+    }
+
+    private func forgetFlightCode() {
+        codeEnding?.cancel()
+        codeListener?.stop()
+        codeListener = nil
+        codeDoor = CompanionCodeDoor()
+        keep(flightCode: nil)
+    }
+
+    private func keep(flightCode kept: CompanionFlightCode?) {
+        flightCode = kept
+        codeStore.set(kept.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.flightCodeKey)
+    }
+
+    /// After a relaunch in flight: the guests still have the code, and come back with it.
+    private func restoreFlightCode() {
+        guard let current = currentFlightID, let data = codeStore.data(forKey: Self.flightCodeKey) else { return }
+        guard let kept = try? JSONDecoder().decode(CompanionFlightCode.self, from: data), kept.flightID == current else {
+            return codeStore.removeObject(forKey: Self.flightCodeKey)
+        }
+        flightCode = kept
+        startCodeListener()
+        if connectionState == .disconnected { startListening() }
+    }
+
+    /// Follower: the code was scanned. False when a flight runs on this device, which nothing covers.
+    @discardableResult
+    func join(_ code: CompanionCode, now: Date = Date()) -> Bool {
+        guard appState?.isFlightActive != true else { return false }
+        let again = joinedCode?.code == code ? joinedCode : nil
+        forgetFlightCode()
+        endSession()
+        keep(joinedCode: again ?? CompanionJoinedCode(code: code, id: CompanionCodeGreeting.freshID(), joinedAt: now))
+        codeSeekingSince = now
+        connectToPairedDevice()
+        return true
+    }
+
+    /// This device follows with the code no more, and is as it was before it.
+    func leaveCode() {
+        guard joinedCode != nil else { return }
+        keep(joinedCode: nil)
+        endSession()
+        autoConnectIfReady()
+    }
+
+    private func keep(joinedCode kept: CompanionJoinedCode?) {
+        joinedCode = kept
+        codeStore.set(kept.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.joinedCodeKey)
+    }
+
+    private func restoreJoinedCode(now: Date = Date()) {
+        guard let data = codeStore.data(forKey: Self.joinedCodeKey),
+              let kept = try? JSONDecoder().decode(CompanionJoinedCode.self, from: data),
+              (0...CompanionJoinedCode.longest).contains(now.timeIntervalSince(kept.joinedAt)) else { return }
+        joinedCode = kept
+    }
+
+    private func seek(_ joined: CompanionJoinedCode, generation: Int, now: Date = Date()) {
+        guard now.timeIntervalSince(codeSeekingSince) < CompanionJoinedCode.seekingLimit else {
+            lifecycle("Viewer: nobody answers to the code, given up")
+            return leaveCode()
+        }
+        guard usesWiFiAware else { return }   // a test manager
+        let seeker = CompanionCodeSeeker(code: joined.code,
+                                         greeting: CompanionCodeGreeting(id: joined.id, device: Self.deviceKind))
+        seeker.onEvent = { [weak self] in self?.lifecycle("Viewer: \($0)") }
+        seeker.onDenied = { [weak self] in self?.noteLocalNetwork(denied: $0) }
+        seeker.onConnection = { [weak self] wire in
+            guard let self, self.adoptViewerConnection(identity: CompanionPeerIdentity(deviceID: joined.code.leaderID, name: nil, isByCode: true),
+                                                       generation: generation, send: { try await wire.send($0) },
+                                                       onClosed: { wire.close() }) else { return wire.close() }
+            Task { await self.read(wire, generation: generation) }
+        }
+        codeSeeker = seeker
+        seeker.start()
+    }
+
+    /// The pilot's side said goodbye without a no (a pairing there, the app gone for a moment): look again, for a while.
+    private func lookAgainWithTheCode() {
+        guard joinedCode != nil else { return }
+        let ended = connectionGeneration
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard let self, self.connectionGeneration == ended, self.connectionState == .disconnected else { return }
+            self.autoConnectIfReady()
+        }
+    }
+
+    private static var deviceKind: String { UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone" }
 
     // MARK: - Pairing mode (6.1.0)
 
@@ -1283,7 +1521,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         guard currentRole == .viewer else { return }
         let hello = CompanionViewerHello(isSubscribed: entitlementProvider?() ?? false,
                                          proto: CompanionProtocol.current, app: Self.appVersion,
-                                         device: UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone")
+                                         device: Self.deviceKind)
         guard let payload = try? JSONEncoder().encode(hello) else { return }
         sendMessage(CompanionMessage(type: .viewerHello, payload: payload))
     }
@@ -1321,6 +1559,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         // next browse waits for it to end (below).
         let previous = browserTask
         previous?.cancel()
+        codeSeeker?.stop()
+        codeSeeker = nil
         viewerRetryTask?.cancel()
         viewerRetryTask = nil
         // A connection still waiting for the iPad's first frame (looking afresh after Forget, Allow
@@ -1338,6 +1578,11 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         browseStarts += 1
         lifecycle("Viewer: looking for the iPad")
         armBrowseWatchdog(generation: myGeneration)
+
+        if let joinedCode {
+            seek(joinedCode, generation: myGeneration)
+            return
+        }
 
         // A test manager: looking, and finding nothing, the state the phone is in until the iPad answers.
         guard usesWiFiAware else { return }
@@ -1545,12 +1790,13 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// the link lost, and again two seconds later; past the grace, the root swapped the Companion screen
     /// in and out with it. (6.2.0)
     func adoptViewerConnection(identity: CompanionPeerIdentity, generation: Int,
-                               send: @escaping @Sendable (CompanionMessage) async throws -> Void) -> Bool {
+                               send: @escaping @Sendable (CompanionMessage) async throws -> Void,
+                               onClosed: (@Sendable () -> Void)? = nil) -> Bool {
         guard connectionGeneration == generation, currentRole == .viewer else { return false }
         // Found: the first-frame limit takes over from the browse's watchdog.
         browseWatchdogTask?.cancel()
         browseWatchdogTask = nil
-        viewerOutbox = makeOutbox(generation: generation, send: send)
+        viewerOutbox = makeOutbox(generation: generation, send: send, onClosed: onClosed)
         leaderLink = CompanionLeaderLink(generation: generation, identity: identity)
         connectedDeviceName = identity.name
         followedDeviceName = identity.name
@@ -1592,6 +1838,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
 
     /// Disconnect from the current companion
     func disconnect() {
+        forgetFlightCode()
+        keep(joinedCode: nil)
         endSession()
         lifecycle("Disconnected by the user")
     }
@@ -1628,6 +1876,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         listenerFailures = 0
         viewerLinkLostAt = nil
         endViewerRetries()
+        codeSeeker?.stop()
+        codeSeeker = nil
         stopListening()
         stopUpdates()
         // Cancelled but kept: the next browse waits for it to end (`connectToPairedDevice`).
@@ -1648,6 +1898,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// later) and tear down the link. Used by the viewer's hold-to-exit and the "switch to standalone"
     /// banner button. (companion v2 — leave-companion fix)
     func switchToStandalone() {
+        if joinedCode != nil { return leaveCode() }
         appState?.settings.enableCompanionMode = false
         appState?.saveSettings()
         disconnect()
@@ -1748,6 +1999,15 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     func appBecameActive() {
         let fromBackground = wasInBackground
         wasInBackground = false
+        if fromBackground {
+            codeSeekingSince = Date()
+            // One left over a suspension can be dead without saying so. With somebody in, it proved itself.
+            if codeListener != nil, !session.followers.contains(where: \.isByCode) {
+                codeListener?.stop()
+                codeListener = nil
+                startCodeListener()
+            }
+        }
         switch connectionState {
         case .disconnected:
             autoConnectIfReady()
@@ -1820,7 +2080,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
             let wasLink = viewerHeardFromIPad
             viewerHeardFromIPad = false
             viewerFailedAttempts = wasLink ? 1 : viewerFailedAttempts + 1
-            let delay = Self.viewerRetryDelay(afterFailures: viewerFailedAttempts)
+            // By code a search costs nothing to start again: at once after an unlock.
+            let delay = wasLink && joinedCode != nil ? 0.3 : Self.viewerRetryDelay(afterFailures: viewerFailedAttempts)
             lifecycle("Viewer: link down, \(reason.text); looking for the iPad again in \(Int(delay)) s")
             // The dropped connection's frames, and its receive loop's own teardown, are stale from here,
             // and it is closed now (the next browse waits for it to end). Its frames still counted until
@@ -1937,7 +2198,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
             .filter { !connected.contains($0.0) }
             .sorted { $0.0 < $1.0 }
             .map { id, access, keep in
-                CompanionAwayDevice(deviceID: id, name: pairedDevices.first { $0.deviceIDs.contains(id) }?.displayName,
+                CompanionAwayDevice(deviceID: id, name: pairedDevices.first { $0.deviceIDs.contains(id) }?.displayName ?? flightCode?.admitted[id],
                                     access: access, keep: keep)
             }
         if away != awayDevices { awayDevices = away }
@@ -1957,6 +2218,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         }
         let guests = Set(session.followers.filter(\.access.isGuest).map(\.key))
         session.followFlight()
+        followFlightWithCode()
         keepToThisDevicesFlight(isRunning: appState.isFlightActive)
         // Let go with the flight, they wait like any device, and the pilot who has just parked isn't asked about each:
         // the next flight asks. They are in Settings meanwhile.
@@ -1972,7 +2234,8 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         guard isRunning != ownFlightRunning else { return }
         ownFlightRunning = isRunning
         setAside = []   // another flight, another answer
-        if isRunning, currentRole == .viewer {
+        if isRunning, currentRole == .viewer || joinedCode != nil {
+            keep(joinedCode: nil)
             endSession()
             lifecycle("Viewer: a flight started on this device, no longer following")
         } else if !isRunning, deviceRole == .viewer {
@@ -2020,6 +2283,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
             viewerHeardFromIPad = true
             viewerLinkLostAt = nil
             viewerFailedAttempts = 0
+            codeSeekingSince = Date()
             connectionState = .connected
             lifecycle("Viewer: link up, the iPad answers", detail: connectedDeviceName)
         }
@@ -2043,6 +2307,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
 
         case .disconnect:
             viewerLinkEndedByIPad()
+            lookAgainWithTheCode()
             return false   // stop reading the connection that said goodbye
 
         case .command, .peerGPS, .viewerHello, .unknown:
@@ -2148,6 +2413,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         guard let closed = turnedAway else { return }
         closedTurnedAway[closed.deviceID] = closed.access
         turnedAway = nil
+        leaveCode()
     }
 
     /// Viewer: the iPad ended the link (Companion mode off or Disconnect there, its idle saving, a
@@ -2769,6 +3035,7 @@ extension CompanionFollowerEnd {
         case .flooding: return "it sent too much"
         case .madeWay: return "it made way for a device already let in"
         case .connectionLost: return "its connection went"
+        case .codeOver: return "the code is over"
         }
     }
 }

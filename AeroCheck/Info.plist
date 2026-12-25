@@ -38,6 +38,12 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>AéroCheck uses the camera to scan your aircraft’s checklist when you send it to us. The pages go to AéroCheck only when you send the request.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_aerocheck-fly._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>AéroCheck connects directly to a passenger’s device, or to the pilot’s, to show the flight on both. Nothing goes through a server.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>AéroCheck reads the barometric altimeter to record altitude on your flight track and to detect take-offs, touch-and-gos and landings accurately. Motion data never leaves your device.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

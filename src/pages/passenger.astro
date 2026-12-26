@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import Passenger from '../components/Passenger.astro';
+import { loadSite } from '../lib/site';
+const site = loadSite('en');
+---
+<Base site={site} lang="en" title="For passengers" description="Follow your pilot’s flight on your own iPhone or iPad: where you are, what is down there and when you land.">
+  <!-- Scanned or typed, with no page before it: in the phone's own language, where the site has it. -->
+  <script is:inline>if(!document.referrer){var l=(navigator.language||'').slice(0,2);if(l==='fr'||l==='de')location.replace('/'+l+'/passenger')}</script>
+  <Passenger lang="en" />
+</Base>

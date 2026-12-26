@@ -1,0 +1,9 @@
+---
+import Base from '../../layouts/Base.astro';
+import Passenger from '../../components/Passenger.astro';
+import { loadSite } from '../../lib/site';
+const site = loadSite('fr');
+---
+<Base site={site} lang="fr" title="Pour les passagers" description="Suivez le vol de votre pilote sur votre iPhone ou iPad : où vous êtes, ce qu’il y a en dessous et quand vous atterrissez.">
+  <Passenger lang="fr" />
+</Base>

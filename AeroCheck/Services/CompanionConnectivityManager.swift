@@ -369,8 +369,10 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// Viewer: whether the current connection has heard from the iPad yet (`firstFrameLimit`).
     private var viewerHeardFromIPad = false
     /// Viewer: when the live link dropped, while the Companion screen stays up and the phone looks for
-    /// the iPad again (`CompanionTiming.reconnectGrace`). Nil otherwise. (6.1.0)
+    /// the iPad again (`CompanionTiming.grace`). Nil otherwise. (6.1.0)
     private var viewerLinkLostAt: Date?
+    /// Viewer: a flight ran on the other device when the link dropped: its screen is not given up for a lost radio.
+    private var viewerLostAFlight = false
     /// The app went to the background since it was last active (`appBecameActive`).
     private var wasInBackground = false
 
@@ -800,6 +802,15 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
                 .wifiAware { $0.performanceMode = .realtime }
                 .serviceClass(.interactiveVideo)
             )
+            listener.onStateUpdate { [weak self] _, state in
+                let event: String
+                switch state {
+                case .ready: event = "Master: the listener is ready"
+                case .waiting(let error): event = "Master: the listener is waiting (\(Self.errorCode(error)))"
+                default: return   // a failure ends its run, and is said there
+                }
+                Task { @MainActor in self?.lifecycle(event) }
+            }
 
             listenerTask = Task { [weak self] in
                 try await listener.run { connection in
@@ -1600,7 +1611,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         currentRole = .viewer
         // `.reconnecting` (the Companion screen) within the grace after a drop, `.connecting` (the
         // phone's own screens) otherwise. (6.1.0)
-        connectionState = Self.viewerLookingState(linkLostAt: viewerLinkLostAt, now: Date())
+        connectionState = viewerLookingState()
         browseStarts += 1
         lifecycle("Viewer: looking for the iPad")
         armBrowseWatchdog(generation: myGeneration)
@@ -1653,6 +1664,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
                 browser.onStateUpdate { _, state in
                     let event: String
                     switch state {
+                    case .ready: event = "Viewer: the browse is ready"
                     case .waiting(let error): event = "Viewer: the browse is waiting (\(Self.errorCode(error)))"
                     case .failed(let error): event = "Viewer: the browse failed (\(Self.errorCode(error)))"
                     default: return
@@ -1730,11 +1742,11 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
                 await MainActor.run {
                     guard let self, self.connectionGeneration == myGeneration, self.currentRole == .viewer else { return }
                     self.viewerFailedAttempts += 1
-                    let delay = Self.viewerRetryDelay(afterFailures: self.viewerFailedAttempts)
+                    let delay = self.viewerRetryDelay()
                     self.lifecycle("Viewer: browse failed (\(Self.errorCode(error))), retry in \(Int(delay)) s")
                     // Still looking: the Companion screen only within the grace after a drop. A first
                     // browse that failed used to swap the root to the Companion screen. (6.1.0)
-                    self.connectionState = Self.viewerLookingState(linkLostAt: self.viewerLinkLostAt, now: Date())
+                    self.connectionState = self.viewerLookingState()
                     // Auto-retry after delay, only while this attempt is still the current one. (PR-15)
                     self.scheduleViewerRetry(after: delay, generation: myGeneration)
                 }
@@ -1788,7 +1800,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         guard generation == connectionGeneration, currentRole == .viewer, !hasViewerConnection,
               isLookingForTheIPad, !isPairing else { return }
         viewerFailedAttempts += 1
-        let delay = Self.viewerRetryDelay(afterFailures: viewerFailedAttempts)
+        let delay = viewerRetryDelay()
         lifecycle("Viewer: no iPad found within \(Int(CompanionTiming.browseWatchdog)) s, "
                   + "looking afresh in \(Int(delay)) s")
         browserTask?.cancel()   // the next browse waits for it to end
@@ -1797,9 +1809,14 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
 
     /// Viewer: the pause before looking again, after that many attempts in a row that never heard from
     /// the iPad (`viewerFailedAttempts`): 2, 4, 8, then every 16 s. After a link that dropped, the
-    /// first: 2 s.
-    nonisolated static func viewerRetryDelay(afterFailures failures: Int) -> TimeInterval {
-        min(16, 2 * pow(2, Double(max(0, failures - 1))))
+    /// first: 2 s. While a flight is waited for, 4 s at most. (6.12.0)
+    nonisolated static func viewerRetryDelay(afterFailures failures: Int, inFlight: Bool = false) -> TimeInterval {
+        min(inFlight ? 4 : 16, 2 * pow(2, Double(max(0, failures - 1))))
+    }
+
+    private func viewerRetryDelay() -> TimeInterval {
+        Self.viewerRetryDelay(afterFailures: viewerFailedAttempts,
+                              inFlight: viewerLostAFlight && viewerLookingState() == .reconnecting)
     }
 
     /// Viewer: take the connection a browse made as the current one, unless that browse was superseded
@@ -1985,30 +2002,37 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
     /// "Master" or "Viewer", for the log.
     private var logSide: String { currentRole == .master ? "Master" : "Viewer" }
 
-    /// Viewer: the link dropped. The Companion screen stays up (`.reconnecting`) for
-    /// `CompanionTiming.reconnectGrace` while the phone looks again, then the phone goes back to its own
-    /// screens and keeps looking. (6.1.0)
+    /// Viewer: the link dropped. The Companion screen stays up (`.reconnecting`) for `CompanionTiming.grace` while
+    /// the phone looks again, then the phone goes back to its own screens and keeps looking. (6.1.0)
     private func startViewerGrace() {
         let lostAt = Date()
         viewerLinkLostAt = lostAt
+        viewerLostAFlight = lastReceivedData.map {
+            $0.isFlightActive && CompanionFollowedLink($0).access.follows
+        } ?? false
+        let grace = CompanionTiming.grace(inFlight: viewerLostAFlight)
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(CompanionTiming.reconnectGrace))
+            try? await Task.sleep(for: .seconds(grace))
             guard let self, self.viewerLinkLostAt == lostAt else { return }
             self.viewerLinkLostAt = nil
             guard self.currentRole == .viewer, self.connectionState == .reconnecting else { return }
             self.connectionState = .connecting
-            self.lifecycle("Viewer: no iPad for \(Int(CompanionTiming.reconnectGrace)) s, "
+            self.lifecycle("Viewer: no iPad for \(Int(grace)) s, "
                            + "back to the phone's own screens, still looking")
         }
     }
 
     /// What the viewer's state reads while it looks for the iPad: `.reconnecting` within the grace after
     /// a drop, which the root shows the Companion screen for, `.connecting` otherwise.
-    nonisolated static func viewerLookingState(linkLostAt: Date?, now: Date) -> CompanionConnectionState {
-        guard let linkLostAt, now.timeIntervalSince(linkLostAt) < CompanionTiming.reconnectGrace else {
+    nonisolated static func viewerLookingState(linkLostAt: Date?, now: Date, inFlight: Bool = false) -> CompanionConnectionState {
+        guard let linkLostAt, now.timeIntervalSince(linkLostAt) < CompanionTiming.grace(inFlight: inFlight) else {
             return .connecting
         }
         return .reconnecting
+    }
+
+    private func viewerLookingState() -> CompanionConnectionState {
+        Self.viewerLookingState(linkLostAt: viewerLinkLostAt, now: Date(), inFlight: viewerLostAFlight)
     }
 
     // MARK: - Foreground and background (6.1.0)
@@ -2040,13 +2064,17 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
         case .connected:
             if fromBackground { checkConnectionHealth() }
         case .connecting, .reconnecting:
-            guard fromBackground, !isPairing else { return }
+            // Control Center closed: Airplane Mode may have just been switched off there, and the app never went to the
+            // background. Only with a link lost: at launch this comes right after the first browse. (6.12.0)
+            let radioMayBeBack = connectionState == .reconnecting && !hasViewerConnection
+            guard fromBackground || radioMayBeBack, !isPairing else { return }
             switch currentRole {
             case .master:
                 lifecycle("Master: back from the background, listening afresh")
                 startListening()
             case .viewer:
-                lifecycle("Viewer: back from the background, looking afresh")
+                lifecycle("Viewer: back \(fromBackground ? "from the background" : "in front"), looking afresh")
+                viewerFailedAttempts = 0
                 connectToPairedDevice()
             case .none:
                 break
@@ -2107,7 +2135,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
             viewerHeardFromIPad = false
             viewerFailedAttempts = wasLink ? 1 : viewerFailedAttempts + 1
             // By code a search costs nothing to start again: at once after an unlock.
-            let delay = wasLink && joinedCode != nil ? 0.3 : Self.viewerRetryDelay(afterFailures: viewerFailedAttempts)
+            let delay = wasLink && joinedCode != nil ? 0.3 : viewerRetryDelay()
             lifecycle("Viewer: link down, \(reason.text); looking for the iPad again in \(Int(delay)) s")
             // The dropped connection's frames, and its receive loop's own teardown, are stale from here,
             // and it is closed now (the next browse waits for it to end). Its frames still counted until
@@ -2119,7 +2147,7 @@ class CompanionConnectivityManager: NSObject, ObservableObject {
             // again: within the grace, the browse keeps `.reconnecting`, which the root shows it for.
             // (6.1.0)
             if wasLink { startViewerGrace() }
-            connectionState = Self.viewerLookingState(linkLostAt: viewerLinkLostAt, now: Date())
+            connectionState = viewerLookingState()
             // Auto-reconnect, only while nothing newer happened. (PR-15)
             scheduleViewerRetry(after: delay, generation: retry)
         }

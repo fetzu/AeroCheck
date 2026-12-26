@@ -736,6 +736,12 @@ enum CompanionTiming {
     /// phone goes back to its own screens and keeps looking. (6.1.0)
     static let reconnectGrace: TimeInterval = 30
 
+    /// The same with a flight running on the other device: 30 s took the page, and the position it goes on showing
+    /// from this device's GPS, away in the middle of the flight. "Go Standalone" leaves it sooner. (6.12.0)
+    static let flightGrace: TimeInterval = 30 * 60
+
+    static func grace(inFlight: Bool) -> TimeInterval { inFlight ? flightGrace : reconnectGrace }
+
     /// Leader: a device whose hello has not said its version within this runs an older AéroCheck. The
     /// hello goes at connect and every 2 s, so a lost one has had a second chance. (6.12.0)
     static let helloLimit: TimeInterval = 3

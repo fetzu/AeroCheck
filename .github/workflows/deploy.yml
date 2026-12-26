@@ -44,6 +44,8 @@ jobs:
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
+          # .well-known: without it iOS doesn't open the app from a pilot's code.
+          include-hidden-files: true
 
   deploy:
     needs: build
